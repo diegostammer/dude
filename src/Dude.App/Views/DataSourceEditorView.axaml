@@ -310,6 +310,37 @@
         </ScrollViewer>
       </TabItem>
 
+      <!-- HTTP tunnel: DUDE's script on a web server relays the connection -->
+      <TabItem Header="{l:Tr DataSource.TabHttpTunnel}" AutomationProperties.Name="{l:Tr DataSource.TabHttpTunnel}">
+        <ScrollViewer>
+          <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="836" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <StackPanel Spacing="6" Margin="0,0,16,0" IsEnabled="{Binding OwnsNetwork}">
+            <TextBlock Text="{Binding NetworkProfileNote}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !OwnsNetwork}" />
+            <TextBlock Text="{l:Tr HttpTunnel.Hint}" Classes="muted" TextWrapping="Wrap" />
+            <CheckBox IsChecked="{Binding Network.HttpTunnelEnabled}" Content="{l:Tr HttpTunnel.Use}" AutomationProperties.Name="{l:Tr HttpTunnel.Use}" />
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+              <TextBlock Classes="label" Text="{l:Tr HttpTunnel.Url}" />
+              <TextBox Grid.Column="1" Text="{Binding Network.HttpTunnelUrl}" PlaceholderText="https://www.example.com/dude-tunnel.php" AutomationProperties.Name="{l:Tr HttpTunnel.Url}" />
+              <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr HttpTunnel.Token}" />
+              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Network.HttpTunnelToken}" PasswordChar="•" AutomationProperties.Name="{l:Tr HttpTunnel.Token}" />
+              <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr HttpTunnel.User}" />
+              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Network.HttpTunnelUser}" AutomationProperties.Name="{l:Tr HttpTunnel.User}" />
+              <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr HttpTunnel.Password}" />
+              <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Network.HttpTunnelPassword}" PasswordChar="•" AutomationProperties.Name="{l:Tr HttpTunnel.Password}" />
+            </Grid>
+            <CheckBox IsChecked="{Binding Network.HttpTunnelBase64}" Content="{l:Tr HttpTunnel.Base64}" AutomationProperties.Name="{l:Tr HttpTunnel.Base64}" />
+            <CheckBox IsChecked="{Binding Network.HttpTunnelVerifyCertificate}" Content="{l:Tr HttpTunnel.Verify}" AutomationProperties.Name="{l:Tr HttpTunnel.Verify}" />
+            <TextBlock Text="{l:Tr HttpTunnel.ScriptHint}" Classes="muted" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Command="{Binding SaveTunnelScriptCommand}" Content="{l:Tr HttpTunnel.SaveScript}" AutomationProperties.Name="{l:Tr HttpTunnel.SaveScript}" />
+              <Button Command="{Binding TestTunnelCommand}" Content="{l:Tr HttpTunnel.Test}" AutomationProperties.Name="{l:Tr HttpTunnel.Test}" />
+            </StackPanel>
+          </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+
       <!-- Session behaviour and explorer scope -->
       <TabItem Header="{l:Tr DataSource.TabOptions}" AutomationProperties.Name="{l:Tr DataSource.TabOptions}">
         <ScrollViewer>

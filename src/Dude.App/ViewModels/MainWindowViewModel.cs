@@ -545,6 +545,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             AskPath = AskPathAsync,
             AskText = (title, value) => Prompt.AskAsync(title, value),
             Confirm = Confirm.AskAsync,
+            SaveFile = new LateFileDialogs(() => FileDialogs).SaveFileAsync,
         };
         editor.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         editor.ManageProfilesRequested += (_, _) => OpenConnectionProfiles();

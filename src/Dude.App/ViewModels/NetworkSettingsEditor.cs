@@ -136,15 +136,33 @@ public sealed partial class NetworkSettingsEditor : ObservableObject
     [ObservableProperty] public partial string? TunnelReadyText { get; set; }
     [ObservableProperty] public partial string TunnelTimeout { get; set; } = "30";
 
+    /// <summary>A tunnel through DUDE's script on a web server (instead of SSH or a tunnel command).</summary>
+    [ObservableProperty] public partial bool HttpTunnelEnabled { get; set; }
+
+    [ObservableProperty] public partial string HttpTunnelUrl { get; set; } = string.Empty;
+
+    /// <summary>The token the script was saved with (kept in the secret store).</summary>
+    [ObservableProperty] public partial string? HttpTunnelToken { get; set; }
+
+    [ObservableProperty] public partial bool HttpTunnelBase64 { get; set; }
+
+    [ObservableProperty] public partial string? HttpTunnelUser { get; set; }
+
+    /// <summary>The password for HTTP basic authentication (kept in the secret store).</summary>
+    [ObservableProperty] public partial string? HttpTunnelPassword { get; set; }
+
+    [ObservableProperty] public partial bool HttpTunnelVerifyCertificate { get; set; } = true;
+
     /// <summary>The template last picked (it fills the command fields).</summary>
     [ObservableProperty] public partial Option<TunnelCommand>? TunnelTemplate { get; set; }
 
-    // An SSH tunnel and a tunnel command are alternatives: turning one on turns the other off.
+    // An SSH tunnel, a tunnel command and an HTTP tunnel are alternatives: turning one on turns the others off.
     partial void OnSshEnabledChanged(bool value)
     {
         if (value)
         {
             TunnelEnabled = false;
+            HttpTunnelEnabled = false;
         }
     }
 
@@ -153,6 +171,16 @@ public sealed partial class NetworkSettingsEditor : ObservableObject
         if (value)
         {
             SshEnabled = false;
+            HttpTunnelEnabled = false;
+        }
+    }
+
+    partial void OnHttpTunnelEnabledChanged(bool value)
+    {
+        if (value)
+        {
+            SshEnabled = false;
+            TunnelEnabled = false;
         }
     }
 
@@ -300,6 +328,29 @@ public sealed partial class NetworkSettingsEditor : ObservableObject
         TunnelTimeout = tunnel.StartTimeoutSeconds.ToString(CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Fills the HTTP tunnel's fields (a data source's), with its saved token and password.</summary>
+    public void LoadHttpTunnel(HttpTunnelSettings settings, string? token, string? password)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        HttpTunnelEnabled = settings.Enabled;
+        HttpTunnelUrl = settings.Url;
+        HttpTunnelToken = token;
+        HttpTunnelBase64 = settings.Base64;
+        HttpTunnelUser = settings.User;
+        HttpTunnelPassword = password;
+        HttpTunnelVerifyCertificate = settings.VerifyCertificate;
+    }
+
+    /// <summary>The HTTP tunnel as the form describes it.</summary>
+    public HttpTunnelSettings BuildHttpTunnel() => new()
+    {
+        Enabled = HttpTunnelEnabled,
+        Url = HttpTunnelUrl.Trim(),
+        Base64 = HttpTunnelBase64,
+        User = Blank(HttpTunnelUser),
+        VerifyCertificate = HttpTunnelVerifyCertificate,
+    };
+
     /// <summary>The settings as the form describes them; null with a message when a number is not valid.</summary>
     public (SshSettings Ssh, ProxySettings Proxy, TunnelCommand Tunnel)? Build(Action<string> fail)
     {
@@ -366,6 +417,8 @@ public sealed partial class NetworkSettingsEditor : ObservableObject
         }
 
         Store(secrets, ConnectionManager.ProxySecretKey(source), ProxyPassword);
+        Store(secrets, ConnectionManager.HttpTunnelTokenKey(source), HttpTunnelToken);
+        Store(secrets, ConnectionManager.HttpTunnelPasswordKey(source), HttpTunnelPassword);
     }
 
     internal static void Store(Core.Secrets.ISecretStore secrets, string key, string? value)

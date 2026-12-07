@@ -300,6 +300,8 @@ public sealed class DataSourceStore
             foreach (var (from, to) in original.SelfAndVariants().Zip(copy.SelfAndVariants()))
             {
                 CopySecret(secrets, from.SecretKey, to.SecretKey);
+                CopySecret(secrets, ConnectionManager.HttpTunnelTokenKey(from), ConnectionManager.HttpTunnelTokenKey(to));
+                CopySecret(secrets, ConnectionManager.HttpTunnelPasswordKey(from), ConnectionManager.HttpTunnelPasswordKey(to));
                 for (var i = 0; i < from.Ssh.Hops.Count; i++)
                 {
                     CopySecret(secrets, from.SshSecretKey(i), to.SshSecretKey(i));
@@ -848,6 +850,8 @@ public sealed class DataSourceStore
         foreach (var each in source.SelfAndVariants())
         {
             secrets.Delete(each.SecretKey);
+            secrets.Delete(ConnectionManager.HttpTunnelTokenKey(each));
+            secrets.Delete(ConnectionManager.HttpTunnelPasswordKey(each));
             for (var i = 0; i < each.Ssh.Hops.Count; i++)
             {
                 secrets.Delete(each.SshSecretKey(i));

@@ -511,6 +511,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         BeforeDisconnect = source.Hooks.BeforeDisconnect;
         AfterDisconnect = source.Hooks.AfterDisconnect;
         Network.Load(source.Ssh, source.Proxy, source.Tunnel, i => _services.Secrets.Get(source.SshSecretKey(i)), _services.Secrets.Get(ConnectionManager.ProxySecretKey(source)));
+        Network.LoadHttpTunnel(source.HttpTunnel, _services.Secrets.Get(ConnectionManager.HttpTunnelTokenKey(source)), _services.Secrets.Get(ConnectionManager.HttpTunnelPasswordKey(source)));
         LoadExtras(source);
         LoadVariants(source);
     }
@@ -644,6 +645,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             Ssh = network.Ssh,
             Proxy = network.Proxy,
             Tunnel = network.Tunnel,
+            HttpTunnel = Network.BuildHttpTunnel(),
             ReadOnly = ReadOnly,
             Restrictions = new ConnectionRestrictions { NoDataEdits = NoDataEdits, NoStructureChanges = NoStructureChanges, NoScripts = NoScripts, NoImport = NoImport },
             Explain = new ExplainDefaults { Buffers = ExplainBuffers, Verbose = ExplainVerbose, Settings = ExplainSettings },
