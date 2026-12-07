@@ -44,7 +44,9 @@ failed=0
 record() {
   local name=$1 log=$2 code=$3 total ok skipped bad
   count() { grep -oiE "$1: *[0-9]+" "$log" | tail -1 | grep -oE "[0-9]+" || echo 0; }
-  total=$(count total); ok=$(count succeeded); skipped=$(count skipped); bad=$(count failed)
+  # The test platform's summary (dotnet test) or xunit's own (the test assembly run by itself, in the VM).
+  total=$(count total); ok=$(count succeeded); skipped=$(count skipped); bad=$(( $(count failed) + $(count errors) ))
+  grep -qi "succeeded:" "$log" || ok=$(( total - skipped - bad ))
   if [[ "$code" == 0 && "$total" -gt 0 ]]; then results+=("pass  $name: $ok/$total passed, $skipped skipped")
   else results+=("FAIL  $name: $ok/$total passed, $skipped skipped, $bad failed (exit $code, see $log)"); failed=1; fi
 }
@@ -124,9 +126,10 @@ EOF
     # Each run: its project, its filter, and the connection string (Windows authentication as the VM's administrator:
     # the SSIS catalog refuses SQL logins; shared memory for the driver's own test).
     local_tcp="Server=localhost;Integrated Security=true;TrustServerCertificate=true"
-    for run in "Dude.App.Tests|--filter-class Dude.App.Tests.WindowsLiveTests --filter-class Dude.App.Tests.SqlServerWindowsUiTests|$local_tcp" \
-               "Dude.Drivers.SqlServer.Tests|--filter-class Dude.Drivers.SqlServer.Tests.WindowsServerTests|Server=lpc:.;Integrated Security=true;TrustServerCertificate=true" \
-               "Dude.Tools.Tests|--filter-method Dude.Tools.Tests.MicrosoftLiveTests.The_ssis_catalog_takes_folders_environments_and_typed_variables|$local_tcp"; do
+    # The test assemblies run by themselves take xunit's own options (-class, -method).
+    for run in "Dude.App.Tests|-class Dude.App.Tests.WindowsLiveTests -class Dude.App.Tests.SqlServerWindowsUiTests|$local_tcp" \
+               "Dude.Drivers.SqlServer.Tests|-class Dude.Drivers.SqlServer.Tests.WindowsServerTests|Server=lpc:.;Integrated Security=true;TrustServerCertificate=true" \
+               "Dude.Tools.Tests|-method Dude.Tools.Tests.MicrosoftLiveTests.The_ssis_catalog_takes_folders_environments_and_typed_variables|$local_tcp"; do
       IFS='|' read -r project filter connection <<< "$run"
       log="$LOGS/vm-$project.log"
       echo "==> VM: $project $filter"
@@ -134,11 +137,11 @@ EOF
         "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0" "LIVE_PROJECT=$project" "LIVE_FILTER=$filter" <<'EOF' > "$log.raw" || true
 $bin = "C:\dude-live\tests\$env:LIVE_PROJECT\bin\Debug\net10.0"
 Set-Location $bin
-& 'C:\Program Files\dotnet\dotnet.exe' "$env:LIVE_PROJECT.dll" ($env:LIVE_FILTER -split ' ') --output detailed --no-ansi 2>&1 | ForEach-Object { "$_" }
+& 'C:\Program Files\dotnet\dotnet.exe' "$env:LIVE_PROJECT.dll" ($env:LIVE_FILTER -split ' ') -noColor -noLogo 2>&1 | ForEach-Object { "$_" }
 "exit=$LASTEXITCODE"
 EOF
       mask < "$log.raw" > "$log"; rm -f "$log.raw"
-      grep -E "^(failed|skipped) " -A1 "$log" | grep -vE "^--$" || true
+      grep -E "^\s*\[(FAIL|SKIP)\] " -A1 "$log" | grep -vE "^--$" || true
       code=$(grep -oE "^exit=[0-9]+" "$log" | tail -1 | cut -d= -f2); code=${code:-1}
       record "VM $project" "$log" "$code"
     done
