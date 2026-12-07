@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.MySqlFirewallView"
+             x:DataType="vm:MySqlFirewallViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="4" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <TextBlock Text="{Binding InstallState}" VerticalAlignment="Center" Margin="4,0" />
+        <ComboBox ItemsSource="{Binding InstallChoices}" SelectedItem="{Binding InstallChoice}" Height="26" MinWidth="130" IsVisible="{Binding !IsInstalled}"
+                  AutomationProperties.Name="{l:Tr Enterprise.InstallAs}" ToolTip.Tip="{l:Tr Enterprise.InstallAs}" />
+        <Button Height="26" Padding="8,0" Command="{Binding InstallCommand}" IsVisible="{Binding !IsInstalled}" Content="{l:Tr Firewall.Install}"
+                AutomationProperties.Name="{l:Tr Firewall.Install}" />
+        <Button Height="26" Padding="8,0" Command="{Binding UninstallCommand}" IsVisible="{Binding IsInstalled}" Content="{l:Tr Firewall.Uninstall}"
+                AutomationProperties.Name="{l:Tr Firewall.Uninstall}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </WrapPanel>
+    </Border>
+    <TabControl IsEnabled="{Binding IsInstalled}">
+      <TabItem Header="{l:Tr Firewall.Profiles}" AutomationProperties.Name="{l:Tr Firewall.Profiles}">
+        <Grid ColumnDefinitions="300,*" Margin="6">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
+              <TextBlock Classes="section" Text="{l:Tr Firewall.NewProfile}" />
+              <TextBox Text="{Binding NewName}" PlaceholderText="{l:Tr Firewall.NameHint}" AutomationProperties.Name="{l:Tr Firewall.NewName}" />
+              <WrapPanel ItemSpacing="8" LineSpacing="4">
+                <CheckBox IsChecked="{Binding NewIsGroup}" IsEnabled="{Binding HasAccounts}" Content="{l:Tr Firewall.Group}" AutomationProperties.Name="{l:Tr Firewall.IsGroup}" />
+                <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding NewMode}" MinWidth="130" AutomationProperties.Name="{l:Tr Firewall.NewMode}" />
+              </WrapPanel>
+              <Button Command="{Binding CreateProfileCommand}" Content="{l:Tr Firewall.Create}" AutomationProperties.Name="{l:Tr Firewall.Create}" />
+            </StackPanel>
+            <DataGrid ItemsSource="{Binding Profiles}" SelectedItem="{Binding Selected}" IsReadOnly="True" AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
+                      SelectionMode="Single" AutomationProperties.Name="{l:Tr Firewall.Profiles}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="{l:Tr DataSource.Name}" Binding="{Binding Name}" x:DataType="vm:FirewallProfile" Width="*" />
+                <DataGridTextColumn Header="{l:Tr Properties.Kind}" Binding="{Binding KindText}" x:DataType="vm:FirewallProfile" />
+                <DataGridTextColumn Header="{l:Tr Firewall.Mode}" Binding="{Binding Mode}" x:DataType="vm:FirewallProfile" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </DockPanel>
+          <StackPanel Grid.Column="1" Margin="10,0,0,0" Spacing="6" IsEnabled="{Binding HasSelection}">
+            <TextBlock Classes="section" Text="{l:Tr Firewall.Mode}" />
+            <WrapPanel ItemSpacing="4" LineSpacing="4">
+              <Button Command="{Binding SetModeCommand}" CommandParameter="RECORDING" Content="{l:Tr Firewall.Record}" AutomationProperties.Name="{l:Tr Firewall.Record}" />
+              <Button Command="{Binding SetModeCommand}" CommandParameter="PROTECTING" Content="{l:Tr Firewall.Protect}" AutomationProperties.Name="{l:Tr Firewall.Protect}" />
+              <Button Command="{Binding SetModeCommand}" CommandParameter="DETECTING" Content="{l:Tr Firewall.Detect}" AutomationProperties.Name="{l:Tr Firewall.Detect}" />
+              <Button Command="{Binding SetModeCommand}" CommandParameter="OFF" Content="{l:Tr Firewall.Off}" AutomationProperties.Name="{l:Tr Firewall.Off}" />
+              <Button Command="{Binding SetModeCommand}" CommandParameter="RESET" Content="{l:Tr Firewall.Reset}" AutomationProperties.Name="{l:Tr Firewall.Reset}" />
+            </WrapPanel>
+            <TextBlock Classes="section" Text="{l:Tr Firewall.Rules}" />
+            <ListBox ItemsSource="{Binding Rules}" SelectedItem="{Binding SelectedRule}" MinHeight="120" MaxHeight="260" AutomationProperties.Name="{l:Tr Firewall.Rules}" />
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBox Text="{Binding NewRule}" PlaceholderText="{l:Tr Firewall.RuleHint}" AutomationProperties.Name="{l:Tr Firewall.NewRule}" />
+              <Button Grid.Column="1" Margin="4,0,0,0" Command="{Binding AddRuleCommand}" Content="{l:Tr Firewall.AddRule}" AutomationProperties.Name="{l:Tr Firewall.AddRule}" />
+              <Button Grid.Column="2" Margin="4,0,0,0" Command="{Binding RemoveRuleCommand}" Content="{l:Tr Firewall.RemoveRule}" AutomationProperties.Name="{l:Tr Firewall.RemoveRule}" />
+            </Grid>
+            <StackPanel Spacing="6" IsVisible="{Binding IsGroupSelected}">
+              <TextBlock Classes="section" Text="{l:Tr Firewall.Members}" />
+              <ListBox ItemsSource="{Binding Members}" SelectedItem="{Binding SelectedMember}" MaxHeight="160" AutomationProperties.Name="{l:Tr Firewall.Members}" />
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBox Text="{Binding NewMember}" PlaceholderText="user@host" AutomationProperties.Name="{l:Tr Firewall.NewMember}" />
+                <Button Grid.Column="1" Margin="4,0,0,0" Command="{Binding AddMemberCommand}" Content="{l:Tr Firewall.AddMember}" AutomationProperties.Name="{l:Tr Firewall.AddMember}" />
+                <Button Grid.Column="2" Margin="4,0,0,0" Command="{Binding RemoveMemberCommand}" Content="{l:Tr Firewall.RemoveMember}"
+                        AutomationProperties.Name="{l:Tr Firewall.RemoveMember}" />
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </TabItem>
+      <TabItem Header="{l:Tr Firewall.Activity}" AutomationProperties.Name="{l:Tr Firewall.Activity}">
+        <Grid ColumnDefinitions="300,*" Margin="6">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr Firewall.Counters}" />
+            <ListBox ItemsSource="{Binding Counters}" AutomationProperties.Name="{l:Tr Firewall.Counters}" />
+          </DockPanel>
+          <DockPanel Grid.Column="1" Margin="10,0,0,0">
+            <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr Firewall.Blocked}" />
+            <ListBox ItemsSource="{Binding Blocked}" AutomationProperties.Name="{l:Tr Firewall.Blocked}" />
+          </DockPanel>
+        </Grid>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

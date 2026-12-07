@@ -287,6 +287,13 @@
               <MenuItem Header="{l:Tr Explorer.TableMaintenance}" Command="{Binding OpenTableMaintenanceCommand}" IsVisible="{Binding IsMySqlSource}" />
               <MenuItem Header="{l:Tr Explorer.PerformanceSetup}" Command="{Binding OpenPerformanceSetupCommand}" IsVisible="{Binding IsMySqlSource}" />
               <MenuItem Header="{l:Tr Explorer.ServerControl}" Command="{Binding OpenServerControlCommand}" IsVisible="{Binding IsMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.Enterprise}" IsVisible="{Binding IsMySqlSource}">
+                <MenuItem Header="{l:Tr Explorer.EnterpriseBackup}" Command="{Binding OpenEnterpriseBackupCommand}" />
+                <MenuItem Header="{l:Tr Explorer.EnterpriseRestore}" Command="{Binding OpenEnterpriseRestoreCommand}" />
+                <MenuItem Header="{l:Tr Explorer.BackupHistory}" Command="{Binding OpenBackupHistoryCommand}" />
+                <MenuItem Header="{l:Tr Explorer.AuditInspector}" Command="{Binding OpenAuditInspectorCommand}" />
+                <MenuItem Header="{l:Tr Explorer.Firewall}" Command="{Binding OpenFirewallCommand}" />
+              </MenuItem>
               <MenuItem Header="{l:Tr Explorer.Sessions}" Command="{Binding OpenSessionsCommand}" />
               <MenuItem Header="{l:Tr Explorer.Dashboard}" Command="{Binding OpenDashboardCommand}" />
               <MenuItem Header="{l:Tr Explorer.ChangePassword}" Command="{Binding ChangePasswordCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />

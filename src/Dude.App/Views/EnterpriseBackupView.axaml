@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:v="using:Dude.App.Views"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.EnterpriseBackupView"
+             x:DataType="vm:EnterpriseBackupViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="24,16" MaxWidth="760" HorizontalAlignment="Left" Spacing="6">
+      <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Classes="muted" Text="{l:Tr Meb.Intro}" TextWrapping="Wrap" />
+      <v:BackupTaskBar />
+
+      <TextBlock Classes="section" Text="{l:Tr Meb.Section.Backup}" />
+      <Grid ColumnDefinitions="180,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Classes="label" Text="{l:Tr Properties.Kind}" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Kinds}" SelectedItem="{Binding BackupKind}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Properties.Kind}" />
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Meb.Target}" />
+        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Meb.Target}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Meb.Folder}" IsVisible="{Binding !IsImage}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding FilePath}" IsVisible="{Binding !IsImage}" ToolTip.Tip="--backup-dir" AutomationProperties.Name="{l:Tr Meb.Folder}" />
+        <Button Grid.Row="2" Grid.Column="2" Margin="8,0,0,0" Content="{l:Tr Backup.Browse}" Command="{Binding BrowseCommand}" IsVisible="{Binding !IsImage}"
+                AutomationProperties.Name="{l:Tr Backup.Browse}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Meb.ImageFile}" IsVisible="{Binding IsImage}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Image}" IsVisible="{Binding IsImage}" ToolTip.Tip="--backup-image"
+                 AutomationProperties.Name="{l:Tr Meb.ImageFile}" />
+        <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Meb.WorkDir}" IsVisible="{Binding IsImage}" />
+        <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding WorkDir}" IsVisible="{Binding IsImage}" ToolTip.Tip="--backup-dir"
+                 AutomationProperties.Name="{l:Tr Meb.WorkDir}" />
+        <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Meb.Base}" IsVisible="{Binding IsIncremental}" />
+        <TextBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding IncrementalBase}" IsVisible="{Binding IsIncremental}" PlaceholderText="{l:Tr Meb.BaseHint}"
+                 ToolTip.Tip="--incremental-base" AutomationProperties.Name="{l:Tr Meb.Base}" />
+        <WrapPanel Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" ItemSpacing="18" LineSpacing="6">
+          <CheckBox IsChecked="{Binding ApplyLog}" Content="{l:Tr Meb.ApplyLog}" IsVisible="{Binding CanApplyLog}" ToolTip.Tip="backup-and-apply-log"
+                    AutomationProperties.Name="{l:Tr Meb.ApplyLog}" />
+          <CheckBox IsChecked="{Binding WithTimestamp}" Content="{l:Tr Meb.Timestamp}" ToolTip.Tip="--with-timestamp" AutomationProperties.Name="{l:Tr Meb.Timestamp}" />
+        </WrapPanel>
+      </Grid>
+
+      <TextBlock Classes="section" Text="{l:Tr Meb.Section.Content}" />
+      <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Classes="label" Text="{l:Tr Meb.Include}" />
+        <TextBox Grid.Column="1" Text="{Binding IncludeTables}" PlaceholderText="^shop\.(orders|customers)$" ToolTip.Tip="--include-tables" AutomationProperties.Name="{l:Tr Meb.Include}" />
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Meb.Exclude}" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ExcludeTables}" PlaceholderText="^shop\.log_" ToolTip.Tip="--exclude-tables" AutomationProperties.Name="{l:Tr Meb.Exclude}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Meb.Tts}" />
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding TtsChoices}" SelectedItem="{Binding Tts}" HorizontalAlignment="Stretch" ToolTip.Tip="--use-tts"
+                  AutomationProperties.Name="{l:Tr Meb.Tts}" />
+      </Grid>
+
+      <TextBlock Classes="section" Text="{l:Tr Backup.Compression}" />
+      <WrapPanel ItemSpacing="12" LineSpacing="6">
+        <TextBlock Classes="label" Text="{l:Tr Backup.Compression}" />
+        <ComboBox ItemsSource="{Binding Compressions}" SelectedItem="{Binding Compression}" MinWidth="140" ToolTip.Tip="--compress-method" IsEnabled="{Binding CanCompress}"
+                  AutomationProperties.Name="{l:Tr Backup.Compression}" />
+        <TextBlock Classes="label" Text="{l:Tr Meb.Level}" IsVisible="{Binding HasLevel}" />
+        <NumericUpDown Value="{Binding Level}" Minimum="1" Maximum="9" Increment="1" FormatString="0" Width="110" IsVisible="{Binding HasLevel}" ToolTip.Tip="--compress-level"
+                       AutomationProperties.Name="{l:Tr Meb.Level}" />
+        <CheckBox IsChecked="{Binding SkipUnusedPages}" Content="{l:Tr Meb.SkipUnused}" ToolTip.Tip="--skip-unused-pages" AutomationProperties.Name="{l:Tr Meb.SkipUnused}" />
+      </WrapPanel>
+
+      <TextBlock Classes="section" Text="{l:Tr Meb.Section.Encryption}" />
+      <Grid ColumnDefinitions="180,*">
+        <TextBlock Classes="label" Text="{l:Tr Meb.EncryptPassword}" />
+        <TextBox Grid.Column="1" Text="{Binding EncryptPassword}" PasswordChar="•" ToolTip.Tip="--encrypt-password" AutomationProperties.Name="{l:Tr Meb.EncryptPassword}" />
+      </Grid>
+      <TextBlock Classes="muted" Text="{l:Tr Meb.EncryptHint}" TextWrapping="Wrap" />
+
+      <TextBlock Classes="section" Text="{l:Tr Meb.Section.Schedule}" />
+      <WrapPanel ItemSpacing="12" LineSpacing="6">
+        <ComboBox ItemsSource="{Binding Schedules}" SelectedItem="{Binding Schedule}" MinWidth="140" AutomationProperties.Name="{l:Tr Meb.Section.Schedule}" />
+        <ComboBox ItemsSource="{Binding Days}" SelectedItem="{Binding Day}" MinWidth="140" IsVisible="{Binding IsWeekly}" AutomationProperties.Name="{l:Tr Meb.Day}" />
+        <TextBlock Classes="label" Text="{l:Tr QueryLog.Time}" IsVisible="{Binding IsScheduled}" />
+        <TextBox Text="{Binding Time}" Width="80" IsVisible="{Binding IsScheduled}" AutomationProperties.Name="{l:Tr QueryLog.Time}" />
+        <Button Content="{l:Tr Meb.CopyCron}" Command="{Binding CopyCronLineCommand}" IsVisible="{Binding IsScheduled}" AutomationProperties.Name="{l:Tr Meb.CopyCron}" />
+      </WrapPanel>
+      <Border Classes="card" Padding="8" IsVisible="{Binding IsScheduled}">
+        <SelectableTextBlock Text="{Binding CronLine}" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Meb.CronLine}" />
+      </Border>
+
+      <v:BackupToolsPanel />
+
+      <TextBlock Classes="section" Text="{l:Tr Meb.Section.Image}" />
+      <TextBlock Classes="muted" Text="{l:Tr Meb.ImageHint}" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+        <TextBlock Classes="label" Text="{l:Tr Meb.ImageFile}" />
+        <TextBox Grid.Column="1" Text="{Binding Image}" AutomationProperties.Name="{l:Tr Meb.ImageTool}" />
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Meb.ExtractDir}" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ExtractDir}" AutomationProperties.Name="{l:Tr Meb.ExtractDir}" />
+      </Grid>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="{l:Tr Meb.ListImage}" Command="{Binding ListImageCommand}" AutomationProperties.Name="{l:Tr Meb.ListImage}" />
+        <Button Content="{l:Tr Meb.ValidateImage}" Command="{Binding ValidateImageCommand}" AutomationProperties.Name="{l:Tr Meb.ValidateImage}" />
+        <Button Content="{l:Tr Meb.ExtractImage}" Command="{Binding ExtractImageCommand}" AutomationProperties.Name="{l:Tr Meb.ExtractImage}" />
+      </StackPanel>
+      <ListBox ItemsSource="{Binding ImageEntries}" MaxHeight="220" AutomationProperties.Name="{l:Tr Meb.ImageEntries}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

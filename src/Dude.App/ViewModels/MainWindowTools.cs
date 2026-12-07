@@ -346,6 +346,8 @@ public sealed partial class MainWindowViewModel
     {
         [BackupDocumentViewModel.KindName] = (w, source, id) => source is null ? null : w.Backup(source, id: id),
         [RestoreDocumentViewModel.KindName] = (w, source, id) => source is null ? null : w.Restore(source, id),
+        [EnterpriseBackupViewModel.KindName] = (w, source, id) => source is null ? null : w.EnterpriseBackup(source, id),
+        [EnterpriseRestoreViewModel.KindName] = (w, source, id) => source is null ? null : w.EnterpriseRestore(source, id),
         [ConnectionDiagnosticsViewModel.KindName] = (w, source, id) => source is null ? null : w.Diagnostics(source, id),
         [DockerDatabaseViewModel.KindName] = (w, _, id) => w.Docker(id),
         [DebuggerDocumentViewModel.KindName] = (w, source, id) => source is not null && w._services.Drivers.Get(source.DriverId).Debugger is { } debugger

@@ -149,6 +149,10 @@ public sealed class EnterpriseServers : IAsyncLifetime
             .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(5))))
             .Build();
         await _server.StartAsync();
+
+        // The image's set-up starts the server as root first, which leaves the keyring file to root: give it to mysql.
+        await ExecAsync("chown", "mysql:mysql", "/var/run/mysqld/component_keyring_file");
+        await SqlAsync("ALTER INSTANCE RELOAD KEYRING");
         await SqlAsync($"""
             CREATE USER {LdapUser}@'%' IDENTIFIED WITH authentication_ldap_simple BY 'uid={LdapUser},ou=people,dc=dude,dc=test';
             CREATE USER {SaslUser}@'%' IDENTIFIED WITH authentication_ldap_sasl BY 'uid={SaslUser},ou=people,dc=dude,dc=test';
@@ -159,6 +163,9 @@ public sealed class EnterpriseServers : IAsyncLifetime
             CREATE TABLE shop.orders (id int PRIMARY KEY AUTO_INCREMENT, customer_id int, total decimal(10,2) NOT NULL);
             INSERT INTO shop.customers (name) VALUES ('Ada'), ('Grace'), ('Linus');
             INSERT INTO shop.orders (customer_id, total) VALUES (1, 50), (2, 150), (3, 250);
+            CREATE TABLE shop.notes (id int PRIMARY KEY, body text);
+            CREATE TABLE shop.secrets (id int PRIMARY KEY, secret varchar(40)) ENCRYPTION = 'Y';
+            INSERT INTO shop.secrets VALUES (1, 'kept in an encrypted tablespace');
             """);
     }
 
@@ -214,6 +221,13 @@ public sealed class EnterpriseServers : IAsyncLifetime
         var result = await _server!.ExecAsync(command);
         result.ExitCode.ShouldBe(0, $"{string.Join(' ', command)}: {result.Stderr}");
         return result.Stdout;
+    }
+
+    /// <summary>Runs a shell command in the server's container; its output, or nothing when it fails.</summary>
+    public async Task<string> TryExecAsync(string command)
+    {
+        var result = await _server!.ExecAsync(["sh", "-c", command + " 2>/dev/null"]);
+        return result.ExitCode == 0 ? result.Stdout : string.Empty;
     }
 
     /// <summary>Ready when root can log in over TCP (after the entrypoint set the password).</summary>

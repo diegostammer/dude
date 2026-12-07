@@ -43,6 +43,21 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public void OpenServerControl() => RequestMySqlAdmin(MySqlServerControlViewModel.KindName);
 
+    [RelayCommand]
+    public void OpenEnterpriseBackup() => RequestMySqlAdmin(EnterpriseBackupViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenEnterpriseRestore() => RequestMySqlAdmin(EnterpriseRestoreViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenBackupHistory() => RequestMySqlAdmin(EnterpriseBackupHistoryViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenAuditInspector() => RequestMySqlAdmin(MySqlAuditViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenFirewall() => RequestMySqlAdmin(MySqlFirewallViewModel.KindName);
+
     /// <summary>A schema of an engine that writes model scripts is selected: it can be compared with another.</summary>
     public bool CanCompareSchemas => Selected is ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Schema } node && Services.Drivers.Get(node.Source.Source.DriverId).ModelSql is not null;
 
