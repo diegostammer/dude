@@ -37,11 +37,24 @@ public static class SqlServerTools
     /// </summary>
     public static async Task<T> WithConnectionAsync<T>(AppServices services, DataSource source, string? database, Func<string, Task<T>> work)
     {
-        ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(work);
-        await using var endpoint = await services.Connections.OpenEndpointAsync(source, services.DataSources).ConfigureAwait(true);
+        var (endpoint, connection) = await OpenAsync(services, source, database).ConfigureAwait(true);
+        await using (endpoint.ConfigureAwait(true))
+        {
+            return await work(connection).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// Opens a data source's endpoint for a library that connects later by itself (a schema comparison): the connection
+    /// string to a database of it, and the endpoint, whose tunnels must stay open until the library is done with it.
+    /// </summary>
+    public static async Task<(ClientEndpoint Endpoint, string ConnectionString)> OpenAsync(AppServices services, DataSource source, string? database)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        var endpoint = await services.Connections.OpenEndpointAsync(source, services.DataSources).ConfigureAwait(true);
         var settings = database is { Length: > 0 } ? endpoint.Settings with { Database = database } : endpoint.Settings;
-        return await work(ConnectionString(settings)).ConfigureAwait(true);
+        return (endpoint, ConnectionString(settings));
     }
 
     /// <summary>

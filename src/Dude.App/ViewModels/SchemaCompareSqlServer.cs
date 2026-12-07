@@ -71,6 +71,12 @@ public sealed partial class SchemaCompareViewModel
     private SqlSchemaComparison? _comparison;
     private bool _stale;
 
+    /// <summary>
+    /// The endpoints the comparison's databases are reached through: DacFx connects again to script and to apply, so
+    /// their tunnels (SSH, proxy, HTTP) stay open until the next comparison or until the tab closes.
+    /// </summary>
+    private List<ClientEndpoint> _endpoints = [];
+
     /// <summary>A comparison of SQL Server schemas (DacFx), not of DUDE models.</summary>
     public bool IsSqlServer { get; }
 
@@ -173,7 +179,7 @@ public sealed partial class SchemaCompareViewModel
         TypeRows = [.. SqlDeployOptions.ObjectTypes().Select(t => new SqlObjectTypeRow(DacOptions, t))];
     }
 
-    private async Task<SqlEndpoint> EndpointAsync(SchemaSide side)
+    private async Task<SqlEndpoint> EndpointAsync(SchemaSide side, List<ClientEndpoint> opened)
     {
         switch (side.Kind.Value)
         {
@@ -184,7 +190,8 @@ public sealed partial class SchemaCompareViewModel
             default:
                 var source = side.Source ?? throw new InvalidOperationException(Loc.Instance["SchemaCompare.NoSource"]);
                 var database = Required(side.Schema);
-                var connection = await SqlServerTools.WithConnectionAsync(_services, source, database, Task.FromResult).ConfigureAwait(true);
+                var (endpoint, connection) = await SqlServerTools.OpenAsync(_services, source, database).ConfigureAwait(true);
+                opened.Add(endpoint);
                 return new SqlEndpoint(SqlEndpointKind.Database, connection);
         }
     }
@@ -194,20 +201,33 @@ public sealed partial class SchemaCompareViewModel
     /// <summary>Compares with DacFx; differences that were left out stay left out.</summary>
     private Task CompareSqlServerAsync() => RunSqlAsync(async () =>
     {
-        var source = await EndpointAsync(Left).ConfigureAwait(true);
-        var target = await EndpointAsync(Right).ConfigureAwait(true);
-        if (_comparison is null)
+        var opened = new List<ClientEndpoint>();
+        try
         {
-            _comparison = new SqlSchemaComparison(source, target);
+            var source = await EndpointAsync(Left, opened).ConfigureAwait(true);
+            var target = await EndpointAsync(Right, opened).ConfigureAwait(true);
+            if (_comparison is null)
+            {
+                _comparison = new SqlSchemaComparison(source, target);
+            }
+            else
+            {
+                _comparison.Source = source;
+                _comparison.Target = target;
+            }
+
+            _comparison.Options = DacOptions;
+            await _comparison.CompareAsync().ConfigureAwait(true);
         }
-        else
+        catch
         {
-            _comparison.Source = source;
-            _comparison.Target = target;
+            await CloseAsync(opened).ConfigureAwait(true);
+            throw;
         }
 
-        _comparison.Options = DacOptions;
-        await _comparison.CompareAsync().ConfigureAwait(true);
+        // The new comparison's endpoints replace the last one's.
+        (var earlier, _endpoints) = (_endpoints, opened);
+        await CloseAsync(earlier).ConfigureAwait(true);
         _stale = false;
         ShowDifferences();
         if (_comparison.Errors.Count > 0)
@@ -302,10 +322,18 @@ public sealed partial class SchemaCompareViewModel
         {
             await RunSqlAsync(async () =>
             {
-                var comparison = _comparison ?? new SqlSchemaComparison(await EndpointAsync(Left).ConfigureAwait(true), await EndpointAsync(Right).ConfigureAwait(true));
-                comparison.Options = DacOptions;
-                comparison.Save(file);
-                return Loc.Instance.Format("SchemaCompare.Saved", file);
+                var opened = new List<ClientEndpoint>();
+                try
+                {
+                    var comparison = _comparison ?? new SqlSchemaComparison(await EndpointAsync(Left, opened).ConfigureAwait(true), await EndpointAsync(Right, opened).ConfigureAwait(true));
+                    comparison.Options = DacOptions;
+                    comparison.Save(file);
+                    return Loc.Instance.Format("SchemaCompare.Saved", file);
+                }
+                finally
+                {
+                    await CloseAsync(opened).ConfigureAwait(true);
+                }
             }).ConfigureAwait(true);
         }
     }
@@ -337,6 +365,21 @@ public sealed partial class SchemaCompareViewModel
         {
             Status = e.Message;
             StatusIsError = true;
+        }
+    }
+
+    /// <summary>Closes the endpoints of the comparison (when the tab closes): their tunnels close with them.</summary>
+    public async ValueTask CloseEndpointsAsync()
+    {
+        (var open, _endpoints) = (_endpoints, []);
+        await CloseAsync(open).ConfigureAwait(true);
+    }
+
+    private static async Task CloseAsync(List<ClientEndpoint> endpoints)
+    {
+        foreach (var endpoint in endpoints)
+        {
+            await endpoint.DisposeAsync().ConfigureAwait(true);
         }
     }
 

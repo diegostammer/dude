@@ -26,6 +26,10 @@ public sealed partial class MainWindowViewModel
             {
                 _ = debugger.CloseSessionAsync().AsTask();
             }
+            else if (document is SchemaCompareViewModel compare)
+            {
+                _ = compare.CloseEndpointsAsync().AsTask();
+            }
         };
     }
 
