@@ -14,7 +14,7 @@ public sealed class MySqlDriver : IDriver
     private static readonly HashSet<string> SessionProperties = new(StringComparer.OrdinalIgnoreCase)
     {
         "sql_mode", "ansi_quotes", "time_zone", "init_command", MySqlCleartext.Property, MySqlKerberos.ConfigProperty, MySqlKerberos.CacheProperty,
-        MySqlKerberos.KinitProperty, MySqlKerberos.KinitProgramProperty,
+        MySqlKerberos.KinitProperty, MySqlKerberos.KinitProgramProperty, MySqlAuthentication.Property,
     };
 
     public static MySqlDriver Instance { get; } = new();
@@ -53,7 +53,13 @@ public sealed class MySqlDriver : IDriver
                 Choices = ["never", "secure", "always"],
                 ConfirmChoices = ["always"],
             },
-            new("server_spn", DriverPropertyType.Text, null, "Kerberos service principal of MariaDB's GSSAPI authentication, e.g. mariadb/db.example.com; needed when the server's own principal names a realm.") { Category = "Kerberos" },
+            new(MySqlAuthentication.Property, DriverPropertyType.Choice, "auto",
+                "How to sign in: auto = what the server asks for; ldap_simple = MySQL Enterprise LDAP user and password (sent as typed, TLS only); ldap_sasl = MySQL Enterprise LDAP over SASL (SCRAM-SHA-1, SCRAM-SHA-256 or GSSAPI/Kerberos); kerberos = MySQL Enterprise Kerberos with a ticket.")
+            {
+                Category = "Security",
+                Choices = [.. MySqlAuthentication.Choices],
+            },
+            new("server_spn", DriverPropertyType.Text, null, "Kerberos service principal: of MariaDB's GSSAPI authentication, of the LDAP server for LDAP SASL GSSAPI (ldap/host), or to replace the one MySQL's Kerberos plugin names, e.g. mariadb/db.example.com.") { Category = "Kerberos" },
             new(MySqlKerberos.ConfigProperty, DriverPropertyType.File, null, "Kerberos configuration file (krb5.conf) for the GSSAPI sign-in; empty uses KRB5_CONFIG or the system's.") { Category = "Kerberos" },
             new(MySqlKerberos.CacheProperty, DriverPropertyType.File, null, "Kerberos ticket cache to sign in with; empty uses KRB5CCNAME or the default cache.") { Category = "Kerberos" },
             new(MySqlKerberos.KinitProperty, DriverPropertyType.Boolean, "false", "Get a Kerberos ticket with kinit for the user and password before connecting (into the ticket cache above).") { Category = "Kerberos" },
@@ -79,12 +85,26 @@ public sealed class MySqlDriver : IDriver
     public async Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default)
     {
         var builder = ConnectionString(settings);
-        var policy = MySqlCleartext.PolicyOf(settings);
-        var relay = policy == CleartextPolicy.Always && MySqlCleartext.NeedsRelay(settings) ? MySqlRelay.Start(builder.Server, (int)builder.Port) : null;
-        if (relay is not null)
+        var method = MySqlAuthentication.MethodOf(settings);
+        if (method == MySqlSignIn.LdapSimple)
         {
+            MySqlAuthentication.CheckLdapSimple(settings);
+        }
+
+        // LDAP simple sends the password as typed over TLS (checked above), verified or not.
+        var policy = method == MySqlSignIn.LdapSimple ? CleartextPolicy.Always : MySqlCleartext.PolicyOf(settings);
+        IAsyncDisposable? relay = null;
+        if (MySqlAuthentication.UsesProxy(method))
+        {
+            relay = await StartProxyAsync(settings, method, cancellationToken).ConfigureAwait(false);
+            Proxied(builder, ((MySqlAuthProxy)relay).Port);
+        }
+        else if (policy == CleartextPolicy.Always && MySqlCleartext.NeedsRelay(settings))
+        {
+            var passthrough = MySqlRelay.Start(builder.Server, (int)builder.Port);
             builder.Server = "127.0.0.1";
-            builder.Port = (uint)relay.Port;
+            builder.Port = (uint)passthrough.Port;
+            relay = passthrough;
         }
 
         var source = new MySqlDataSourceBuilder(builder.ConnectionString).UseLoggerFactory(new MySqlAuthenticationGuard(policy != CleartextPolicy.Never, settings.User));
@@ -98,7 +118,8 @@ public sealed class MySqlDriver : IDriver
         var connection = dataSource.CreateConnection();
         try
         {
-            var kerberos = await MySqlKerberos.PrepareAsync(settings, cancellationToken).ConfigureAwait(false);
+            // Through the proxy, the proxy sets the Kerberos environment for each sign-in itself.
+            var kerberos = relay is MySqlAuthProxy ? null : await MySqlKerberos.PrepareAsync(settings, cancellationToken).ConfigureAwait(false);
             try
             {
                 await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -141,6 +162,41 @@ public sealed class MySqlDriver : IDriver
 
             throw;
         }
+    }
+
+    /// <summary>
+    /// The proxy that signs in with LDAP SASL or MySQL's Kerberos plugin; a ticket is got with kinit first when asked,
+    /// and each sign-in runs with the data source's Kerberos configuration and ticket cache.
+    /// </summary>
+    private static async Task<MySqlAuthProxy> StartProxyAsync(ConnectionSettings settings, MySqlSignIn method, CancellationToken cancellationToken)
+    {
+        var kinit = await MySqlKerberos.PrepareAsync(settings, cancellationToken).ConfigureAwait(false);
+        if (kinit is not null)
+        {
+            await kinit.DisposeAsync().ConfigureAwait(false);
+        }
+
+        var environment = settings.WithProperty(MySqlKerberos.KinitProperty, null);
+        Func<IMySqlAuthExchange> exchange = method == MySqlSignIn.Kerberos
+            ? () => new MySqlKerberosExchange(settings, GssContext)
+            : () => new MySqlLdapSaslExchange(settings, GssContext);
+        return MySqlAuthProxy.Start(settings, exchange, token => MySqlKerberos.EnterAsync(environment, token));
+    }
+
+    /// <summary>The Kerberos contexts the sign-in uses (tests replace it).</summary>
+    internal static Func<string, IGssContext> GssContext { get; set; } = target => new NegotiateGssContext(target);
+
+    /// <summary>MySqlConnector talks to the proxy on this computer, without TLS (the proxy has it) and without the password.</summary>
+    private static void Proxied(MySqlConnectionStringBuilder builder, int port)
+    {
+        builder.ConnectionProtocol = MySqlConnectionProtocol.Tcp;
+        builder.Server = "127.0.0.1";
+        builder.Port = (uint)port;
+        builder.SslMode = MySqlSslMode.None;
+        builder.SslCa = string.Empty;
+        builder.SslCert = string.Empty;
+        builder.SslKey = string.Empty;
+        builder.Password = string.Empty;
     }
 
     /// <summary>Maps DUDE settings to a MySqlConnector connection string. Pooling is off: a DUDE session is one server session.</summary>

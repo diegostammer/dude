@@ -84,7 +84,7 @@ public sealed class AuthServers : IAsyncLifetime
         var docker = Path.Combine(RepoRoot, "tests", "Dude.Testing", "Docker");
         var kdcImage = new ImageFromDockerfileBuilder()
             .WithDockerfileDirectory(Path.Combine(docker, "kdc"))
-            .WithName("dude-test-kdc:1")
+            .WithName("dude-test-kdc:2")
             .WithCleanUp(false)
             .Build();
         var baseImage = BaseImage;

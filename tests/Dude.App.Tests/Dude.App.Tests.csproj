@@ -24,6 +24,7 @@
   <ItemGroup>
     <!-- The MariaDB server with PAM and Kerberos accounts and its KDC, shared with the driver tests. -->
     <Compile Include="../Dude.Drivers.MySql.Tests/AuthServers.cs" Link="AuthServers.cs" />
+    <Compile Include="../Dude.Drivers.MySql.Tests/EnterpriseServers.cs" Link="EnterpriseServers.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

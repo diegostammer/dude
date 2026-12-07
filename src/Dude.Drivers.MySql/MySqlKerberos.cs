@@ -81,6 +81,13 @@ internal static partial class MySqlKerberos
         }
     }
 
+    /// <summary>
+    /// <see cref="PrepareAsync"/> for a sign-in that ends synchronously (the authentication proxy's): disposing the
+    /// result puts the variables back.
+    /// </summary>
+    internal static async Task<IDisposable?> EnterAsync(ConnectionSettings settings, CancellationToken cancellationToken) =>
+        (IDisposable?)await PrepareAsync(settings, cancellationToken).ConfigureAwait(false);
+
     /// <summary>Gets a ticket for the data source's user with its password (kinit reads it from standard input).</summary>
     private static async Task RunKinitAsync(ConnectionSettings settings, string? cache, CancellationToken cancellationToken)
     {
@@ -147,7 +154,7 @@ internal static partial class MySqlKerberos
     }
 
     /// <summary>The variables changed for one sign-in; disposing restores them and lets the next sign-in in.</summary>
-    private sealed class Scope : IAsyncDisposable
+    private sealed class Scope : IAsyncDisposable, IDisposable
     {
         private readonly List<(string Name, string? Previous)> _changed = [];
 
@@ -159,13 +166,18 @@ internal static partial class MySqlKerberos
 
         public ValueTask DisposeAsync()
         {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
+
+        public void Dispose()
+        {
             foreach (var (name, previous) in _changed)
             {
                 SetVariable(name, previous);
             }
 
             Gate.Release();
-            return ValueTask.CompletedTask;
         }
     }
 }
