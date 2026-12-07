@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3235 distinct features** · by status: equivalent 30, exception-candidate 16, out-of-scope 11, planned 3166, plugin-post-1.0 12
+**3235 distinct features** · by status: equivalent 35, out-of-scope 17, planned 3171, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -26,24 +26,24 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | Milestone | Features |
 |---|---|
 | M1 | 95 |
-| M2 | 924 |
+| M2 | 910 |
 | M3 | 266 |
-| M4 | 505 |
+| M4 | 508 |
 | M5 | 460 |
-| M6 | 202 |
-| M8 | 100 |
-| M9 | 240 |
+| M6 | 204 |
+| M8 | 101 |
+| M9 | 241 |
 | M10 | 105 |
 | M11 | 17 |
 | M12 | 12 |
-| M7 | 243 |
+| M7 | 244 |
 | M13 | 20 |
 | M14 | 6 |
 | M15 | 5 |
 | M16 | 6 |
 | M17 | 6 |
 | post-1.0 | 12 |
-| none | 11 |
+| none | 17 |
 
 Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSMS = SSMS, DBV = DBeaver, TBS = Tabularis, BKS = Beekeeper Studio, DBX = DBX, DBG = DbGate, OSD = Oracle SQL Developer, TBP = TablePro, DVIS = DbVisualizer, ADS = Azure Data Studio, PLSD = PL/SQL Developer, HEI = HeidiSQL, TOAD = TOAD
 
@@ -248,13 +248,13 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | CONN-0195 | 100+ engines via native, agent and JDBC drivers | bigquery, cassandra, clickhouse, cockroachdb, couchdb, d1, dameng, databricks, db2, doris, duckdb, elasticsearch, etcd, firebird, hana, hive, influxdb, mariadb, milvus, mongodb, mysql, neo4j, oceanbase, opengauss, oracle, postgresql, qdrant, questdb, redis, redshift, snowflake, spanner, sqlite, sqlserver, starrocks, tdengine, teradata, tidb, trino, vertica, weaviate, zookeeper | M13 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | CONN-0196 | Custom JDBC connections and vendor JAR import | generic | M8 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | CONN-0197 | Driver manager with one-click installs | generic | M8 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
-| CONN-0198 | Managed JRE per driver | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
+| CONN-0198 | Managed JRE per driver | generic | — |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | CONN-0199 | Connection URL parsing | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | CONN-0200 | Test-then-save connection workflow | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | CONN-0201 | Layered tunnels and proxies | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | CONN-0202 | SSH tunnels with ProxyJump and reusable SSH profiles | generic | M2 |  |  |  |  |  | ✔ |  | ✔ |  |  |  |  |  |  |  |  |
 | CONN-0203 | Expose tunnel to LAN or fixed port | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
-| CONN-0204 | PHP HTTP tunnel | mysql, postgresql | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
+| CONN-0204 | PHP HTTP tunnel | mysql, postgresql | M4 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | CONN-0205 | Remote SQLite over SSH | sqlite | M10 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | CONN-0206 | Auto reconnect and idle disconnect | mysql, oracle | M3 |  |  | ✔ |  |  | ✔ |  | ✔ |  |  |  |  |  |  |  | ✔ |
 | CONN-0207 | Separate database and AI proxy settings | generic | M9 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
@@ -298,7 +298,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | CONN-0245 | Single client for many relational, NoSQL and cloud engines | mariadb, mongodb, mysql, oracle, postgresql, redis, snowflake, sqlite, sqlserver | M13 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | CONN-0246 | Managed cloud database presets | generic | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | CONN-0247 | Additional compatible engines | generic | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| CONN-0248 | HTTP tunnel via uploaded server script | mariadb, mysql, postgresql, sqlite | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CONN-0248 | HTTP tunnel via uploaded server script | mariadb, mysql, postgresql, sqlite | M4 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | CONN-0249 | SSH and HTTP tunnels are mutually exclusive | generic | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | CONN-0250 | Oracle Basic and TNS connection types | oracle | M5 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | CONN-0251 | Oracle connect role (SYSDBA/SYSOPER) and OS authentication | oracle | M5 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -436,7 +436,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EXPL-0034 | Warn when editing outdated DDL | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | EXPL-0035 | Track schema creation and deletion | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | EXPL-0036 | Pre-introspected system catalogs | db2, mariadb, mysql, postgresql, sqlserver | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| EXPL-0037 | JDBC-metadata introspector fallback | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| EXPL-0037 | JDBC-metadata introspector fallback | generic | M8 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | EXPL-0038 | Database tree of data sources and objects | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | EXPL-0039 | Speed search and filter in the tree | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | EXPL-0040 | Object filter by type and regex | oracle, sqlserver | M4 | ✔ |  |  | ✔ |  |  |  |  |  | ✔ |  |  |  | ✔ |  | ✔ |
@@ -760,7 +760,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EDIT-0125 | Compare scripts | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | EDIT-0126 | Bookmarks folder for SQL | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | EDIT-0127 | Quick Load | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
-| EDIT-0128 | CodeMirror SQL editor with themes | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
+| EDIT-0128 | CodeMirror SQL editor with themes | generic | M6 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | EDIT-0129 | Bookmarks across SQL tabs | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | EDIT-0130 | Vim mode with vimrc and app actions | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | EDIT-0131 | Compact and fold SQL | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
@@ -874,7 +874,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EDIT-0240 | Statement navigation and gutter run buttons | generic | M2 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | EDIT-0241 | Multiple cursors | generic | M2 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | EDIT-0242 | Tab version history | generic | M2 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
-| EDIT-0243 | Monaco SQL editor | generic | M2 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
+| EDIT-0243 | Monaco SQL editor | generic | M6 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0244 | Text transforms and IN-list conversion | generic | M2 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0245 | Notebook cell references and parameters | mariadb, mysql, postgresql, sqlite | M9 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0246 | Notebook cell management and history | generic | M9 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
@@ -1390,7 +1390,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | GRID-0104 | Find duplicates via grouping | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | GRID-0105 | Calc panel statistics for selected cells | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | GRID-0106 | Metadata panel for result columns | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| GRID-0107 | Custom map tile layers | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| GRID-0107 | Custom map tile layers | generic | M4 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | GRID-0108 | Curved geometry display | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | GRID-0109 | Virtual (calculated) columns | generic | M9 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | GRID-0110 | Data editor preferences (ordering mode, LIMIT usage, auto row count) | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
@@ -2061,7 +2061,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | CMPR-0036 | Data compare limits and storage options | generic | M7 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | CMPR-0037 | Data diff viewer with sync script export | generic | M7 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | CMPR-0038 | Compare two result tabs in the SQL editor | generic | M7 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| CMPR-0039 | Schema compare via Liquibase (Enterprise/Ultimate) | bigquery, cockroachdb, db2, hana, mariadb, mysql, oracle, postgresql, snowflake, sqlite, sqlserver, teradata, vertica, yugabytedb | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| CMPR-0039 | Schema compare via Liquibase (Enterprise/Ultimate) | bigquery, cockroachdb, db2, hana, mariadb, mysql, oracle, postgresql, snowflake, sqlite, sqlserver, teradata, vertica, yugabytedb | M7 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | CMPR-0040 | Schema compare create/alter/drop toggles | generic | M7 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | CMPR-0041 | Selective schema migration from diff | generic | M7 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | CMPR-0042 | Liquibase changelog generation (Enterprise/Ultimate) | generic | M7 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
@@ -2274,10 +2274,10 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | ADMN-0026 | Project password and encrypted project configuration (PRO) | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | ADMN-0027 | Pre-provisioned connections and lock password | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | ADMN-0028 | Admin policy restrictions | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| ADMN-0029 | Web administration interface (Team Premium) | generic | M2 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
-| ADMN-0030 | Multiple sign-in methods (Team Premium) | generic | M2 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
-| ADMN-0031 | Fine-grained database and table permissions (Team Premium) | generic | M2 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
-| ADMN-0032 | Environment-variable configuration for web deployments | generic | M2 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
+| ADMN-0029 | Web administration interface (Team Premium) | generic | — |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
+| ADMN-0030 | Multiple sign-in methods (Team Premium) | generic | — |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
+| ADMN-0031 | Fine-grained database and table permissions (Team Premium) | generic | — |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
+| ADMN-0032 | Environment-variable configuration for web deployments | generic | — |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
 | ADMN-0033 | Export path and remote download hardening | generic | M2 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
 | ADMN-0034 | Client audit log | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | ADMN-0035 | Enforced audit logging for all users | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
@@ -2290,7 +2290,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | ADMN-0042 | Dangerous SQL confirmation | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | ADMN-0043 | Environment watermark | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | ADMN-0044 | Encrypted credential storage | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
-| ADMN-0045 | Web login with captcha and lockout | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
+| ADMN-0045 | Web login with captcha and lockout | generic | — |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | ADMN-0046 | Table maintenance (optimize, check, analyze, repair) | mariadb, mysql | M3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | ADMN-0047 | User manager | mariadb, mysql, oracle, postgresql, sqlserver | M2 |  | ✔ |  |  |  | ✔ |  |  |  |  | ✔ |  |  |  | ✔ |  |
 | ADMN-0048 | Client connections list | mysql | M3 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -2537,7 +2537,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | MONI-0117 | Log File Viewer export | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | MONI-0118 | Data collection management data warehouse | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | MONI-0119 | EXPLAIN visualization | generic | M2 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
-| MONI-0120 | Query Insights (Pro) | generic | M2 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
+| MONI-0120 | Query Insights (Pro) | generic | M9 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | MONI-0121 | Table health checks | mariadb, mysql, postgresql | M2 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | MONI-0122 | Automatic plan issue detection | mariadb, mysql, postgresql | M2 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | MONI-0123 | Web plan viewer | mysql, postgresql | M2 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |

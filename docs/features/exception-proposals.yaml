@@ -120,3 +120,21 @@ CONN-0230: {decision: approved, proposal: implement, reason: "LDAP SASL/GSSAPI a
 CONN-0231: {decision: approved, proposal: implement, reason: "Native Kerberos authentication (authentication_kerberos) is a MySQL Enterprise server plugin: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3)."}
 CONN-0215: {decision: proposed, proposal: equivalent, reason: "DUDE ships one managed client library (MySqlConnector, MIT) for MySQL and MariaDB, with every protocol option exposed; choosing a native libmysql/libmariadb is not needed."}
 EXTN-0057: {decision: proposed, proposal: equivalent, reason: "MySQL Utilities reached end of life and is replaced by MySQL Shell; DUDE opens MySQL Shell with the current session instead."}
+
+# Remaining M2 and M3 candidates: decided by the owner on 2026-12-07 (the coordinator's recommendations, approved).
+ADMN-0029: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: a web administration page of a hosted team server; DUDE is desktop-only."}
+ADMN-0030: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: sign-in methods of a hosted team server; DUDE is desktop-only."}
+ADMN-0031: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: per-user permissions of a hosted team server; DUDE is desktop-only."}
+ADMN-0032: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: environment-variable configuration of a web deployment; DUDE is desktop-only."}
+ADMN-0045: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: web login with captcha and lockout of a Docker deployment; DUDE is desktop-only."}
+CONN-0198: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: a managed Java runtime per JDBC driver; .NET drivers need no separate runtime."}
+EDIT-0128: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-07: DUDE's native SQL editor provides what the CodeMirror editor offers (dialect highlighting, hover details, editor themes); each capability has its own catalogue item and test (M6)."}
+EDIT-0243: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-07: DUDE's native SQL editor provides what the Monaco editor offers (highlighting, multi-cursor, occurrence selection, line duplication, minimap, whitespace markers, font zoom); each capability has its own catalogue item and test (M6)."}
+CMPR-0039: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-07: DUDE's own schema compare and sync covers comparing schemas, databases or objects by type and showing the DDL that syncs them (M7)."}
+EXPL-0037: {decision: approved, proposal: implement, reason: "Owner decision 2026-12-07: when the catalogue-based introspection fails, fall back to the driver's standard schema metadata (ADO.NET GetSchema), built with the generic ADO.NET and ODBC adapters (M8)."}
+CONN-0204: {decision: approved, proposal: implement, reason: "Owner decision 2026-12-07: DUDE ships its own HTTP tunnel script (token, host allow-list) and connects through it (M4)."}
+CONN-0248: {decision: approved, proposal: implement, reason: "Owner decision 2026-12-07: the HTTP tunnel script also supports base64-encoded queries, HTTP authentication and proxy settings (M4)."}
+GRID-0107: {decision: approved, proposal: implement, reason: "Owner decision 2026-12-07: user-configured map tile layers; DUDE ships no default tile service and keeps its offline vector map (M4)."}
+MONI-0120: {decision: approved, proposal: implement, reason: "Owner decision 2026-12-07: Query Insights from the local query history: slow, failing and most-run queries grouped by shape and compared across periods (M9)."}
+CONN-0215: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-07: one managed client library (MySqlConnector) for MySQL and MariaDB with every protocol option exposed; no native libmysql/libmariadb choice (M3)."}
+EXTN-0057: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-07: MySQL Utilities reached end of life; DUDE opens MySQL Shell with the current session instead (M3)."}
