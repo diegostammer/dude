@@ -171,7 +171,7 @@ public sealed class WindowsLiveTests
                 DECLARE @model varbinary(max);
                 EXEC sp_execute_external_script @language = N'Python', @script = N'
                 from revoscalepy import rx_lin_mod, rx_serialize_model
-                model = rx_serialize_model(rx_lin_mod("y ~ x", data = InputDataSet), realtime = True)',
+                model = rx_serialize_model(rx_lin_mod("y ~ x", data = InputDataSet), realtime_scoring_only = True)',
                   @input_data_1 = N'SELECT CAST(x AS float) AS x, CAST(2 * x AS float) AS y FROM (VALUES (1), (2), (3), (4)) AS v(x)',
                   @params = N'@model varbinary(max) OUTPUT', @model = @model OUTPUT;
                 UPDATE dbo.models SET model = @model WHERE name = N'line';
