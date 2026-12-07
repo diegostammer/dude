@@ -287,7 +287,7 @@ public partial class MainWindowViewModel
     public async Task BookmarkSqlAsync()
     {
         if (Factory.ActiveDocument is not QueryConsoleViewModel console || console.Text.Trim().Length == 0
-            || await Prompt.AskAsync(Loc.Instance["Cmd.BookmarkSql"], console.Title ?? "query").ConfigureAwait(true) is not { Length: > 0 } name)
+            || await Prompt.AskAsync(Loc.Instance["Cmd.BookmarkSql"], console.Title).ConfigureAwait(true) is not { Length: > 0 } name)
         {
             return;
         }

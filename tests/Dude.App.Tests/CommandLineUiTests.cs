@@ -130,5 +130,12 @@ public class CommandLineUiTests(PostgresUi pg)
         lone.AttachCommandLine(CommandLineParser.Parse(["--focus", "--disconnect-all"]).Options, null);
         await Until(() => true, "the request");
         lone.Factory.Explorer.Roots.ShouldBeEmpty();
+
+        // Twice more, with data sources in the explorer: each is marked disconnected.
+        h.Services.DataSources.Save(new Core.Connections.DataSource { Name = "One", DriverId = "postgresql", Host = "127.0.0.1", Port = 1 });
+        var options = CommandLineParser.Parse(["--disconnect-all"]).Options!;
+        await h.ViewModel.HandleCommandLineAsync(options);
+        await h.ViewModel.HandleCommandLineAsync(options);
+        h.ViewModel.Factory.Explorer.Roots.OfType<DataSourceNode>().ShouldAllBe(n => !n.IsConnected);
     }
 }

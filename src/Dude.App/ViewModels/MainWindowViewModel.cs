@@ -64,7 +64,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Palette = new CommandPaletteViewModel(services.Search, () => AdvancedNumber("search.maxResults", 50));
         Switcher = new SwitcherViewModel(() => Factory.RecentlyUsed, Factory.Show);
         Settings = new SettingsDocumentViewModel(services, this);
-        Settings.QuickListsChanged += (_, _) => AppCommands.RegisterQuickLists(services, () => Windows?.Active ?? this);
+        Settings.QuickListsChanged += (_, _) => AppCommands.RegisterQuickLists(services, ActiveWindow);
         services.Notifications.Posted += (_, p) => Dispatcher.UIThread.Post(() => OnPosted(p.Notification, p.ShowToast));
         services.Commands.Executed += (_, c) => OnCommandExecuted(c);
         services.Settings.Changed += (_, _) => RefreshFromSettings();
@@ -1026,7 +1026,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(session);
         var creator = Factory.DocumentCreator;
         Factory.DocumentCreator = (kind, id) => kind == FileDocumentViewModel.KindName
-            && session.Documents.FirstOrDefault(d => d.Id == id)?.State.GetValueOrDefault("path") is { } path && File.Exists(path)
+            && session.Documents.First(d => d.Id == id).State.GetValueOrDefault("path") is { } path && File.Exists(path)
                 ? WithTarget(new FileDocumentViewModel(id, path, _services.Settings.Current.Text))
                 : creator?.Invoke(kind, id);
         Factory.RestoreSession(session);
@@ -1360,4 +1360,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ActionOverlay = gesture is null ? command.Title : $"{command.Title}  ·  {gesture}";
         DispatcherTimer.RunOnce(() => ActionOverlay = null, TimeSpan.FromSeconds(2.5));
     }
+
+    /// <summary>The window commands act on: the active one of the application's windows, or this one when it stands alone.</summary>
+    internal MainWindowViewModel ActiveWindow() => Windows is { } windows ? windows.Active : this;
 }
