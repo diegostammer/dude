@@ -21,6 +21,23 @@ public class FilesUiTests(PostgresUi pg)
 
     private static FileNode Root(Harness h, FileRootKind kind) => Files(h).Roots.Single(r => r.Kind == kind);
 
+    /// <summary>
+    /// Lets the tree rebuild that a change on disk sets off (about 300 ms later, from the folder watcher) happen before
+    /// the test goes on, so it does not replace the rows under a context menu. Goes on after a few seconds either way:
+    /// a slow watcher may report nothing in that time.
+    /// </summary>
+    private static async Task DiskRebuild(Harness h, FileNode before)
+    {
+        var end = DateTime.UtcNow.AddSeconds(5);
+        while (ReferenceEquals(Files(h).Roots[0], before) && DateTime.UtcNow < end)
+        {
+            Harness.Pump();
+            await Task.Delay(25);
+        }
+
+        Harness.Pump();
+    }
+
     private static void FilesOption(User u, string item)
     {
         u.Click(u.Find<MenuItem>(T("Files.Options")));
@@ -127,6 +144,7 @@ public class FilesUiTests(PostgresUi pg)
         u.ChooseFromMenu(u.TreeRow("monthly.sql"), T("Files.Rename"));
         u.Answer("yearly.sql");
         File.Exists(Path.Combine(reports, "yearly.sql")).ShouldBeTrue();
+        await DiskRebuild(h, Files(h).Roots[0]);
         h.Services.Settings.Current.Files.Excluded.ShouldBe([Path.Combine(reports, "tmp")]);
         FilesOption(u, T("Files.ShowExcluded"));
         u.ChooseFromMenu(u.TreeRow("tmp"), T("Files.Include"));

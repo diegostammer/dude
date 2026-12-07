@@ -260,6 +260,10 @@ public class ValuePanelUiTests(PostgresUi pg) : IAsyncDisposable
         u.Pick(T("Value.ViewAs"), T("Enum.ValueView.Array"));
         panel.Items.ShouldBeEmpty();
         editor.RevertAll();
+
+        // A yes/no value reads as text.
+        u.ClickCell(grid, 0, "flag");
+        panel.Views.ShouldBe([ValueView.Text]);
     }
 
     [AvaloniaFact]
