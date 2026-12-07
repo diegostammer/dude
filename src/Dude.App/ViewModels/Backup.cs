@@ -529,23 +529,28 @@ public abstract partial class BackupToolDocument : SourceDocument
         steps.Add(main);
         steps.AddRange(After(file));
         var progress = new NativeProgress(ExpectedTables);
-        string? failure = null;
-        await ProcessRunner.RunAllAsync(steps, line =>
+        var failures = new List<string>();
+        try
         {
-            AppendLog(line);
-            if (failure is null && command.FailurePrefix is { } prefix && line.StartsWith(prefix, StringComparison.Ordinal))
+            await ProcessRunner.RunAllAsync(steps, line =>
             {
-                failure = line;
-            }
+                AppendLog(line);
+                if (command.FailurePrefix is { } prefix && line.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    failures.Add(line);
+                }
 
-            if (progress.Observe(line) is { } value)
-            {
-                report(value);
-            }
-        }, token).ConfigureAwait(false);
-        if (failure is not null)
+                if (progress.Observe(line) is { } value)
+                {
+                    report(value);
+                }
+            }, token).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException) when (failures.Count > 0)
         {
-            throw new InvalidOperationException(failure);
+            // A client told to stop at the first error prints it and exits with 1: its own message says why the
+            // run failed, where the exit code alone does not.
+            throw new InvalidOperationException(failures[0]);
         }
 
         await FinishNativeAsync(file, token).ConfigureAwait(false);

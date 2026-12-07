@@ -102,8 +102,8 @@ public static class SqlCompletion
             {
                 Children =
                 {
-                    new TextBlock { Text = item?.Detail, Classes = { "muted" }, Margin = new Thickness(12, 0, 0, 0), [DockPanel.DockProperty] = Avalonia.Controls.Dock.Right },
-                    new TextBlock { Text = item?.Label },
+                    new TextBlock { Text = item.Detail, Classes = { "muted" }, Margin = new Thickness(12, 0, 0, 0), [DockPanel.DockProperty] = Avalonia.Controls.Dock.Right },
+                    new TextBlock { Text = item.Label }, // a typed template is built only for an item of its type
                 },
             }),
         };

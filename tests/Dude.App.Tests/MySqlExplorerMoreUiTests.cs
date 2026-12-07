@@ -387,13 +387,24 @@ public abstract class MySqlExplorerMoreUiTestsBase(MySqlServerUi my, bool mariaD
             u.Click(u.Find<Button>(T("Shapefile.Import")));
             await Until(() => !import.IsBusy && import.StatusIsError, "the error");
 
+            // An existing table without a geometry column: none is offered; no table picked: the user is told.
+            await My.SqlAsync("CREATE TABLE plain (id INT)", db);
+            await import.RefreshAsync();
+            import.Tables.ShouldContain("plain");
+            u.Pick(T("Shapefile.Into"), T("Shapefile.ExistingTable"));
+            u.Pick(T("Shapefile.ExistingTableName"), "plain");
+            await Until(() => import.GeometryColumns.Count == 0, "no geometry columns");
+            import.ExistingTable = null;
+            u.Click(u.Find<Button>(T("Shapefile.Import")));
+            import.Status.ShouldBe(T("Shapefile.NoTable"));
+
             // Opened from a table: that table is the one loaded into.
             u.Open(db);
             u.Open(T("Explorer.Tables"));
             u.ChooseFromSubmenu(u.TreeRow("zones"), T("Explorer.SchemaTools"), T("Shapefile.Open"));
             var intoZones = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ShapefileImportViewModel>();
             intoZones.ShouldNotBe(import);
-            await Until(() => !intoZones.IsBusy && intoZones.Tables.Count == 2, "the tables of the second import tab");
+            await Until(() => !intoZones.IsBusy && intoZones.Tables.Count == 3, "the tables of the second import tab (plain too)");
             (intoZones.Target.Value, intoZones.ExistingTable).ShouldBe((true, "zones"));
         }
         finally
