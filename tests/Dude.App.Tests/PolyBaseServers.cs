@@ -54,7 +54,8 @@ public sealed class PolyBaseServer(string version, IContainer container)
     /// Restarts the server for a setting that takes effect at start-up. The server is shut down from SQL (every database
     /// checkpointed) before its container stops: a container stopped while the first start's set-up was not yet on disk
     /// ran the set-up scripts again at the next start, and PolyBase then came up without its generic connectors
-    /// (sqlserver://, oracle://: "External data sources are not supported with type GENERIC") for good.
+    /// (sqlserver://, oracle://: "External data sources are not supported with type GENERIC", or "unsupported connector
+    /// location prefix") for good.
     /// </summary>
     internal async Task RestartAsync()
     {
@@ -72,7 +73,12 @@ public sealed class PolyBaseServer(string version, IContainer container)
         await ReadyAsync();
     }
 
-    /// <summary>Waits until sa signs in (after a start or a restart).</summary>
+    /// <summary>
+    /// Waits until the server has started (after a start or a restart): sa signs in, and the start-up is over ("Recovery is
+    /// complete" in its log). Sign-ins are taken seconds before that, while the first start still upgrades msdb: PolyBase
+    /// enabled then is refused ("reading of PolyBase registry entries failed"), and a shutdown then makes the next start
+    /// set the server up again, PolyBase coming up without its generic connectors for good.
+    /// </summary>
     internal async Task ReadyAsync()
     {
         var deadline = DateTime.UtcNow.AddMinutes(4);
@@ -80,13 +86,24 @@ public sealed class PolyBaseServer(string version, IContainer container)
         {
             try
             {
-                await ScalarAsync("SELECT 1");
-                return;
+                var started = await ScalarAsync(
+                    "SET NOCOUNT ON; DECLARE @log TABLE (logged datetime, process nvarchar(64), text nvarchar(max)); " +
+                    "INSERT @log EXEC sys.xp_readerrorlog 0, 1, N'Recovery is complete'; SELECT COUNT(*) FROM @log;");
+                if (started is > 0)
+                {
+                    return;
+                }
             }
             catch (SqlException) when (DateTime.UtcNow < deadline)
             {
-                await Task.Delay(2000);
             }
+
+            if (DateTime.UtcNow >= deadline)
+            {
+                throw new TimeoutException($"SQL Server {Version} did not finish starting in 4 minutes.");
+            }
+
+            await Task.Delay(1000);
         }
     }
 }
@@ -197,6 +214,14 @@ public sealed class PolyBaseServers : IAsyncLifetime
             catch (SqlException) when (DateTime.UtcNow < deadline)
             {
                 await Task.Delay(2000);
+            }
+            catch (SqlException e)
+            {
+                // What the server said last tells why PolyBase never came up.
+                var (output, error) = await server.Container.GetLogsAsync();
+                var log = (output + error).Split('\n');
+                throw new TimeoutException(
+                    $"PolyBase of SQL Server {version} was not ready in 5 minutes ({server.Container.State}): {e.Message}\n{string.Join('\n', log.TakeLast(60))}", e);
             }
         }
 
