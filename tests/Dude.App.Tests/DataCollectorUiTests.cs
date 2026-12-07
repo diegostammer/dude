@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
@@ -72,6 +73,37 @@ public sealed class DataCollectorUiTests(SqlServerTestServer server) : SqlServer
         var shown = await Yes(u, tool);
         tool.StatusIsError.ShouldBeFalse(shown);
         shown.ShouldBe(Format("Admin.Done", statements));
+    }
+
+    /// <summary>Waits until the upload job of Server Activity has no pending or running request, ending one if needed.</summary>
+    private async Task NoPendingUploadAsync()
+    {
+        const string Pending = """
+            SELECT COUNT(*) FROM msdb.dbo.sysjobactivity a JOIN msdb.dbo.sysjobs j ON j.job_id = a.job_id
+            WHERE j.name = N'collection_set_2_upload' AND a.stop_execution_date IS NULL
+              AND (a.run_requested_date IS NOT NULL OR a.start_execution_date IS NOT NULL)
+              AND a.session_id = (SELECT MAX(session_id) FROM msdb.dbo.syssessions);
+            """;
+        for (var attempt = 0; attempt < 60; attempt++)
+        {
+            if (Convert.ToInt32((await Server.RowsAsync(Pending))[0][0], CultureInfo.InvariantCulture) == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await Server.ExecuteAsync("EXEC msdb.dbo.sp_stop_job @job_name = N'collection_set_2_upload';");
+            }
+            catch (Microsoft.Data.SqlClient.SqlException)
+            {
+                // Requested but not started yet: Agent refuses to stop it, so wait for it to start or go.
+            }
+
+            await Task.Delay(1000, TestContext.Current.CancellationToken);
+        }
+
+        throw new TimeoutException("The upload job of Server Activity still has a pending request.");
     }
 
     private async Task<List<string>> JobsAsync() => [.. (await Server.RowsAsync("SELECT name FROM msdb.dbo.sysjobs")).Select(r => (string)r[0]!)];
@@ -229,6 +261,9 @@ public sealed class DataCollectorUiTests(SqlServerTestServer server) : SqlServer
                 uploaded.ShouldBe(Format("Admin.Done", 1));
             }
 
+            // On Linux the upload job never runs, so its request stays pending and stopping the set (which uploads once
+            // more) would be refused; on Windows the job finishes. End it here as a finished run would.
+            await NoPendingUploadAsync();
             u.Click(u.Find<Button>(T("Collector.Stop")));
             await Ran(u, tool);
             tool.Set.IsRunning.ShouldBeFalse();
