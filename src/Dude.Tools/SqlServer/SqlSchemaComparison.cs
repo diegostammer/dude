@@ -170,7 +170,8 @@ public sealed class SqlSchemaComparison
             Errors = [.. messages.Where(e => e.MessageType == DacMessageType.Error).Select(e => e.Message)];
             Warnings = [.. messages.Where(e => e.MessageType != DacMessageType.Error).Select(e => e.Message)];
             _differences.Clear();
-            _differences.AddRange(_result.Differences.OrderBy(d => TypeOf(d), StringComparer.Ordinal).ThenBy(NameOf, StringComparer.OrdinalIgnoreCase));
+            // A side DacFx could not read leaves no differences at all (null), only the errors.
+            _differences.AddRange((_result.Differences ?? []).OrderBy(d => TypeOf(d), StringComparer.Ordinal).ThenBy(NameOf, StringComparer.OrdinalIgnoreCase));
             Differences = [.. _differences.Select((d, i) => new SqlDifference(i, NameOf(d), TypeOf(d), SchemaOf(d), Change(d.UpdateAction),
                 Script(d.SourceObject), Script(d.TargetObject))
             {
