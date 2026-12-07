@@ -218,8 +218,20 @@ public sealed class SqlServerProjectsUiTests(SqlServerTestServer server) : SqlSe
             u.Click(u.Find<Button>(T("SqlPub.SaveProfile")));
             File.ReadAllText(Path.Combine(h.Root, "Shop", "Shop" + PublishProfile.Extension)).ShouldContain(database);
             u.Click(u.Find<Button>(T("SqlPub.SaveProfile"))); // cancelled
+
+            // A ".user" file beside a file (the project's own, or DUDE's notes of a profile or comparison) stays out of
+            // the tree; one beside nothing is a file like any other.
+            File.Exists(project.UserFile).ShouldBeTrue("the project keeps its connection");
+            File.WriteAllText(project.PathOf("Shop" + PublishProfile.Extension + ".user"), "<Notes />");
+            File.WriteAllText(project.PathOf("Alone.user"), "<Notes />");
             dialogs.Files.Enqueue([project.FilePath]);
             u.Click(u.Find<Button>(T("SqlProj.Open")));
+            u.TreeRow("Alone.user");
+            foreach (var hidden in new[] { Path.GetFileName(project.UserFile), "Shop" + PublishProfile.Extension + ".user" })
+            {
+                Should.Throw<InvalidOperationException>(() => u.TreeRow(hidden));
+            }
+
             u.DoubleClick(u.TreeRow("Shop" + PublishProfile.Extension));
             var fromProfile = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SqlPublishViewModel>();
             fromProfile.ShouldNotBe(publish);

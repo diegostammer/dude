@@ -197,7 +197,10 @@ public sealed class SqlProject
     public IReadOnlyList<string> SqlFiles() =>
         [.. Files().Where(f => f.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) && !IsExcluded(f) && f != PreDeploy && f != PostDeploy)];
 
-    /// <summary>Every file of the project folder (relative, forward slashes, path order), leaving out bin, obj, hidden folders (.git) and the project's own files.</summary>
+    /// <summary>
+    /// Every file of the project folder (relative, forward slashes, path order), leaving out bin, obj, hidden folders
+    /// (.git), the project file and the ".user" file beside any file (the project's connections, a comparison's data sources).
+    /// </summary>
     public IReadOnlyList<string> Files()
     {
         var files = new List<string>();
@@ -208,7 +211,7 @@ public sealed class SqlProject
             var top = parts[0];
             if (!parts[..^1].Any(p => p.StartsWith('.')) && !top.Equals("bin", StringComparison.OrdinalIgnoreCase) && !top.Equals("obj", StringComparison.OrdinalIgnoreCase)
                 && !relative.Equals(Path.GetFileName(FilePath), StringComparison.OrdinalIgnoreCase)
-                && !relative.Equals(Path.GetFileName(UserFile), StringComparison.OrdinalIgnoreCase))
+                && !(relative.EndsWith(".user", StringComparison.OrdinalIgnoreCase) && File.Exists(file[..^".user".Length])))
             {
                 files.Add(relative);
             }
