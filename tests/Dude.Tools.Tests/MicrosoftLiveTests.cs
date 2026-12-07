@@ -155,9 +155,14 @@ public sealed class MicrosoftLiveTests
         try
         {
             await RunAsync(server, SqlAgent.SaveAlert(alert), "msdb");
-            var row = (await RowsAsync(server, $"SELECT event_source, wmi_namespace, wmi_query FROM msdb.dbo.sysalerts WHERE name = N'{alert.Name}'")).Single();
-            ((string?)row[1]).ShouldBe(AgentAlert.DefaultWmiNamespace);
-            ((string?)row[2]).ShouldBe(alert.WmiQuery);
+
+            // msdb keeps a WMI alert (event_id 8) with its namespace in database_name and its query in
+            // performance_condition; DUDE's own query reads it back as a WMI alert.
+            var row = (await RowsAsync(server, SqlAgent.AlertsQuery)).Single(r => (string?)r[0] == alert.Name);
+            var read = SqlAgent.Alert(row, [], []);
+            read.Kind.ShouldBe(AlertKind.Wmi);
+            read.WmiNamespace.ShouldBe(AgentAlert.DefaultWmiNamespace);
+            read.WmiQuery.ShouldBe(alert.WmiQuery);
         }
         finally
         {
@@ -196,6 +201,9 @@ public sealed class MicrosoftLiveTests
     {
         var server = Need("DUDE_TEST_MSSQL_WINDOWS");
         Assert.SkipWhen(await ScalarAsync(server, "SELECT DB_ID(N'SSISDB')") is null, "Live test: the server of DUDE_TEST_MSSQL_WINDOWS has no SSIS catalog (SSISDB).");
+        Assert.SkipUnless(
+            new SqlConnectionStringBuilder(server).IntegratedSecurity,
+            "Live test: the SSIS catalog's procedures refuse SQL Server logins; set DUDE_TEST_MSSQL_WINDOWS with Integrated Security=true (scripts/windows-live.sh runs this test inside the Windows server).");
         var folder = Unique("dude_folder");
         try
         {
@@ -230,9 +238,18 @@ public sealed class MicrosoftLiveTests
         {
             await RunAsync(server, DataCollector.CreateDatabase(warehouse));
             var script = (string)(await ScalarAsync(server, DataCollector.ScriptQuery))!;
-            foreach (var statement in DataCollector.Install(warehouse, script))
+
+            // One session, as DUDE runs it: the script keeps state in temporary tables from batch to batch, and puts
+            // the database in single-user mode until its last batch.
+            await using (var session = await OpenAsync(server, warehouse))
             {
-                await RunAsync(server, statement, warehouse);
+                foreach (var statement in DataCollector.Install(warehouse, script))
+                {
+                    await using var command = session.CreateCommand();
+                    command.CommandText = statement;
+                    command.CommandTimeout = 600;
+                    await command.ExecuteNonQueryAsync(Ct);
+                }
             }
 
             var instance = (string)(await ScalarAsync(server, DataCollector.ServerNameQuery))!;
@@ -257,6 +274,7 @@ public sealed class MicrosoftLiveTests
         }
         finally
         {
+            SqlConnection.ClearAllPools(); // no pooled connection may keep the warehouse in use
             await RunAsync(server, "EXEC msdb.dbo.sp_syscollector_disable_collector; EXEC msdb.dbo.sp_syscollector_cleanup_collector;");
             foreach (var job in (await RowsAsync(server, "SELECT name FROM msdb.dbo.sysjobs")).Select(r => (string)r[0]!).Where(j => !jobs.Contains(j)))
             {
