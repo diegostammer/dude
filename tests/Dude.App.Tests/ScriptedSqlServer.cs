@@ -2,8 +2,8 @@ using System.Runtime.CompilerServices;
 using Dude.Core.Connections;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Dialects;
-using Dude.Sdk.Monitoring;
 using Dude.Sdk.Drivers;
+using Dude.Sdk.Monitoring;
 using Dude.Sdk.Servers;
 using Dude.Sdk.Sessions;
 

@@ -2,8 +2,8 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using DotNet.Testcontainers.Builders;
-using Dude.Core.Connections;
 using Dude.App.ViewModels;
+using Dude.Core.Connections;
 using Dude.Tools.SqlServer;
 using static Dude.App.Tests.ExplorerUserExtensions;
 

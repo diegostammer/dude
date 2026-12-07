@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Dude.App.Localization;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
 using Dude.Sdk.Connections;
@@ -8,7 +9,6 @@ using Dude.Sdk.Dialects;
 using Dude.Sdk.Drivers;
 using Dude.Sdk.Servers;
 using Dude.Sdk.Sessions;
-using Dude.App.Localization;
 using static Dude.App.Tests.ConnectionUserExtensions;
 
 namespace Dude.App.Tests;
