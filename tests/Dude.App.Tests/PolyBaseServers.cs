@@ -50,6 +50,28 @@ public sealed class PolyBaseServer(string version, IContainer container)
         return await command.ExecuteScalarAsync();
     }
 
+    /// <summary>
+    /// Restarts the server for a setting that takes effect at start-up. The server is shut down from SQL (every database
+    /// checkpointed) before its container stops: a container stopped while the first start's set-up was not yet on disk
+    /// ran the set-up scripts again at the next start, and PolyBase then came up without its generic connectors
+    /// (sqlserver://, oracle://: "External data sources are not supported with type GENERIC") for good.
+    /// </summary>
+    internal async Task RestartAsync()
+    {
+        try
+        {
+            await ExecuteAsync("SHUTDOWN");
+        }
+        catch (SqlException)
+        {
+            // The server ends the session as it goes down.
+        }
+
+        await Container.StopAsync();
+        await Container.StartAsync();
+        await ReadyAsync();
+    }
+
     /// <summary>Waits until sa signs in (after a start or a restart).</summary>
     internal async Task ReadyAsync()
     {
@@ -143,21 +165,33 @@ public sealed class PolyBaseServers : IAsyncLifetime
         await server.Container.StartAsync();
         await server.ReadyAsync();
         await server.ExecuteAsync("EXEC sp_configure 'polybase enabled', 1; RECONFIGURE;");
-        await server.Container.StopAsync();
-        await server.Container.StartAsync();
-        await server.ReadyAsync();
+        await server.RestartAsync();
         (await server.ScalarAsync("SELECT CONCAT(CAST(SERVERPROPERTY('IsPolyBaseInstalled') AS int), (SELECT CAST(value_in_use AS int) FROM sys.configurations WHERE name = 'polybase enabled'))")).ShouldBe("11");
         await server.ExecuteAsync("IF DB_ID('dvsource') IS NULL CREATE DATABASE dvsource;");
         await server.ExecuteAsync("CREATE TABLE dbo.cities (id int, name nvarchar(20)); INSERT dbo.cities VALUES (1, N'Lisboa'), (2, N'Porto');", "dvsource");
 
-        // PolyBase's own services come up after the engine: wait until an S3 source can be made.
-        await server.ExecuteAsync("CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Dude-probe-2026!'; CREATE DATABASE SCOPED CREDENTIAL probe WITH IDENTITY = 'S3 Access Key', SECRET = 'a:b';", "dvsource");
-        var deadline = DateTime.UtcNow.AddMinutes(3);
+        // PolyBase's own services come up after the engine, the generic connectors (sqlserver://, oracle://, odbc://)
+        // last: until then they are refused ("not supported with type GENERIC"). Wait until an S3 source can be made and
+        // a table over SQL Server (this one) can be made and read, as the tests do.
+        await server.ExecuteAsync(
+            "CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Dude-probe-2026!'; CREATE DATABASE SCOPED CREDENTIAL probe WITH IDENTITY = 'S3 Access Key', SECRET = 'a:b'; " +
+            $"CREATE DATABASE SCOPED CREDENTIAL probe_sql WITH IDENTITY = 'sa', SECRET = '{Password}';", "dvsource");
+        var deadline = DateTime.UtcNow.AddMinutes(5);
         while (true)
         {
             try
             {
+                await server.ExecuteAsync(
+                    "IF OBJECT_ID('dbo.probe_cities') IS NOT NULL DROP EXTERNAL TABLE dbo.probe_cities; " +
+                    "IF EXISTS (SELECT 1 FROM sys.external_data_sources WHERE name = 'probe_sql') DROP EXTERNAL DATA SOURCE probe_sql;",
+                    "dvsource"); // what a refused attempt left
                 await server.ExecuteAsync($"CREATE EXTERNAL DATA SOURCE probe WITH (LOCATION = 's3://{MinioHost}:9000', CREDENTIAL = probe); DROP EXTERNAL DATA SOURCE probe;", "dvsource");
+                await server.ExecuteAsync(
+                    "CREATE EXTERNAL DATA SOURCE probe_sql WITH (LOCATION = 'sqlserver://localhost:1433', CREDENTIAL = probe_sql, CONNECTION_OPTIONS = 'TrustServerCertificate=Yes');",
+                    "dvsource");
+                await server.ExecuteAsync("CREATE EXTERNAL TABLE dbo.probe_cities (id int, name nvarchar(20)) WITH (LOCATION = 'dvsource.dbo.cities', DATA_SOURCE = probe_sql);", "dvsource");
+                (await server.ScalarAsync("SELECT COUNT(*) FROM dbo.probe_cities", "dvsource")).ShouldBe(2);
+                await server.ExecuteAsync("DROP EXTERNAL TABLE dbo.probe_cities; DROP EXTERNAL DATA SOURCE probe_sql;", "dvsource");
                 break;
             }
             catch (SqlException) when (DateTime.UtcNow < deadline)
