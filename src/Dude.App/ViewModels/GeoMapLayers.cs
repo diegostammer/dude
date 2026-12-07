@@ -6,32 +6,38 @@ using Dude.Core.Settings;
 
 namespace Dude.App.ViewModels;
 
-/// <summary>A tile layer in a map tab's list of layers.</summary>
+/// <summary>
+/// A tile layer in a map tab's list of layers, as the settings had it when the list was made: saving any setting
+/// replaces the settings, so changes go to the layer with the same id in the current ones.
+/// </summary>
 public sealed partial class MapLayerRow : ObservableObject
 {
     private readonly GeoMapViewModel _map;
+    private bool _visible;
 
     public MapLayerRow(GeoMapViewModel map, TileLayer layer)
     {
         _map = map;
-        Layer = layer;
+        Id = layer.Id;
+        Name = layer.Name;
+        Template = layer.UrlTemplate;
+        _visible = layer.Visible;
     }
 
-    public TileLayer Layer { get; }
+    public Guid Id { get; }
 
-    public string Name => Layer.Name;
+    public string Name { get; }
 
-    public string Template => Layer.UrlTemplate;
+    public string Template { get; }
 
     /// <summary>Whether the layer is drawn (hiding it keeps it in the list).</summary>
     public bool Visible
     {
-        get => Layer.Visible;
+        get => _visible;
         set
         {
-            Layer.Visible = value;
-            OnPropertyChanged();
-            _map.LayersChanged();
+            _visible = value;
+            _map.ShowLayer(this, value);
         }
     }
 }
@@ -132,7 +138,6 @@ public sealed partial class GeoMapViewModel
         Settings.Layers.Add(layer);
         (NewName, NewUrl, NewSubdomains, NewAttribution, NewKeyHeader, NewKey, LayerError) = (string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, null);
         (NewMinZoom, NewMaxZoom, NewOpacity) = (0, MaxZoom, 100);
-        LoadLayers();
         LayersChanged();
     }
 
@@ -147,26 +152,47 @@ public sealed partial class GeoMapViewModel
     [RelayCommand]
     private void RemoveLayer(MapLayerRow row)
     {
-        Settings.Layers.Remove(row.Layer);
-        _services.Secrets.Delete(row.Layer.SecretKey);
-        LoadLayers();
+        if (IndexOf(row) is var index and >= 0)
+        {
+            _services.Secrets.Delete(Settings.Layers[index].SecretKey);
+            Settings.Layers.RemoveAt(index);
+        }
+
         LayersChanged();
     }
 
     private void Move(MapLayerRow row, int step)
     {
         var layers = Settings.Layers;
-        var index = layers.IndexOf(row.Layer);
-        layers.RemoveAt(index);
-        layers.Insert(Math.Clamp(index + step, 0, layers.Count), row.Layer);
-        LoadLayers();
+        if (IndexOf(row) is var index and >= 0)
+        {
+            var layer = layers[index];
+            layers.RemoveAt(index);
+            layers.Insert(Math.Clamp(index + step, 0, layers.Count), layer);
+        }
+
         LayersChanged();
     }
 
-    /// <summary>Saves the layers and draws the map again.</summary>
-    internal void LayersChanged()
+    /// <summary>Shows or hides a row's layer.</summary>
+    internal void ShowLayer(MapLayerRow row, bool visible)
+    {
+        if (IndexOf(row) is var index and >= 0)
+        {
+            Settings.Layers[index].Visible = visible;
+        }
+
+        LayersChanged();
+    }
+
+    /// <summary>Where a row's layer is in the current settings (-1: removed meanwhile, from another map).</summary>
+    private int IndexOf(MapLayerRow row) => Settings.Layers.FindIndex(l => l.Id == row.Id);
+
+    /// <summary>Saves the layers, lists them again (saving replaces the settings) and draws the map again.</summary>
+    private void LayersChanged()
     {
         _services.Settings.Save();
+        LoadLayers();
         OnPropertyChanged(nameof(Attribution));
         Redraw();
     }
