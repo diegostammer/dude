@@ -56,6 +56,7 @@ public sealed class AppServices : IDisposable
         };
         History = new QueryHistory(Path.Combine(paths.Data, "history.db")) { MaxStatementLength = () => Settings.Current.Execution.MaxHistoryLength, MaxEntries = () => Settings.Current.Execution.MaxHistoryEntries };
         SavedTasks = new SavedTaskStore(Path.Combine(paths.Config, "tasks.json"));
+        Tiles = new TileCache(new SocketsHttpHandler(), key => Secrets.Get(key));
         Commands_ = new ShellCommandRunner(platform);
         TrustedCommands = new TrustedCommands(Path.Combine(paths.Config, "trusted-commands.txt"));
         CommandRunner = new TrustingCommandRunner(Commands_, TrustedCommands, null, () => Settings.Current.Security.ConfirmShellCommands);
@@ -149,6 +150,9 @@ public sealed class AppServices : IDisposable
 
     /// <summary>Saved backup and restore tasks, and the options each tool used last.</summary>
     public SavedTaskStore SavedTasks { get; }
+
+    /// <summary>Map tiles from the user's tile layers (nothing is fetched while there are none).</summary>
+    public TileCache Tiles { get; }
 
     public WorkspaceManager Workspaces { get; }
 
@@ -510,5 +514,6 @@ public sealed class AppServices : IDisposable
         ClientEvents.Dispose();
         LoggerFactory.Dispose();
         Logs.Dispose();
+        Tiles.Dispose();
     }
 }

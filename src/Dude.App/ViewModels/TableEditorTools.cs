@@ -588,7 +588,7 @@ public sealed partial class TableEditorViewModel
         }
 
         var features = rows.Select(r => new GeoFeature(shapesOf(r), [.. columns.Select(c => $"{c.Name}: {r.Display[c.Ordinal]}")])).Where(f => f.Shapes.Count > 0).ToList();
-        MapRequested?.Invoke(this, new GeoMapViewModel(Loc.Instance.Format("Map.Title", Title), Loc.Instance.Format("Map.Description", features.Count, rows.Count, from), features));
+        MapRequested?.Invoke(this, new GeoMapViewModel(Loc.Instance.Format("Map.Title", Title), Loc.Instance.Format("Map.Description", features.Count, rows.Count, from), features, _services));
     }
 
     private void RefreshMap()
