@@ -39,7 +39,7 @@ public class SessionTests(PostgresFixture pg)
             }
 
             (await FlavorAfter("SELECT 1")).ShouldBeNull();
-            (await FlavorAfter("CREATE FUNCTION aurora_version() RETURNS text AS $$ SELECT '1' $$ LANGUAGE sql")).ShouldBe("Amazon Aurora PostgreSQL");
+            (await FlavorAfter("CREATE FUNCTION aurora_version() RETURNS text AS $$ SELECT '1'::text $$ LANGUAGE sql")).ShouldBe("Amazon Aurora PostgreSQL");
         }
         finally
         {
@@ -53,7 +53,8 @@ public class SessionTests(PostgresFixture pg)
     public async Task An_empty_search_path_has_no_current_schema_and_idle_commits_do_nothing()
     {
         await using var session = await pg.OpenAsync();
-        await PostgresFixture.OkAsync(session, "SET search_path = ''");
+        // The path names only a schema that is then dropped: none of it exists (9.1 refuses '' and unknown schemas).
+        await PostgresFixture.OkAsync(session, "CREATE SCHEMA covlib_gone; SET search_path = covlib_gone; DROP SCHEMA covlib_gone");
         session.CurrentSchema.ShouldBeNull();
         await session.CommitAsync(Ct);
         await session.RollbackAsync(Ct);
@@ -586,7 +587,7 @@ public class SessionTests(PostgresFixture pg)
         // The relay drops the connection when the transaction probe that follows the failed request goes out.
         await using var relay = new Dude.Testing.TcpRelay(pg.Settings.Host!, pg.Settings.Port!.Value);
         await using var session = await pg.OpenAsync(pg.Settings with { Host = "127.0.0.1", Port = relay.Port });
-        relay.CutOnText("dude.transaction_probe", utf16: false);
+        relay.CutOnText(session.Server.Version >= new Version(9, 2) ? "dude.transaction_probe" : "extra_float_digits", utf16: false); // the probe before 9.2
         var done = (await PostgresFixture.RunAsync(session, "SELECT 1 / 0")).OfType<RequestCompleted>().Single();
         done.Error!.Code.ShouldBe("22012");
         session.IsOpen.ShouldBeFalse();
@@ -612,9 +613,10 @@ public class SessionTests(PostgresFixture pg)
     {
         await using var session = await pg.OpenAsync();
         session.Server = session.Server with { Version = new Version(9, 1) };
+        var digits = (await PostgresFixture.RowsAsync(session, "SHOW extra_float_digits"))[0][0]; // 1 from 12, 0 before
         await PostgresFixture.OkAsync(session, "BEGIN");
         session.TransactionStatus.ShouldBe(TransactionStatus.Active);
-        (await PostgresFixture.RowsAsync(session, "SHOW extra_float_digits"))[0][0].ShouldBe("1", "the probe puts the setting back");
+        (await PostgresFixture.RowsAsync(session, "SHOW extra_float_digits"))[0][0].ShouldBe(digits, "the probe puts the setting back");
         await PostgresFixture.RunAsync(session, "SELECT 1 / 0", new ExecutionOptions { SavepointOnError = false });
         session.TransactionStatus.ShouldBe(TransactionStatus.Failed);
         await PostgresFixture.OkAsync(session, "ROLLBACK");
@@ -655,16 +657,26 @@ public class SessionTests(PostgresFixture pg)
             await holder.SetTransactionModeAsync(TransactionMode.Manual, Ct);
             await PostgresFixture.OkAsync(holder, "UPDATE covlib_block SET id = 1");
             var waiting = PostgresFixture.RunAsync(waiter, "UPDATE covlib_block SET id = 1");
-            IReadOnlyList<string> blockers = [];
-            for (var i = 0; i < 100 && blockers.Count == 0; i++)
+            try
             {
-                await Task.Delay(100, Ct);
-                blockers = (await monitor.ListSessionsAsync(Ct)).Single(s => s.Id == waiter.SessionId).BlockedBy;
-            }
+                // pg_blocking_pids arrived in 9.6: older servers name no blocker.
+                var named = holder.Server.Version >= new Version(9, 6);
+                await Task.Delay(300, Ct);
+                var blockers = (await monitor.ListSessionsAsync(Ct)).Single(s => s.Id == waiter.SessionId).BlockedBy;
+                for (var i = 0; i < 100 && named && blockers.Count == 0; i++)
+                {
+                    await Task.Delay(100, Ct);
+                    blockers = (await monitor.ListSessionsAsync(Ct)).Single(s => s.Id == waiter.SessionId).BlockedBy;
+                }
 
-            blockers.ShouldBe([holder.SessionId]);
-            await holder.RollbackAsync(Ct);
-            (await waiting).OfType<RequestCompleted>().Single().Error.ShouldBeNull();
+                blockers.ShouldBe(named ? [holder.SessionId] : []);
+            }
+            finally
+            {
+                // The lock is let go whatever happened, so the waiter and the cleanup never wait for it.
+                await holder.RollbackAsync(Ct);
+                (await waiting).OfType<RequestCompleted>().Single().Error.ShouldBeNull();
+            }
         }
         finally
         {
