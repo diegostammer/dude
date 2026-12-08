@@ -115,4 +115,35 @@ public sealed class SqlProjectsEdgeTests
             Directory.Delete(folder, true);
         }
     }
+
+    [AvaloniaFact]
+    public void Opening_files_takes_projects_to_their_tool_and_other_files_elsewhere()
+    {
+        using var h = new Harness();
+        var folder = Directory.CreateTempSubdirectory("dude-sqlopen").FullName;
+        try
+        {
+            var project = SqlProject.Create(folder, "shop", SqlPlatform.ForMajorVersion(16));
+            var notes = Path.Combine(folder, "notes.txt");
+            File.WriteAllText(notes, "n");
+            var documents = h.ViewModel.Factory.OpenDocuments.Count();
+
+            // A file that is gone opens nothing.
+            h.ViewModel.OpenFiles([Path.Combine(folder, "gone.sqlproj")]);
+            Harness.Pump();
+            h.ViewModel.Factory.OpenDocuments.Count().ShouldBe(documents);
+
+            // A project opens in the SQL projects tool, any other file in a tab.
+            h.ViewModel.OpenFiles([project.FilePath]);
+            Harness.Pump();
+            h.ViewModel.Factory.OpenDocuments.Count().ShouldBe(documents);
+            h.ViewModel.OpenFiles([notes]);
+            Harness.Pump();
+            h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().Path.ShouldBe(Path.GetFullPath(notes));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
 }

@@ -470,6 +470,14 @@ public class SqlFilesUiTests
         u.TypeInto(u.Find<TextBox>(T("Terminal.Input")), "echo from-mine");
         u.Press(PhysicalKey.Enter);
         await Until(() => terminal.Output.Contains("from-mine" + Environment.NewLine, StringComparison.Ordinal), "the custom shell's output");
+
+        // With a workspace open, a new shell starts in its folder.
+        var workspace = Folder(h, "terminal-workspace");
+        h.Services.Workspaces.Create(workspace, "ws");
+        u.Click(T("Terminal.Restart"));
+        u.TypeInto(u.Find<TextBox>(T("Terminal.Input")), "pwd");
+        u.Press(PhysicalKey.Enter);
+        await Until(() => terminal.Output.Contains(workspace + Environment.NewLine, StringComparison.Ordinal), "the workspace folder");
     }
 
     [AvaloniaFact]

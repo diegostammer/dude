@@ -115,6 +115,18 @@ public class DebuggerUiTests(DebuggerUi server)
         var prefix = debugger.Id![..(debugger.Id!.LastIndexOf(':') + 1)];
         h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, prefix + other.Id).ShouldBeNull("not a routine");
         h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, prefix + "0").ShouldBeNull("no such routine");
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, $"debugger:{Guid.NewGuid():N}:x:1").ShouldBeNull("no such data source");
+        var unloaded = h.Services.DataSources.Save(new DataSource { Name = "Unloaded", Host = "127.0.0.1", Port = 1, Database = "db", PasswordSource = PasswordSource.None });
+        var mysql = h.Services.DataSources.Save(new DataSource { Name = "NoDebugger", DriverId = "mysql", Host = "127.0.0.1", Port = 1, PasswordSource = PasswordSource.None });
+        var elsewhere = h.Services.DataSources.Save(new DataSource { Name = "Elsewhere", Project = Path.Combine(h.Root, "other-project"), Host = "127.0.0.1", Port = 1, PasswordSource = PasswordSource.None });
+        Harness.Pump();
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, $"debugger:{elsewhere.Id:N}:x:1").ShouldBeNull("another project's data source is not in the tree");
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, $"debugger:{unloaded.Id:N}:x:1").ShouldBeNull("the tree is not loaded");
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, $"debugger:{mysql.Id:N}:x:1").ShouldBeNull("a driver with no debugger");
+        h.Services.DataSources.Remove(unloaded.Id);
+        h.Services.DataSources.Remove(mysql.Id);
+        h.Services.DataSources.Remove(elsewhere.Id);
+        Harness.Pump();
 
         // Arguments, with NULL as an option; a breakpoint on RETURN set before starting.
         u.Check(T("Debugger.NullOf").Replace("{0}", "n", StringComparison.Ordinal));
@@ -247,6 +259,9 @@ public class DebuggerUiTests(DebuggerUi server)
         u.Write(h, console, $"SELECT {DebuggerUi.Schema}.plain();");
         u.RunFromPalette(T("Cmd.DebugRoutine"));
         await Until(() => h.Services.Notifications.History.Any(n => n.Message == T("Debugger.CannotDebug").Replace("{0}", "plain", StringComparison.Ordinal)), "the refusal");
+        u.Write(h, console, $"SELECT {DebuggerUi.Schema}.no_such_routine();");
+        u.RunFromPalette(T("Cmd.DebugRoutine"));
+        await Until(() => h.Services.Notifications.History.Any(n => n.Message == T("Debugger.CannotDebug").Replace("{0}", "no_such_routine", StringComparison.Ordinal)), "the refusal of a routine the server lacks");
     }
 
     [AvaloniaFact]

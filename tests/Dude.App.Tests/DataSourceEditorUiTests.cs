@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
 using Dude.Sdk.Connections;
+using Dude.Sdk.Drivers;
 using Dude.Sdk.Sessions;
 using static Dude.App.Tests.ConnectionUserExtensions;
 
@@ -961,5 +962,18 @@ public class DataSourceEditorUiTests(PostgresUi pg)
         monitor.Stop();
         monitor.IsRunning.ShouldBeFalse();
         await h.Services.Connections.DisconnectAllAsync();
+    }
+
+    [AvaloniaFact]
+    public void A_boolean_driver_property_saves_only_a_value_that_differs_from_its_default()
+    {
+        foreach (var (fallback, on) in new[] { ("true", true), ("false", false), ("maybe", false), ((string?)null, false) })
+        {
+            var item = new DriverPropertyItem(new DriverProperty("p", DriverPropertyType.Boolean, fallback, "d"), null);
+            item.IsChecked.ShouldBe(on);
+            item.Effective.ShouldBeNull("the default");
+            item.IsChecked = !on;
+            item.Effective.ShouldBe(on ? "false" : "true");
+        }
     }
 }

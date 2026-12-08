@@ -58,9 +58,13 @@ public sealed class SqlServerMultiserverUiTests(SqlServerTestServer server) : Sq
             var (h, u, _) = Open();
             var second = h.Services.DataSources.Save(new DataSource { Name = "Ms2", DriverId = "sqlserver", Host = Server.Host, Port = Server.Port, User = Server.Login, PasswordSource = PasswordSource.Saved });
             h.Services.Secrets.Set(second.SecretKey, Server.LoginPassword);
+            h.Services.DataSources.Save(new DataSource { Name = "Pg", DriverId = "postgresql", Host = "localhost" }); // not offered as a SQL Server
             using (h)
             {
                 var admin = await u.OpenMsAdminOn(h);
+                admin.OtherSqlServers.ShouldContain("Ms2");
+                admin.OtherSqlServers.ShouldNotContain("Pg");
+                admin.OtherSqlServers.ShouldNotContain(admin.Source.Name);
                 await u.Category(admin, "msx-targets");
                 var row = Row(admin, target);
                 (row["location"], row["status"], row["poll_interval"], row["unread"], row["error"], row["enlisted_by"]).ShouldBe(("rack 1", "NORMAL", "60", "0", string.Empty, "test"));

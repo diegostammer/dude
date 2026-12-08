@@ -375,6 +375,10 @@ public sealed class SqlAgentTests(SqlServerTestServer server)
         script.ShouldContain("@enabled=0");
         script.ShouldContain("@category_name=N'[Uncategorized (Local)]'");
         script.ShouldContain("@notify_netsend_operator_name=N'c'");
+        // A multi-server job with no category is put in the multi-server one.
+        var multi = new JobDefinition { Name = "m" };
+        multi.TargetServers.Add("TARGET");
+        SqlAgent.SaveJob(multi).ShouldContain("@category_name=N'[Uncategorized (Multi-Server)]'");
         SqlAgent.EnableJob(Guid.Empty, false).ShouldEndWith("@enabled=0");
         SqlAgent.EnableJob(Guid.Empty, true).ShouldEndWith("@enabled=1");
         new JobSchedule { Name = "off", Enabled = false }.Arguments("@n").ShouldContain("@enabled=0");
