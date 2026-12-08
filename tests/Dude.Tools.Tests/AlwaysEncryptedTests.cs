@@ -75,6 +75,67 @@ public sealed class AlwaysEncryptedTests(SqlServerTestServer server) : IDisposab
     }
 
     [Fact]
+    [Feature("ADMN-0109")]
+    public async Task The_online_and_in_place_scripts_follow_the_targets()
+    {
+        var id = new EncryptedColumnShape("id", "int", false);
+        var name = new EncryptedColumnShape("name", "nvarchar(50)", false);
+        var note = new EncryptedColumnShape("note", "varchar(10)", true);
+        var table = new EncryptedTableShape("dbo", "t", [id, name, note]) { PrimaryKey = "pk_t", PrimaryKeyColumns = ["id"] };
+        ColumnEncryptionTarget[] targets = [new("NAME", "K", "RANDOMIZED"), new("note", "K")];
+
+        AlwaysEncrypted.OnlineRefusal(table, targets).ShouldBeNull();
+        AlwaysEncrypted.OnlineRefusal(table, [new("ID", "K")]).ShouldBe("[dbo].[t].[ID]: part of the primary key");
+        AlwaysEncrypted.OnlineRefusal(table with { PrimaryKeyColumns = [] }, targets).ShouldBe("[dbo].[t]: no primary key");
+        AlwaysEncrypted.ShadowColumn("v").ShouldBe("v_dude_ae");
+        AlwaysEncrypted.ShadowTrigger(table).ShouldBe("[dbo].[t_dude_ae_tr]");
+        AlwaysEncrypted.BatchTable(table).ShouldBe("[dbo].[t_dude_ae_batch]");
+
+        var start = AlwaysEncrypted.OnlineStart(table, targets);
+        start[0].ShouldBe("ALTER TABLE [dbo].[t] ADD [name_dude_ae] nvarchar(50) COLLATE Latin1_General_BIN2 ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = [K], ENCRYPTION_TYPE = RANDOMIZED, ALGORITHM = 'AEAD_AES_256_CBC_HMAC_SHA_256') NULL, "
+            + "[note_dude_ae] varchar(10) COLLATE Latin1_General_BIN2 ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = [K], ENCRYPTION_TYPE = DETERMINISTIC, ALGORITHM = 'AEAD_AES_256_CBC_HMAC_SHA_256') NULL;");
+        start[1].ShouldStartWith("CREATE TABLE [dbo].[t_dude_ae_batch] ([id] int NOT NULL, [name_dude_ae] nvarchar(50)");
+        start[2].ShouldContain("IF UPDATE([name]) OR UPDATE([note])");
+        start[2].ShouldContain("UPDATE x SET [name_dude_ae] = NULL, [note_dude_ae] = NULL FROM [dbo].[t] x JOIN inserted i ON x.[id] = i.[id];");
+
+        AlwaysEncrypted.OnlineSwitch(table, targets).ShouldBe(
+        [
+            "DROP TRIGGER [dbo].[t_dude_ae_tr];",
+            "DROP TABLE [dbo].[t_dude_ae_batch];",
+            "ALTER TABLE [dbo].[t] DROP COLUMN [name];",
+            "EXEC sp_rename N'[dbo].[t].[name_dude_ae]', N'name', 'COLUMN';",
+            "ALTER TABLE [dbo].[t] ALTER COLUMN [name] nvarchar(50) COLLATE Latin1_General_BIN2 ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = [K], ENCRYPTION_TYPE = RANDOMIZED, ALGORITHM = 'AEAD_AES_256_CBC_HMAC_SHA_256') NOT NULL;",
+            "ALTER TABLE [dbo].[t] DROP COLUMN [note];",
+            "EXEC sp_rename N'[dbo].[t].[note_dude_ae]', N'note', 'COLUMN';",
+        ]);
+        AlwaysEncrypted.OnlineUndo(table, targets, 3).ShouldBe(["DROP TRIGGER [dbo].[t_dude_ae_tr];", "DROP TABLE [dbo].[t_dude_ae_batch];", "ALTER TABLE [dbo].[t] DROP COLUMN [name_dude_ae], [note_dude_ae];"]);
+        AlwaysEncrypted.OnlineUndo(table, targets, 1).ShouldBe(["ALTER TABLE [dbo].[t] DROP COLUMN [name_dude_ae], [note_dude_ae];"]);
+        AlwaysEncrypted.OnlineUndo(table, targets, 0).ShouldBeEmpty();
+        var script = AlwaysEncrypted.OnlineScript(table, targets, 500);
+        script.Count.ShouldBe(3 + 1 + 7);
+        script[3].ShouldBe("-- rows of [dbo].[t] encrypted by DUDE in batches of 500 through an Always Encrypted connection, changed rows again until none are left");
+
+        AlwaysEncrypted.InPlace(table, targets).ShouldBe(
+        [
+            "ALTER TABLE [dbo].[t] ALTER COLUMN [name] nvarchar(50) COLLATE Latin1_General_BIN2 ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = [K], ENCRYPTION_TYPE = RANDOMIZED, ALGORITHM = 'AEAD_AES_256_CBC_HMAC_SHA_256') NOT NULL WITH (ONLINE = ON);",
+            "ALTER TABLE [dbo].[t] ALTER COLUMN [note] varchar(10) COLLATE Latin1_General_BIN2 ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = [K], ENCRYPTION_TYPE = DETERMINISTIC, ALGORITHM = 'AEAD_AES_256_CBC_HMAC_SHA_256') NULL WITH (ONLINE = ON);",
+        ]);
+
+        Should.Throw<ArgumentNullException>(() => AlwaysEncrypted.OnlineRefusal(null!, targets));
+        Should.Throw<ArgumentNullException>(() => AlwaysEncrypted.OnlineRefusal(table, null!));
+        Should.Throw<ArgumentNullException>(() => AlwaysEncrypted.ShadowTrigger(null!));
+        Should.Throw<ArgumentNullException>(() => AlwaysEncrypted.BatchTable(null!));
+        Should.Throw<ArgumentNullException>(() => AlwaysEncrypted.OnlineStart(null!, targets));
+        Should.Throw<ArgumentNullException>(() => AlwaysEncrypted.OnlineSwitch(null!, targets));
+        Should.Throw<ArgumentNullException>(() => AlwaysEncrypted.OnlineUndo(null!, targets, 0));
+        Should.Throw<ArgumentNullException>(() => AlwaysEncrypted.InPlace(null!, targets));
+        await Should.ThrowAsync<ArgumentNullException>(() => AlwaysEncrypted.EncryptInPlaceAsync("Server=x", null!));
+        await Should.ThrowAsync<ArgumentNullException>(() => AlwaysEncrypted.EncryptOnlineAsync("Server=x", null!, targets, 10, new Progress<long>()));
+        await Should.ThrowAsync<ArgumentNullException>(() => AlwaysEncrypted.EncryptOnlineAsync("Server=x", table, targets, 10, null!));
+        await Should.ThrowAsync<InvalidOperationException>(() => AlwaysEncrypted.EncryptOnlineAsync("Server=x", table, [new("id", "K")], 10, new Progress<long>()));
+    }
+
+    [Fact]
     public void Definitions_and_scripts_follow_the_targets()
     {
         var name = new EncryptedColumnShape("name", "nvarchar(50)", true) { Collation = "SQL_Latin1_General_CP1_CI_AS" };

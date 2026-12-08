@@ -80,12 +80,12 @@ public static partial class MsCategories
     private static MsTask MasterKey(MsAdminViewModel vm)
     {
         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".dude", "keys");
-        return new MsTask(string.Empty, vm.Database, t => t["name"].Length == 0 || t["path"].Length == 0 ? []
-            : [$"CREATE COLUMN MASTER KEY {Q(t["name"])} WITH (KEY_STORE_PROVIDER_NAME = {S(t["provider"])}, KEY_PATH = {S(t["path"])});"],
+        return new MsTask(string.Empty, vm.Database, MasterKeyStatements,
             Text("name", "DataSource.Name"),
             Choice("provider", "KEY_STORE_PROVIDER_NAME", KeyStores),
             Text("path", "KEY_PATH", Path.Combine(folder, "dude-cmk.pfx")),
-            Check("create", "Ms.F.CreateCertificate", true).When(t => AlwaysEncrypted.CanUse(t["provider"])))
+            Check("create", "Ms.F.CreateCertificate", true).When(t => AlwaysEncrypted.CanUse(t["provider"])),
+            Check("enclave", "Ms.F.EnclaveComputations").When(t => AlwaysEncrypted.CanUse(t["provider"])))
         {
             Hint = Loc.Instance["Ms.H.MasterKey"],
             Execute = async admin =>
@@ -96,9 +96,25 @@ public static partial class MsCategories
                     AlwaysEncrypted.CreateCertificate(task["path"], "DUDE Always Encrypted " + task["name"]);
                 }
 
-                await admin.ExecuteAsync(task.Statements).ConfigureAwait(true);
+                await admin.ExecuteAsync(MasterKeyStatements(task)).ConfigureAwait(true); // signed now that the certificate exists
             },
         };
+    }
+
+    /// <summary>
+    /// The CREATE statement of a column master key; one allowed in secure enclaves carries the signature of its
+    /// metadata, made with the certificate (a placeholder until the certificate exists).
+    /// </summary>
+    private static IReadOnlyList<string> MasterKeyStatements(MsTask t)
+    {
+        if (t["name"].Length == 0 || t["path"].Length == 0)
+        {
+            return [];
+        }
+
+        var enclave = AlwaysEncrypted.CanUse(t["provider"]) && t.On("enclave")
+            ? $", ENCLAVE_COMPUTATIONS (SIGNATURE = {(File.Exists(t["path"]) ? AlwaysEncrypted.Signature(t["path"]) : "0x…")})" : string.Empty;
+        return [$"CREATE COLUMN MASTER KEY {Q(t["name"])} WITH (KEY_STORE_PROVIDER_NAME = {S(t["provider"])}, KEY_PATH = {S(t["path"])}{enclave});"];
     }
 
     /// <summary>The key stores and paths of the database's column master keys.</summary>
@@ -213,6 +229,8 @@ public static partial class MsCategories
             : shapes.Values.SelectMany(s => s.Columns.Where(c => c.Key is null && c.Identity is null && !blockedTypes.Contains(c.Type)).Select(c => $"{s.Schema}.{s.Table}.{c.Name}")).ToList();
         return new MsTask(string.Empty, vm.Database, t => PlanOf(t, shapes, make).Statements,
             Items("columns", "Explorer.Columns", columns, row is null ? [] : columns),
+            Choice("method", "Ms.F.EncryptionMethod", EncryptionMethods.Keys, EncryptionMethods.Keys.First()),
+            Text("batch", "Ms.F.BatchSize", "1000").When(t => Method(t) == EncryptionMethod.Online),
             Choice("type", "ENCRYPTION_TYPE", ["DETERMINISTIC", "RANDOMIZED"]),
             Choice("key", "COLUMN_ENCRYPTION_KEY", [.. keys, NewKeyChoice]),
             Text("new_key", "Ms.F.NewKeyName", "CEK_DUDE").When(t => t["key"] == NewKeyChoice),
@@ -223,6 +241,31 @@ public static partial class MsCategories
             Execute = admin => MigrateAsync(admin, PlanOf(admin.Task!, shapes, make)),
         };
     }
+
+    /// <summary>How the wizard changes the columns.</summary>
+    private enum EncryptionMethod
+    {
+        /// <summary>The table made again with the rows copied (offline: the table is replaced).</summary>
+        Rebuild,
+
+        /// <summary>Encrypted copies of the columns filled in batches while the application works, then a short switch.</summary>
+        Online,
+
+        /// <summary>ALTER COLUMN … ENCRYPTED WITH, the server encrypting in its secure enclave.</summary>
+        InPlace,
+    }
+
+    private static Dictionary<string, EncryptionMethod> EncryptionMethods => new()
+    {
+        [Loc.Instance["Ms.F.MethodRebuild"]] = EncryptionMethod.Rebuild,
+        [Loc.Instance["Ms.F.MethodOnline"]] = EncryptionMethod.Online,
+        [Loc.Instance["Ms.F.MethodInPlace"]] = EncryptionMethod.InPlace,
+    };
+
+    private static EncryptionMethod Method(MsTask t) => EncryptionMethods.GetValueOrDefault(t["method"]);
+
+    /// <summary>The rows of a batch of the online encryption (1000 when the field holds no positive number).</summary>
+    private static int Batch(MsTask t) => int.TryParse(t["batch"], System.Globalization.CultureInfo.InvariantCulture, out var n) && n > 0 ? n : 1000;
 
     /// <summary>Decrypts the selected column: its table made again with the column in plaintext.</summary>
     private static async Task<MsTask> Decrypt(MsAdminViewModel vm, MsRow row)
@@ -242,8 +285,19 @@ public static partial class MsCategories
     {
         public static EncryptionPlan None { get; } = new(null, []);
 
+        public EncryptionMethod Method { get; init; }
+
+        public int Batch { get; init; } = 1000;
+
         public IReadOnlyList<string> Statements =>
-            Tables.Count == 0 ? [] : [.. CreateKey is null ? [] : new[] { CreateKey }, .. Tables.SelectMany(t => AlwaysEncrypted.Script(t.Shape, t.Targets))];
+            Tables.Count == 0 ? [] : [.. CreateKey is null ? [] : new[] { CreateKey }, .. Tables.SelectMany(t => Script(t.Shape, t.Targets))];
+
+        private IEnumerable<string> Script(EncryptedTableShape shape, List<ColumnEncryptionTarget> targets) => Method switch
+        {
+            EncryptionMethod.Online => AlwaysEncrypted.OnlineRefusal(shape, targets) is { } refusal ? [$"-- {refusal}"] : AlwaysEncrypted.OnlineScript(shape, targets, Batch),
+            EncryptionMethod.InPlace => AlwaysEncrypted.InPlace(shape, targets),
+            _ => AlwaysEncrypted.Script(shape, targets),
+        };
     }
 
     private static EncryptionPlan PlanOf(MsTask t, Dictionary<string, EncryptedTableShape> shapes, Func<string, string, string, string?> make)
@@ -257,7 +311,7 @@ public static partial class MsCategories
 
         var tables = t.Ticked("columns").Select(i => Split(i.Name)).Where(c => shapes.ContainsKey(c.Table)).GroupBy(c => c.Table)
             .Select(g => (shapes[g.Key], g.Select(c => new ColumnEncryptionTarget(c.Column, key, t["type"])).ToList())).ToList();
-        return new EncryptionPlan(create, tables);
+        return new EncryptionPlan(create, tables) { Method = Method(t), Batch = Batch(t) };
     }
 
     /// <summary>Makes the new key, then rebuilds each table with its rows copied through an Always Encrypted connection.</summary>
@@ -271,7 +325,19 @@ public static partial class MsCategories
         foreach (var (shape, targets) in plan.Tables)
         {
             // On the thread pool: SqlClient decrypting what it reads must not wait for the UI thread.
-            await admin.WithConnectionAsync(admin.Database, connection => Task.Run(() => AlwaysEncrypted.MigrateAsync(connection, shape, targets))).ConfigureAwait(true);
+            switch (plan.Method)
+            {
+                case EncryptionMethod.Online:
+                    var progress = new Progress<long>(rows => admin.Status = Loc.Instance.Format("Ms.EncryptedRows", rows, shape.Qualified));
+                    await admin.WithConnectionAsync(admin.Database, connection => Task.Run(() => AlwaysEncrypted.EncryptOnlineAsync(connection, shape, targets, plan.Batch, progress))).ConfigureAwait(true);
+                    break;
+                case EncryptionMethod.InPlace:
+                    await admin.WithConnectionAsync(admin.Database, connection => Task.Run(() => AlwaysEncrypted.EncryptInPlaceAsync(connection, AlwaysEncrypted.InPlace(shape, targets)))).ConfigureAwait(true);
+                    break;
+                default:
+                    await admin.WithConnectionAsync(admin.Database, connection => Task.Run(() => AlwaysEncrypted.MigrateAsync(connection, shape, targets))).ConfigureAwait(true);
+                    break;
+            }
         }
     }
 }

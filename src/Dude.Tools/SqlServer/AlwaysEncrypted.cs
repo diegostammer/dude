@@ -378,6 +378,268 @@ public static class AlwaysEncrypted
         return rows;
     }
 
+    /// <summary>The encrypted copy of a column the online encryption fills, which takes the column's place at the switch.</summary>
+    public static string ShadowColumn(string column) => column + "_dude_ae";
+
+    /// <summary>The trigger that marks rows the application changes while the online encryption runs.</summary>
+    public static string ShadowTrigger(EncryptedTableShape table)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        return $"{TSql.Name(table.Schema)}.{TSql.Name(table.Table + "_dude_ae_tr")}";
+    }
+
+    /// <summary>The table each batch of the online encryption passes through (the keys and the encrypted values).</summary>
+    public static string BatchTable(EncryptedTableShape table)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        return $"{TSql.Name(table.Schema)}.{TSql.Name(table.Table + "_dude_ae_batch")}";
+    }
+
+    /// <summary>Why the online encryption cannot change these columns of the table (null: it can).</summary>
+    public static string? OnlineRefusal(EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(targets);
+        if (table.PrimaryKeyColumns.Count == 0)
+        {
+            return $"{table.Qualified}: no primary key";
+        }
+
+        return targets.FirstOrDefault(t => table.PrimaryKeyColumns.Contains(t.Column, StringComparer.OrdinalIgnoreCase)) is { } key
+            ? $"{table.Qualified}.{TSql.Name(key.Column)}: part of the primary key" : null;
+    }
+
+    private static IEnumerable<(EncryptedColumnShape Column, ColumnEncryptionTarget Target)> Targeted(EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets) =>
+        table.Columns.Select(c => (c, targets.FirstOrDefault(t => string.Equals(t.Column, c.Name, StringComparison.OrdinalIgnoreCase)))).Where(x => x.Item2 is not null)!;
+
+    private static IEnumerable<EncryptedColumnShape> KeyColumns(EncryptedTableShape table) =>
+        table.PrimaryKeyColumns.Select(k => table.Columns.First(c => string.Equals(c.Name, k, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>The rows whose encrypted copy is missing or out of date (the trigger cleared it).</summary>
+    private static string Pending(EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets) =>
+        string.Join(" OR ", Targeted(table, targets).Select(x => $"({TSql.Name(ShadowColumn(x.Column.Name))} IS NULL AND {TSql.Name(x.Column.Name)} IS NOT NULL)"));
+
+    /// <summary>
+    /// The start of the online encryption: an encrypted, nullable copy of each column, the table each batch passes
+    /// through, and a trigger that clears a row's copies when the application changes the row's columns, so that the
+    /// row is encrypted again. The application keeps reading and writing the table.
+    /// </summary>
+    public static IReadOnlyList<string> OnlineStart(EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        var targeted = Targeted(table, targets).ToList();
+        var shadows = targeted.Select(x => Definition(x.Column with { Name = ShadowColumn(x.Column.Name), Nullable = true, Identity = null }, x.Target)).ToList();
+        var join = string.Join(" AND ", KeyColumns(table).Select(k => $"x.{TSql.Name(k.Name)} = i.{TSql.Name(k.Name)}"));
+        return
+        [
+            $"ALTER TABLE {table.Qualified} ADD {string.Join(", ", shadows)};",
+            $"CREATE TABLE {BatchTable(table)} ({string.Join(", ", [.. KeyColumns(table).Select(k => Definition(k with { Identity = null }, null)), .. shadows])});",
+            $"""
+            CREATE TRIGGER {ShadowTrigger(table)} ON {table.Qualified} AFTER UPDATE AS
+            BEGIN
+              SET NOCOUNT ON;
+              IF {string.Join(" OR ", targeted.Select(x => $"UPDATE({TSql.Name(x.Column.Name)})"))}
+                UPDATE x SET {string.Join(", ", targeted.Select(x => $"{TSql.Name(ShadowColumn(x.Column.Name))} = NULL"))} FROM {table.Qualified} x JOIN inserted i ON {join};
+            END;
+            """,
+        ];
+    }
+
+    /// <summary>
+    /// The switch at the end of the online encryption, run in one short transaction with the table locked once the
+    /// last changed rows are encrypted: the trigger and the batch table go, each column is dropped and its encrypted copy
+    /// takes its name (and its NOT NULL). The columns move to the end of the table.
+    /// </summary>
+    public static IReadOnlyList<string> OnlineSwitch(EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        List<string> statements = [$"DROP TRIGGER {ShadowTrigger(table)};", $"DROP TABLE {BatchTable(table)};"];
+        foreach (var (column, target) in Targeted(table, targets))
+        {
+            statements.Add($"ALTER TABLE {table.Qualified} DROP COLUMN {TSql.Name(column.Name)};");
+            statements.Add($"EXEC sp_rename {TSql.Literal($"{table.Qualified}.{TSql.Name(ShadowColumn(column.Name))}")}, {TSql.Literal(column.Name)}, 'COLUMN';");
+            if (!column.Nullable)
+            {
+                statements.Add($"ALTER TABLE {table.Qualified} ALTER COLUMN {Definition(column with { Identity = null }, target)};");
+            }
+        }
+
+        return statements;
+    }
+
+    /// <summary>
+    /// What the online encryption undoes when it fails before the switch, given how many of the start's statements ran
+    /// (only what it made goes: the trigger, the batch table, the encrypted copies, in that order).
+    /// </summary>
+    public static IReadOnlyList<string> OnlineUndo(EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets, int started)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        var shadows = string.Join(", ", Targeted(table, targets).Select(x => TSql.Name(ShadowColumn(x.Column.Name))));
+        string[] undo = [$"DROP TRIGGER {ShadowTrigger(table)};", $"DROP TABLE {BatchTable(table)};", $"ALTER TABLE {table.Qualified} DROP COLUMN {shadows};"];
+        return [.. undo.Skip(undo.Length - started)];
+    }
+
+    /// <summary>The online encryption as a script: the start, a note where the batches run, the switch.</summary>
+    public static IReadOnlyList<string> OnlineScript(EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets, int batch) =>
+        [.. OnlineStart(table, targets), $"-- rows of {table.Qualified} encrypted by DUDE in batches of {batch.ToString(CultureInfo.InvariantCulture)} through an Always Encrypted connection, changed rows again until none are left", .. OnlineSwitch(table, targets)];
+
+    /// <summary>
+    /// Encrypts (or decrypts, or encrypts again) columns while the application stays online: an encrypted copy of each
+    /// column is filled in batches, each batch a short transaction that locks only its rows (rows the application holds
+    /// are skipped and taken later), rows changed meanwhile are encrypted again, and a last short transaction with the
+    /// table locked catches up and puts the copies in the columns' place. Returns the rows encrypted (a row changed
+    /// during the run counts again); <paramref name="progress"/> hears the count after each batch.
+    /// </summary>
+    public static async Task<long> EncryptOnlineAsync(string connectionString, EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets, int batch,
+        IProgress<long> progress, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(progress);
+        if (OnlineRefusal(table, targets) is { } refusal)
+        {
+            throw new InvalidOperationException(refusal);
+        }
+
+        Register();
+        var encrypted = new SqlConnectionStringBuilder(connectionString) { ColumnEncryptionSetting = SqlConnectionColumnEncryptionSetting.Enabled }.ConnectionString;
+        await using var connection = new SqlConnection(encrypted);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var started = 0;
+        try
+        {
+            foreach (var statement in OnlineStart(table, targets))
+            {
+                await RunAsync(connection, null, statement, cancellationToken).ConfigureAwait(false);
+                started++;
+            }
+
+            var rows = await DrainAsync(connection, null, table, targets, batch, progress, 0, cancellationToken).ConfigureAwait(false);
+            await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await RunAsync(connection, transaction, $"SELECT TOP (1) 1 FROM {table.Qualified} WITH (TABLOCKX, HOLDLOCK);", cancellationToken).ConfigureAwait(false);
+            rows = await DrainAsync(connection, transaction, table, targets, batch, progress, rows, cancellationToken).ConfigureAwait(false);
+            foreach (var statement in OnlineSwitch(table, targets))
+            {
+                await RunAsync(connection, transaction, statement, cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return rows;
+        }
+        catch (Exception e)
+        {
+            foreach (var statement in OnlineUndo(table, targets, started))
+            {
+                await RunAsync(connection, null, statement, CancellationToken.None).ConfigureAwait(false);
+            }
+
+            throw e.Rethrow();
+        }
+    }
+
+    /// <summary>Runs batches until no row is left to encrypt; returns the rows done so far.</summary>
+    private static async Task<long> DrainAsync(SqlConnection connection, SqlTransaction? transaction, EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets,
+        int batch, IProgress<long> progress, long rows, CancellationToken cancellationToken)
+    {
+        while (await BatchAsync(connection, transaction, table, targets, batch, cancellationToken).ConfigureAwait(false) is var done and > 0)
+        {
+            rows += done;
+            progress.Report(rows);
+        }
+
+        return rows;
+    }
+
+    /// <summary>
+    /// One batch: the next rows to encrypt, locked (UPDLOCK; rows locked by the application are skipped), read in
+    /// plaintext, written encrypted to the batch table by a bulk copy, then copied into the rows' encrypted columns by
+    /// the server (ciphertext to ciphertext), all in one transaction. Returns the rows done.
+    /// </summary>
+    private static async Task<int> BatchAsync(SqlConnection connection, SqlTransaction? outer, EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets, int batch,
+        CancellationToken cancellationToken)
+    {
+        var keys = KeyColumns(table).Select(k => k.Name).ToList();
+        var columns = Targeted(table, targets).Select(x => x.Column.Name).ToList();
+        var transaction = outer ?? (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using var rows = new DataTable { Locale = CultureInfo.InvariantCulture };
+            var select = $"""
+                SELECT TOP ({batch.ToString(CultureInfo.InvariantCulture)}) {string.Join(", ", keys.Concat(columns).Select(TSql.Name))}
+                FROM {table.Qualified} WITH (UPDLOCK, ROWLOCK, READPAST) WHERE {Pending(table, targets)} ORDER BY {string.Join(", ", keys.Select(TSql.Name))};
+                """;
+            await using (var command = new SqlCommand(select, connection, transaction) { CommandTimeout = 0 })
+            await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+            {
+                rows.Load(reader);
+            }
+
+            if (rows.Rows.Count > 0)
+            {
+                using var bulk = new SqlBulkCopy(connection, SqlBulkCopyOptions.KeepNulls, transaction) { DestinationTableName = BatchTable(table), BulkCopyTimeout = 0 };
+                foreach (var key in keys)
+                {
+                    bulk.ColumnMappings.Add(key, key);
+                }
+
+                foreach (var column in columns)
+                {
+                    bulk.ColumnMappings.Add(column, ShadowColumn(column));
+                }
+
+                await bulk.WriteToServerAsync(rows, cancellationToken).ConfigureAwait(false);
+                await RunAsync(connection, transaction, $"""
+                    UPDATE x SET {string.Join(", ", columns.Select(c => $"x.{TSql.Name(ShadowColumn(c))} = b.{TSql.Name(ShadowColumn(c))}"))}
+                    FROM {table.Qualified} x JOIN {BatchTable(table)} b ON {string.Join(" AND ", keys.Select(k => $"x.{TSql.Name(k)} = b.{TSql.Name(k)}"))};
+                    DELETE FROM {BatchTable(table)};
+                    """, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (outer is null)
+            {
+                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            return rows.Rows.Count;
+        }
+        finally
+        {
+            if (outer is null)
+            {
+                await transaction.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The in-place change of columns with a secure enclave: ALTER TABLE … ALTER COLUMN … ENCRYPTED WITH, online, the
+    /// server encrypting inside the enclave. The keys must be enclave-enabled (their master key signed for enclave
+    /// computations) and the server must have an enclave (column encryption enclave type set, on Windows a VBS enclave).
+    /// </summary>
+    public static IReadOnlyList<string> InPlace(EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        return [.. Targeted(table, targets).Select(x => $"ALTER TABLE {table.Qualified} ALTER COLUMN {Definition(x.Column with { Identity = null }, x.Target)} WITH (ONLINE = ON);")];
+    }
+
+    /// <summary>
+    /// Runs the in-place statements over an Always Encrypted connection that uses the server's enclave without
+    /// attestation (attestation protocol None: a VBS enclave on SQL Server 2022); returns how many statements ran.
+    /// </summary>
+    public static async Task<int> EncryptInPlaceAsync(string connectionString, IReadOnlyList<string> statements, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(statements);
+        Register();
+        var enclave = new SqlConnectionStringBuilder(connectionString)
+        {
+            ColumnEncryptionSetting = SqlConnectionColumnEncryptionSetting.Enabled,
+            AttestationProtocol = SqlConnectionAttestationProtocol.None,
+        }.ConnectionString;
+        await using var connection = new SqlConnection(enclave);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await RunAsync(connection, null, string.Join("\n", statements), cancellationToken).ConfigureAwait(false);
+        return statements.Count;
+    }
+
     private static async Task RunAsync(SqlConnection connection, SqlTransaction? transaction, string sql, CancellationToken cancellationToken)
     {
         await using var command = new SqlCommand(sql, connection, transaction) { CommandType = CommandType.Text, CommandTimeout = 0 };
