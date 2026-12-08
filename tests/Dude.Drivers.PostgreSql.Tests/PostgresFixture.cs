@@ -32,10 +32,12 @@ public sealed class PostgresFixture : IAsyncLifetime
         .WithCommand("-c", "max_connections=50", "-c", "fsync=off"))
         .Build();
 
-    /// <summary>pg_isready (Testcontainers' readiness check) arrived in 9.3; older images are ready when a login works.</summary>
-    internal static PostgreSqlBuilder Configure(PostgreSqlBuilder builder, string password = Password) => ImageVersion >= new Version(9, 3)
-        ? builder
-        : builder.WithWaitStrategy(DotNet.Testcontainers.Builders.Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(password)));
+    /// <summary>
+    /// A server is ready when a login from the host works: pg_isready (Testcontainers' own check, from 9.3) runs inside the
+    /// container and once passed while the published port still refused connections.
+    /// </summary>
+    internal static PostgreSqlBuilder Configure(PostgreSqlBuilder builder, string password = Password) =>
+        builder.WithWaitStrategy(DotNet.Testcontainers.Builders.Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(password)));
 
     private sealed class LoginWorks(string password) : DotNet.Testcontainers.Configurations.IWaitUntil
     {
