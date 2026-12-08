@@ -40,6 +40,9 @@ public static partial class MsCategories
 
     private static bool Is(MsRow row, string column, string value) => string.Equals(row[column], value, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>An online database that is not a system database.</summary>
+    private static bool OnlineUserDatabase(MsRow row) => Is(row, "state", "ONLINE") && !IsSystem(row.Name);
+
     private static IEnumerable<MsCategory> Server() =>
     [
         new("logins", false, """
@@ -212,14 +215,14 @@ public static partial class MsCategories
                 new("Properties.Title") { Form = DatabaseOptions, When = r => Is(r, "state", "ONLINE") },
                 new("Explorer.BackUp") { Opens = "backup", When = r => Is(r, "state", "ONLINE") && r.Name != "tempdb" },
                 new("Explorer.Restore") { Opens = "restore", When = r => r.Name != "tempdb" },
-                new("Ms.A.Offline") { When = r => Is(r, "state", "ONLINE") && !IsSystem(r.Name), Run = (_, r) => [$"ALTER DATABASE {Q(r.Name)} SET OFFLINE WITH ROLLBACK IMMEDIATE;"] },
+                new("Ms.A.Offline") { When = OnlineUserDatabase, Run = (_, r) => [$"ALTER DATABASE {Q(r.Name)} SET OFFLINE WITH ROLLBACK IMMEDIATE;"] },
                 new("Ms.A.Online") { When = r => Is(r, "state", "OFFLINE"), Run = (_, r) => [$"ALTER DATABASE {Q(r.Name)} SET ONLINE;"] },
                 new("Ms.A.Shrink") { When = r => Is(r, "state", "ONLINE"), Form = Shrink },
-                new("Ms.A.Snapshot") { When = r => Is(r, "state", "ONLINE") && !IsSystem(r.Name), Form = Snapshot },
-                new("Ms.A.Encryption") { When = r => Is(r, "state", "ONLINE") && !IsSystem(r.Name), Form = Encryption },
+                new("Ms.A.Snapshot") { When = OnlineUserDatabase, Form = Snapshot },
+                new("Ms.A.Encryption") { When = OnlineUserDatabase, Form = Encryption },
                 new("Ms.A.EvaluatePolicies") { When = r => Is(r, "state", "ONLINE"), Form = EvaluateDatabase },
                 new("Ms.A.Detach") { When = r => !IsSystem(r.Name), Form = (_, r) => Task.FromResult(Detach(r.Name)) },
-                new("Ms.A.LogShipping") { When = r => Is(r, "state", "ONLINE") && !IsSystem(r.Name), Form = LogShippingForm },
+                new("Ms.A.LogShipping") { When = OnlineUserDatabase, Form = LogShippingForm },
                 Drop with { When = r => !IsSystem(r.Name), Run = (_, r) => [$"IF DATABASEPROPERTYEX({S(r.Name)}, 'Status') = 'ONLINE' ALTER DATABASE {Q(r.Name)} SET SINGLE_USER WITH ROLLBACK IMMEDIATE;", $"DROP DATABASE {Q(r.Name)};"] },
             ],
             Tools = [new MsTool("Ms.A.Attach") { Form = Attach }],

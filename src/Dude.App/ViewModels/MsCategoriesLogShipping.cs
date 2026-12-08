@@ -247,29 +247,25 @@ public static partial class MsCategories
             {
                 var t = admin.Task!;
                 async Task<string> Resolve(string source) => source == here ? primary : await admin.ValueOnAsync(source, "SELECT @@SERVERNAME").ConfigureAwait(true);
+
+                // The servers in order: the primary, the monitor (the primary itself, with nothing to run, when there is
+                // none), the secondary, the primary again.
                 var monitorSource = t["monitor"].Length > 0 ? t["monitor"] : null;
-                var script = ShippingStatements(t, database, files, primary, await Resolve(t["secondary"]).ConfigureAwait(true),
-                    monitorSource is null ? null : await Resolve(monitorSource).ConfigureAwait(true));
-                async Task On(string source, IReadOnlyList<string> statements)
+                string[] servers = [here, monitorSource ?? here, t["secondary"], here];
+                var monitor = monitorSource is null ? null : await Resolve(monitorSource).ConfigureAwait(true);
+                var script = ShippingStatements(t, database, files, primary, await Resolve(t["secondary"]).ConfigureAwait(true), monitor);
+                IReadOnlyList<string>[] parts = [script.Primary, script.Monitor, script.Secondary, script.PrimaryLast];
+                foreach (var (server, statements) in servers.Zip(parts))
                 {
-                    if (source == here)
+                    if (server == here)
                     {
                         await admin.ExecuteAsync(statements, "master").ConfigureAwait(true);
                     }
                     else
                     {
-                        await admin.RunOnAsync(source, statements, "master").ConfigureAwait(true);
+                        await admin.RunOnAsync(server, statements, "master").ConfigureAwait(true);
                     }
                 }
-
-                await On(here, script.Primary).ConfigureAwait(true);
-                if (monitorSource is not null)
-                {
-                    await On(monitorSource, script.Monitor).ConfigureAwait(true);
-                }
-
-                await On(t["secondary"], script.Secondary).ConfigureAwait(true);
-                await On(here, script.PrimaryLast).ConfigureAwait(true);
             },
         };
     }

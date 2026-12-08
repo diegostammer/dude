@@ -40,10 +40,14 @@ public sealed class SqlServerLogShippingUiTests(SqlServerTestServer server) : Sq
             var (h, u, _) = Open();
             var other = h.Services.DataSources.Save(new DataSource { Name = "Ms2", DriverId = "sqlserver", Host = Server.Host, Port = Server.Port, User = Server.Login, PasswordSource = PasswordSource.Saved });
             h.Services.Secrets.Set(other.SecretKey, Server.LoginPassword);
+            var gone = h.Services.DataSources.Save(new DataSource { Name = "Gone", DriverId = "sqlserver", Host = "127.0.0.1", Port = 1, User = Server.Login, PasswordSource = PasswordSource.Saved });
+            h.Services.Secrets.Set(gone.SecretKey, Server.LoginPassword);
             using (h)
             {
                 var admin = await u.OpenMsAdminOn(h);
                 await u.Category(admin, "databases");
+                u.Select(admin, "master");
+                admin.Actions.Select(a => a.Label).ShouldNotContain("Ms.A.LogShipping", "a system database");
                 u.Select(admin, db);
                 await u.Act(admin, "Ms.A.LogShipping");
                 var form = admin.Task.ShouldNotBeNull();
@@ -62,6 +66,16 @@ public sealed class SqlServerLogShippingUiTests(SqlServerTestServer server) : Sq
                 u.Fill(T("Ms.F.CopyFolder"), string.Empty);
                 form.Statements.ShouldBeEmpty("no copy folder");
                 u.Fill(T("Ms.F.CopyFolder"), form["backup_folder"] + "/copy");
+                // No share: the secondary reads the backup folder itself.
+                u.Fill(T("Ms.F.BackupShare"), string.Empty);
+                form.Script.ShouldContain($"@backup_source_directory = N'{form["backup_folder"]}'");
+                u.Fill(T("Ms.F.BackupShare"), form["backup_folder"]);
+
+                // A secondary that does not answer: nothing is set up, and the form stays for another try.
+                u.Pick(T("Ms.F.SecondaryServer"), "Gone");
+                await u.RunForm(admin, succeeds: false);
+                (await Server.ScalarAsync($"SELECT COUNT(*) FROM msdb.dbo.log_shipping_primary_databases WHERE primary_database = N'{db}'")).ShouldBe(0);
+                u.Pick(T("Ms.F.SecondaryServer"), "Ms");
 
                 // Compression, schedules, initialization, monitor: each in the statements.
                 u.Pick("COMPRESSION", "COMPRESSION");

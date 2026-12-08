@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
 using Dude.Tools.SqlServer;
+using Microsoft.Data.SqlClient;
 using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
@@ -190,6 +191,11 @@ public sealed class SqlServerBcpUiTests(SqlServerTestServer server) : SqlServerT
         MsCategories.BcpPlan(export, BcpDirection.Out, "dbo.t", "shop", windows: false, "app", "pw").Count.ShouldBe(1, "no format file named");
         var query = MsCategories.BcpForm(new MsAdminViewModel(h.Services, new DataSource { Name = "Ms", DriverId = "sqlserver" }), BcpDirection.QueryOut, null);
         (query["server"], query["file"], query["query"]).ShouldBe(("localhost", "query.dat", "SELECT * FROM [dbo].[t]"));
+        MsCategories.BcpForm(new MsAdminViewModel(h.Services, new DataSource { Name = "Ms", DriverId = "sqlserver", Host = string.Empty }), BcpDirection.In, "dbo.t")["server"].ShouldBe("localhost");
+
+        // The login given to bcp: the data source's, none with Windows authentication.
+        MsCategories.BcpUser(new SqlConnectionStringBuilder("User ID=app;Password=pw")).ShouldBe("app");
+        MsCategories.BcpUser(new SqlConnectionStringBuilder("Integrated Security=true")).ShouldBeEmpty();
         query.Field("query").Text = " ";
         query.Statements.ShouldBeEmpty("no query");
     }

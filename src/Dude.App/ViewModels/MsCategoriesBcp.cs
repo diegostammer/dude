@@ -135,6 +135,9 @@ public static partial class MsCategories
         return steps;
     }
 
+    /// <summary>The login bcp gives with -U: none with Windows authentication (bcp then uses -T).</summary>
+    internal static string BcpUser(SqlConnectionStringBuilder login) => login.IntegratedSecurity ? string.Empty : login.UserID;
+
     /// <summary>Runs the steps with the data source's login, the output shown as the run's result; bcp's errors stop it.</summary>
     private static async Task RunBcpAsync(MsAdminViewModel admin, BcpDirection direction, string? table, string database)
     {
@@ -144,7 +147,7 @@ public static partial class MsCategories
             await admin.WithConnectionAsync(database, async connection =>
             {
                 var login = new SqlConnectionStringBuilder(connection);
-                foreach (var step in BcpPlan(admin.Task!, direction, table, database, admin.OnWindows, login.IntegratedSecurity ? string.Empty : login.UserID, login.Password))
+                foreach (var step in BcpPlan(admin.Task!, direction, table, database, admin.OnWindows, BcpUser(login), login.Password))
                 {
                     lines.Add("$ " + step.Text);
                     var code = await admin.RunProcess(step.Plan, line => lines.Add(line)).ConfigureAwait(true);
