@@ -160,7 +160,15 @@ public partial class ConnectionLifecycleTests
         {
             var port = int.Parse(Port().Match(command).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
             var listener = new TcpListener(IPAddress.Loopback, port);
-            listener.Start();
+            try
+            {
+                listener.Start();
+            }
+            catch (System.Net.Sockets.SocketException e) when (e.SocketErrorCode == System.Net.Sockets.SocketError.AddressAlreadyInUse)
+            {
+                // Another test took the free port in the moment after it was chosen: something listens there already.
+            }
+
             var running = new Running(command, listener);
             Started.Add(running);
             return running;
