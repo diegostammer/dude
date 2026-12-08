@@ -50,11 +50,12 @@ public sealed class SqlServerQueryShortcutUiTests(SqlServerUi ms)
             await Settled(console, before);
             console.Results.ShouldHaveSingleItem().Rows.ShouldHaveSingleItem()[0].ShouldBe(42);
 
-            // A shortcut with no statement says so.
-            u.Press(PhysicalKey.Digit2, RawInputModifiers.Control | RawInputModifiers.Shift);
-            console.Output[^1].ShouldBe(string.Format(T("Console.NoQueryShortcut"), 2));
-            u.Press(PhysicalKey.Digit9, RawInputModifiers.Control | RawInputModifiers.Shift);
-            console.Output[^1].ShouldBe(string.Format(T("Console.NoQueryShortcut"), 9));
+            // Every shortcut with no statement says so.
+            foreach (var (number, key) in new[] { (2, PhysicalKey.Digit2), (3, PhysicalKey.Digit3), (5, PhysicalKey.Digit5), (6, PhysicalKey.Digit6), (7, PhysicalKey.Digit7), (8, PhysicalKey.Digit8), (9, PhysicalKey.Digit9) })
+            {
+                u.Press(key, RawInputModifiers.Control | RawInputModifiers.Shift);
+                console.Output[^1].ShouldBe(string.Format(T("Console.NoQueryShortcut"), number));
+            }
             await h.Services.Connections.DisconnectAllAsync();
         }
         finally

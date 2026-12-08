@@ -60,6 +60,7 @@ public sealed class SqlServerNativeBackupUiTests(SqlServerUi ms)
     /// <summary>Presses on the slider's thumb, drags it in small steps to a fraction of the track and lets go.</summary>
     private static void DragThumb(Harness h, Slider slider, double fraction)
     {
+        UiCoverage.RecordControl(slider);
         var thumb = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(slider).OfType<Avalonia.Controls.Primitives.Thumb>().First();
         var from = thumb.TranslatePoint(new Avalonia.Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), h.Window)!.Value;
         var to = slider.TranslatePoint(new Avalonia.Point(slider.Bounds.Width * fraction, slider.Bounds.Height / 2), h.Window)!.Value;
@@ -215,6 +216,9 @@ public sealed class SqlServerNativeBackupUiTests(SqlServerUi ms)
             // To a new name, files moved beside the old ones, stopped at the point, restricted to owners.
             u.Fill(T("MsRestore.Target"), copy);
             restore.RestoreFiles.Select(f => f.Target).ShouldBe([$"{Folder}{copy}_{db}.mdf", $"{Folder}{copy}_{db}_log.ldf"]);
+            var log = restore.RestoreFiles[1];
+            u.Fill($"MOVE {log.LogicalName}", $"{Folder}{copy}_moved_log.ldf"); // the user puts one file elsewhere
+            restore.Script.ShouldContain($"MOVE N'{log.LogicalName}' TO N'{Folder}{copy}_moved_log.ldf'");
             u.Check(T("MsRestore.PointInTime"));
             var timeline = u.Find<Slider>(T("MsRestore.Timeline"));
             DragThumb(h, timeline, -0.2);
