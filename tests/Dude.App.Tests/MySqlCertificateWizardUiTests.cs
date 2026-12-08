@@ -36,7 +36,7 @@ public class MySqlCertificateWizardUiTests
             .WithResourceMapping(await File.ReadAllBytesAsync(files.ServerCertificate), FilePath.Of("/tls/server-cert.pem"))
             .WithResourceMapping(await File.ReadAllBytesAsync(files.ServerKey), FilePath.Of("/tls/server-key.pem"))
             .WithCommand("--skip-name-resolve", "--ssl-ca=/tls/ca.pem", "--ssl-cert=/tls/server-cert.pem", "--ssl-key=/tls/server-key.pem")
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(4))))
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
             .Build();
         await container.StartAsync(TestContext.Current.CancellationToken);
         await using var root = new MySqlConnection(Root(container));

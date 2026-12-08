@@ -119,7 +119,7 @@ public abstract class ServerFixture : IAsyncLifetime
             .WithPortBinding(3306, true)
             .WithCommand("--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-connections=60",
                 "--innodb-flush-log-at-trx-commit=0", "--skip-name-resolve", "--event-scheduler=OFF")
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(4))));
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))));
     }
 
     /// <summary>Ready when root can log in over TCP (the entrypoint's temporary server listens on the socket only).</summary>

@@ -132,7 +132,7 @@ public sealed class AuthServers : IAsyncLifetime
             .WithPortBinding(3306, true)
             .WithCommand("--skip-name-resolve")
             .WithResourceMapping(keytab, FilePath.Of("/keytab/mariadb.keytab"))
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(4))))
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
             .Build();
         await _server.StartAsync();
     }

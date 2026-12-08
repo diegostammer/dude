@@ -48,7 +48,7 @@ public sealed class MySqlUi : IAsyncLifetime
             .WithCommand("--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-connections=80",
                 "--innodb-flush-log-at-trx-commit=0", "--skip-name-resolve", "--slow-query-log=1", "--long-query-time=0",
                 "--log-output=TABLE", "--local-infile=1")
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(4))))
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
             .Build();
         await _container.StartAsync();
         var version = (string)(await ScalarAsync("SELECT VERSION()"))!;

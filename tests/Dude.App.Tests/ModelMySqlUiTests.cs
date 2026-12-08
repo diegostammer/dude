@@ -28,7 +28,7 @@ public sealed class ModelServer : IAsyncLifetime
         .WithEnvironment("MARIADB_ROOT_PASSWORD", Password)
         .WithEnvironment("MARIADB_DATABASE", "shop")
         .WithPortBinding(3306, true)
-        .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(4))))
+        .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
         .Build();
 
     public string ConnectionString => LoginWorks.ConnectionString(_container);

@@ -512,6 +512,8 @@ public class ExplorerDataSourceUiTests
 
         // Forgetting the saved password removes it from the secret store.
         h.Services.Secrets.Set(one.SecretKey, "hunter2");
+        u.Click(u.TreeRow("one"));
+        h.ViewModel.Factory.Explorer.SelectedSourceNodes.Select(n => n.Source.Id).ShouldBe([one.Id]);
         u.ChooseFromSubmenu(u.TreeRow("one"), T("Explorer.Organise"), T("Explorer.ForgetPassword"));
         h.Services.Secrets.Get(one.SecretKey).ShouldBeNull();
         h.Services.Notifications.History.ShouldContain(n => n.Message.Contains("one", StringComparison.Ordinal));

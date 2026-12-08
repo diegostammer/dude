@@ -68,7 +68,7 @@ public sealed class MySqlServerUi : IAsyncLifetime
             .WithEnvironment("MARIADB_DATABASE", "shop")
             .WithCommand("--event-scheduler=ON", "--local-infile=1")
             .WithPortBinding(3306, true)
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(4))))
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
             .Build();
         await _container.StartAsync();
         Image = image;

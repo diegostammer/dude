@@ -49,7 +49,7 @@ public sealed class SqlServerUi : IAsyncLifetime
                 .WithEnvironment("MSSQL_PID", "Developer")
                 .WithEnvironment("MSSQL_MEMORY_LIMIT_MB", "1536")
                 .WithPortBinding(1433, true)
-                .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(4))))
+                .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
                 .Build();
             await _container.StartAsync();
         }
