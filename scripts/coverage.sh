@@ -65,12 +65,23 @@ PY
 )
   for ((b = 0; b < batches; b++)); do
     args=()
-    for line in "${plan[@]}"; do if [[ ${line%% *} == "$b" ]]; then args+=(--filter-class "${line#* }"); fi; done
+    listed=()
+    for line in "${plan[@]}"; do if [[ ${line%% *} == "$b" ]]; then args+=(--filter-class "${line#* }"); listed+=(-class "${line#* }"); fi; done
     [[ ${#args[@]} -gt 0 ]] || continue
-    echo "  batch $((b + 1))/$batches: $(( ${#args[@]} / 2 )) classes"
-    dotnet test --project "$project" --no-build "${envargs[@]}" "${args[@]}" --coverage --coverage-output-format cobertura \
-      --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name-$b.cobertura.xml" \
-      --report-trx --report-trx-filename "$name-$b.trx" --results-directory "$PWD/$OUT/trx" --no-progress || FAILED+=("$name batch $((b + 1))")
+    expected=$("$exe" -list tests "${listed[@]}" 2>/dev/null | grep -c '^Dude\.' || true)
+    echo "  batch $((b + 1))/$batches: $(( ${#args[@]} / 2 )) classes, $expected tests"
+    # The test platform has (rarely) ended a batch with one test neither run nor reported, which leaves the lines only
+    # it covers uncovered: a batch whose results fall short of its tests runs once more.
+    for attempt in 1 2; do
+      ok=1
+      dotnet test --project "$project" --no-build "${envargs[@]}" "${args[@]}" --coverage --coverage-output-format cobertura \
+        --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name-$b.cobertura.xml" \
+        --report-trx --report-trx-filename "$name-$b.trx" --results-directory "$PWD/$OUT/trx" --no-progress || ok=0
+      reported=$(grep -o '<Counters total="[0-9]*"' "$OUT/trx/$name-$b.trx" 2>/dev/null | grep -o '[0-9]*' || echo 0)
+      [[ $reported -lt $expected && $attempt == 1 ]] || break
+      echo "  batch $((b + 1)): $reported of $expected tests reported; running it again"
+    done
+    [[ $ok == 1 && $reported -ge $expected ]] || FAILED+=("$name batch $((b + 1))")
   done
 done
 
