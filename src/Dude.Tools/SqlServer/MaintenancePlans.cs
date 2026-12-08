@@ -45,6 +45,12 @@ public sealed record MaintenanceSubplan
     public bool EmailOnFailure { get; init; }
 
     /// <summary>
+    /// The target servers the subplan runs on, from this master server (a multiserver plan); empty to run it here. Each
+    /// target reports its runs' outcomes back to the master.
+    /// </summary>
+    public IReadOnlyList<string> Targets { get; init; } = [];
+
+    /// <summary>
     /// The arrows between the tasks drawn in the designer; null for the form's straight order (a task after the other,
     /// <see cref="StopOnFailure"/> saying what a failure does).
     /// </summary>
@@ -176,6 +182,7 @@ public static class MaintenancePlans
             EmailOperator = subplan.Operator.Length == 0 ? null : subplan.Operator,
             EmailLevel = subplan.Operator.Length == 0 ? NotifyLevel.Never : subplan.EmailOnFailure ? NotifyLevel.OnFailure : NotifyLevel.OnCompletion,
         };
+        job.TargetServers.AddRange(subplan.Targets);
         var tasks = subplan.Tasks.Where(Tasks.Contains).Distinct().ToList();
         if (subplan.Links is { } links)
         {
@@ -320,7 +327,9 @@ public static class MaintenancePlans
           ISNULL((SELECT TOP (1) CONCAT(CASE sc.freq_type WHEN 1 THEN 'ONCE' WHEN 8 THEN 'WEEKLY' ELSE 'DAILY' END, ' ',
             STUFF(STUFF(RIGHT('000000' + CAST(sc.active_start_time AS varchar(6)), 6), 5, 0, ':'), 3, 0, ':'))
             FROM msdb.dbo.sysjobschedules js JOIN msdb.dbo.sysschedules sc ON sc.schedule_id = js.schedule_id WHERE js.job_id = j.job_id), 'ON DEMAND') AS schedule,
-          ISNULL(o.name, '') AS [operator], j.notify_level_email
+          ISNULL(o.name, '') AS [operator],
+          ISNULL(STUFF((SELECT N', ' + ts.server_name FROM msdb.dbo.sysjobservers js JOIN msdb.dbo.systargetservers ts ON ts.server_id = js.server_id
+            WHERE js.job_id = j.job_id ORDER BY ts.server_name FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, N''), N'') AS targets, j.notify_level_email
         FROM msdb.dbo.sysjobs j JOIN msdb.dbo.sysjobsteps s ON s.job_id = j.job_id LEFT JOIN msdb.dbo.sysoperators o ON o.id = j.notify_email_operator_id
         WHERE {Of(plan)} ORDER BY j.name, s.step_id
         """;
@@ -425,6 +434,8 @@ public static class MaintenancePlans
             FROM msdb.dbo.sysjobschedules js JOIN msdb.dbo.sysschedules sc ON sc.schedule_id = js.schedule_id WHERE js.job_id = j.job_id), 'ON DEMAND') AS schedule,
           ISNULL((SELECT TOP (1) s.output_file_name FROM msdb.dbo.sysjobsteps s WHERE s.job_id = j.job_id ORDER BY s.step_id), '') AS report,
           ISNULL(o.name, '') AS [operator],
+          ISNULL(STUFF((SELECT N', ' + ts.server_name FROM msdb.dbo.sysjobservers js JOIN msdb.dbo.systargetservers ts ON ts.server_id = js.server_id
+            WHERE js.job_id = j.job_id ORDER BY ts.server_name FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, N''), N'') AS targets,
           ISNULL((SELECT TOP (1) CASE run_status WHEN 1 THEN 'SUCCEEDED' WHEN 0 THEN 'FAILED' WHEN 3 THEN 'CANCELED' ELSE 'RUNNING' END FROM msdb.dbo.sysjobhistory WHERE job_id = j.job_id AND step_id = 0 ORDER BY instance_id DESC), '') AS outcome,
           CASE WHEN EXISTS (SELECT 1 FROM msdb.dbo.sysjobsteps s WHERE s.job_id = j.job_id AND (
                 (s.step_id < m.last AND (s.on_success_action <> 3 OR s.on_fail_action NOT IN (2, 3)))

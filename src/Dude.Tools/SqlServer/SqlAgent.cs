@@ -456,6 +456,13 @@ public sealed class JobDefinition : Observable
 
     /// <summary>The ids of the schedules the job had when loaded (those gone are detached on save).</summary>
     public List<int> LoadedSchedules { get; } = [];
+
+    /// <summary>
+    /// The target servers a multiserver job runs on (on a master server); empty for a job of this server. A new job is
+    /// given its targets once its steps and schedules are there, so what they download is the whole job; a changed one is
+    /// posted to them again.
+    /// </summary>
+    public List<string> TargetServers { get; } = [];
 }
 
 /// <summary>An operator notified of an alert, and how.</summary>
@@ -1092,7 +1099,7 @@ public static class SqlAgent
         text.AppendLine("DECLARE @job uniqueidentifier, @schedule int;");
         var owner = job.Owner is { Length: > 0 } login ? ", @owner_login_name=" + TSql.Literal(login) : string.Empty;
         var notify = string.Create(CultureInfo.InvariantCulture,
-            $"@enabled={(job.Enabled ? 1 : 0)}, @description={TSql.Literal(job.Description)}, @category_name={TSql.Literal(job.Category ?? "[Uncategorized (Local)]")}{owner}, @notify_level_eventlog={(int)job.EventLogLevel}, @notify_level_email={(int)job.EmailLevel}, @notify_email_operator_name={TSql.Literal(job.EmailOperator ?? string.Empty)}, @notify_level_page={(int)job.PageLevel}, @notify_page_operator_name={TSql.Literal(job.PageOperator ?? string.Empty)}, @notify_level_netsend={(int)job.NetSendLevel}, @notify_netsend_operator_name={TSql.Literal(job.NetSendOperator ?? string.Empty)}, @delete_level={(int)job.DeleteLevel}");
+            $"@enabled={(job.Enabled ? 1 : 0)}, @description={TSql.Literal(job.Description)}, @category_name={TSql.Literal(job.Category ?? (job.TargetServers.Count > 0 ? "[Uncategorized (Multi-Server)]" : "[Uncategorized (Local)]"))}{owner}, @notify_level_eventlog={(int)job.EventLogLevel}, @notify_level_email={(int)job.EmailLevel}, @notify_email_operator_name={TSql.Literal(job.EmailOperator ?? string.Empty)}, @notify_level_page={(int)job.PageLevel}, @notify_page_operator_name={TSql.Literal(job.PageOperator ?? string.Empty)}, @notify_level_netsend={(int)job.NetSendLevel}, @notify_netsend_operator_name={TSql.Literal(job.NetSendOperator ?? string.Empty)}, @delete_level={(int)job.DeleteLevel}");
         if (job.Id is { } id)
         {
             text.AppendLine(CultureInfo.InvariantCulture, $"SET @job = {Id(id)};");
@@ -1102,7 +1109,10 @@ public static class SqlAgent
         else
         {
             text.AppendLine(CultureInfo.InvariantCulture, $"EXEC msdb.dbo.sp_add_job @job_name={TSql.Literal(job.Name)}, {notify}, @job_id=@job OUTPUT;");
-            text.AppendLine("EXEC msdb.dbo.sp_add_jobserver @job_id=@job, @server_name=N'(local)';");
+            if (job.TargetServers.Count == 0)
+            {
+                text.AppendLine("EXEC msdb.dbo.sp_add_jobserver @job_id=@job, @server_name=N'(local)';");
+            }
         }
 
         for (var i = 0; i < job.Steps.Count; i++)
@@ -1139,6 +1149,18 @@ public static class SqlAgent
             {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"EXEC msdb.dbo.sp_attach_schedule @job_id=@job, @schedule_id={scheduleId};"));
             }
+        }
+
+        if (job.TargetServers.Count > 0 && job.Id is null)
+        {
+            foreach (var target in job.TargetServers)
+            {
+                text.AppendLine($"EXEC msdb.dbo.sp_add_jobserver @job_id=@job, @server_name={TSql.Literal(target)};");
+            }
+        }
+        else if (job.TargetServers.Count > 0)
+        {
+            text.AppendLine("EXEC msdb.dbo.sp_post_msx_operation @operation=N'INSERT', @object_type=N'JOB', @job_id=@job;");
         }
 
         return text.ToString();

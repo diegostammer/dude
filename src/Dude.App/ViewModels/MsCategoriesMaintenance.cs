@@ -43,6 +43,7 @@ public static partial class MsCategories
                 new("Ms.A.DesignPlan") { Opens = "maintenance-designer", OpensName = r => r["plan"] },
                 new("Agent.Start") { Run = (_, r) => [$"EXEC msdb.dbo.sp_start_job @job_name = {S(r.Name)};"] },
                 new("Ms.A.Report") { When = r => r["report"].Length > 0, Query = (_, r) => MaintenancePlans.ReportQuery(r["report"]) },
+                new("Ms.A.Outcomes") { When = r => r["targets"].Length > 0, Query = (_, r) => Outcomes(r.Name) },
                 Drop with { Run = (_, r) => [MaintenancePlans.Drop(r.Name)] },
             ],
         },
@@ -206,6 +207,7 @@ public static partial class MsCategories
     {
         var databases = await vm.NamesAsync("SELECT name FROM sys.databases WHERE name <> N'tempdb' AND state = 0 ORDER BY name").ConfigureAwait(true);
         var operators = await vm.NamesAsync("SELECT name FROM msdb.dbo.sysoperators ORDER BY name").ConfigureAwait(true);
+        var targets = await vm.NamesAsync(TargetServersQuery).ConfigureAwait(true);
         var steps = row is null ? [] : (await vm.TableAsync($"""
             SELECT s.step_name, s.command, s.on_fail_action FROM msdb.dbo.sysjobsteps s JOIN msdb.dbo.sysjobs j ON j.job_id = s.job_id
             WHERE j.name = {S(row.Name)} ORDER BY s.step_id
@@ -239,6 +241,7 @@ public static partial class MsCategories
                 ReportFolder = t["reports"],
                 Operator = t["operator"],
                 EmailOnFailure = t.On("email_failure"),
+                Targets = [.. t.Ticked("targets").Select(i => i.Name)],
             };
 
             // A renamed subplan's old job goes.
@@ -258,6 +261,7 @@ public static partial class MsCategories
             Text("reports", "Ms.F.ReportFolder", row is null ? "/var/opt/mssql/log/maintenance" : MaintenancePlans.FolderOf(row["report"])),
             Choice("operator", "Agent.EmailOperator", ["", .. operators], row?["operator"] ?? string.Empty),
             Check("email_failure", "Ms.F.EmailOnFailure").When(t => t["operator"].Length > 0),
+            .. targets.Count > 0 ? [Items("targets", "Ms.F.TargetServers", targets, row?["targets"].Split(", ", StringSplitOptions.RemoveEmptyEntries))] : Array.Empty<MsField>(),
         ])
         {
             Hint = Loc.Instance["Ms.H.MaintenancePlan"],

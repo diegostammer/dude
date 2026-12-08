@@ -820,6 +820,25 @@ public sealed partial class MsAdminViewModel : AdminDocument
         Results = new TextTable(["output"], [.. lines.Select(l => new[] { l })]);
     }
 
+    /// <summary>The other SQL Server data sources, by name: servers a form also works on (targets to enlist).</summary>
+    public IReadOnlyList<string> OtherSqlServers =>
+        [.. Services.DataSources.All.Where(s => s.DriverId == Source.DriverId && s.Id != Source.Id).Select(s => s.Name).Order(StringComparer.CurrentCulture)];
+
+    /// <summary>Runs statements one by one on another data source (by name), in a database of it.</summary>
+    public Task RunOnAsync(string source, IReadOnlyList<string> statements, string? database = null) =>
+        SqlServerTools.WithConnectionAsync(Services, Services.DataSources.All.First(s => s.Name == source), database, async connectionString =>
+        {
+            await using var connection = new Microsoft.Data.SqlClient.SqlConnection(connectionString);
+            await connection.OpenAsync().ConfigureAwait(true);
+            foreach (var statement in statements)
+            {
+                await using var command = new Microsoft.Data.SqlClient.SqlCommand(statement, connection) { CommandTimeout = 0 };
+                await command.ExecuteNonQueryAsync().ConfigureAwait(true);
+            }
+
+            return statements.Count;
+        });
+
     /// <summary>Whether DUDE runs on Windows (the native tools' paths and quoting).</summary>
     public bool OnWindows => Services.Platform.Os == Dude.Core.Platform.OsFamily.Windows;
 
