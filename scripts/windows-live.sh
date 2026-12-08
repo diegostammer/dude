@@ -9,9 +9,13 @@
 #   VM_ADMIN      optional, default Administrator: the account the tests run as in the VM (Windows authentication;
 #                 BUILTIN\Administrators is sysadmin on the server)
 #   WINDOWS_PORT  optional, default 14333: the host port forwarded to the VM's 1433
+#   WINDOWS_TARGET_PORT  optional, default 14335: the host port forwarded to the VM's second, named instance (the
+#                 multiserver target; same sa password); its tests skip when nothing answers there
 # The host is the WSL default gateway (the Windows host), unless WINDOWS_HOST is set. The script skips, exiting 0 with
 # a message, when the env file or the server is missing, and skips the VM part when the VM is not running. Logs, with
-# the passwords masked, go to artifacts/windows-live/. See docs/building.md ("Live tests on Windows").
+# the passwords masked, go to artifacts/windows-live/, and the WSL runs' test results to artifacts/windows-live/trx/,
+# which the feature gate of scripts/ci-local.sh reads besides coverage/trx (the features only these tests show). See
+# docs/building.md ("Live tests on Windows").
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSBUILDDISABLENODEREUSE=1 DOTNET_gcServer=0
@@ -34,7 +38,10 @@ HOST=${WINDOWS_HOST:-$(ip route | awk '/^default/ {print $3; exit}')}
 PORT=${WINDOWS_PORT:-14333}
 timeout 5 bash -c "echo > /dev/tcp/$HOST/$PORT" 2> /dev/null || skip "no SQL Server answers at $HOST:$PORT (is the VM running?)."
 
+TARGET_PORT=${WINDOWS_TARGET_PORT:-14335}
+
 LOGS=artifacts/windows-live
+TRX=$LOGS/trx
 mkdir -p "$LOGS"
 mask() { sed -e "s/$(printf '%s' "$SA_PASSWORD" | sed 's/[][\.*^$/]/\\&/g')/***/g" \
   ${VM_PASSWORD:+-e "s/$(printf '%s' "$VM_PASSWORD" | sed 's/[][\.*^$/]/\\&/g')/***/g"}; }
@@ -61,18 +68,28 @@ dotnet build-server shutdown > /dev/null 2>&1 || true
 # and run in the VM below.
 if [[ "$MODE" != vm ]]; then
   export DUDE_TEST_MSSQL_WINDOWS="Server=tcp:$HOST,$PORT;User ID=sa;Password=$SA_PASSWORD;TrustServerCertificate=true"
+  if timeout 5 bash -c "echo > /dev/tcp/$HOST/$TARGET_PORT" 2> /dev/null; then
+    export DUDE_TEST_MSSQL_WINDOWS_TARGET="Server=tcp:$HOST,$TARGET_PORT;User ID=sa;Password=$SA_PASSWORD;TrustServerCertificate=true"
+  else
+    echo "windows-live: no named instance answers at $HOST:$TARGET_PORT: the multiserver tests skip."
+  fi
+  # This run's results only: the gate must not count a pass of an earlier run.
+  rm -rf "$TRX" && mkdir -p "$TRX"
   for run in "Dude.Tools.Tests Dude.Tools.Tests.MicrosoftLiveTests" "Dude.App.Tests Dude.App.Tests.WindowsLiveTests" \
+             "Dude.App.Tests Dude.App.Tests.WindowsAgentUiTests" "Dude.App.Tests Dude.App.Tests.WindowsFullTextUiTests" \
+             "Dude.App.Tests Dude.App.Tests.WindowsMultiserverUiTests" "Dude.App.Tests Dude.App.Tests.WindowsEncryptionUiTests" \
              "Dude.Drivers.SqlServer.Tests Dude.Drivers.SqlServer.Tests.WindowsServerTests"; do
     project=${run%% *}; class=${run#* }; log="$LOGS/wsl-${class##*.}.log"
     echo "==> WSL: $class"
     code=0
     timeout 2400 dotnet test --project "tests/$project" --no-build -e DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0 \
-      --filter-class "$class" --output detailed > "$log.raw" 2>&1 || code=$?
+      --filter-class "$class" --output detailed --report-trx --report-trx-filename "${class##*.}.trx" --results-directory "$PWD/$TRX" \
+      > "$log.raw" 2>&1 || code=$?
     mask < "$log.raw" > "$log"; rm -f "$log.raw"
     grep -E "^(failed|skipped) " -A1 "$log" | grep -vE "^--$" || true
     record "WSL $class" "$log" "$code"
   done
-  unset DUDE_TEST_MSSQL_WINDOWS
+  unset DUDE_TEST_MSSQL_WINDOWS DUDE_TEST_MSSQL_WINDOWS_TARGET
 fi
 
 # The Windows-client tests, inside the VM: the built test folders are copied in and run there with the .NET SDK

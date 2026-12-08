@@ -79,10 +79,14 @@ record "Launch + screenshot (AppImage)" pass
 fi
 
 step "Feature traceability gate (M1-M4)"
-python3 scripts/catalog/feature_report.py --milestone M1 --enforce
-python3 scripts/catalog/feature_report.py --milestone M2 --enforce
-python3 scripts/catalog/feature_report.py --milestone M3 --enforce
-python3 scripts/catalog/feature_report.py --milestone M4 --enforce
+# The results of this run, plus those of the last scripts/windows-live.sh run (the features only SQL Server on Windows
+# shows: run it before this script when they changed).
+trx=(--trx-dir coverage/trx)
+[[ -d artifacts/windows-live/trx ]] && trx+=(--trx-dir artifacts/windows-live/trx)
+python3 scripts/catalog/feature_report.py --milestone M1 --enforce "${trx[@]}"
+python3 scripts/catalog/feature_report.py --milestone M2 --enforce "${trx[@]}"
+python3 scripts/catalog/feature_report.py --milestone M3 --enforce "${trx[@]}"
+python3 scripts/catalog/feature_report.py --milestone M4 --enforce "${trx[@]}"
 record "Feature gates M1 + M2 + M3 + M4" pass
 
 printf '\n| Check | Result |\n|---|---|\n'
