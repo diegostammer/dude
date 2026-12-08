@@ -824,6 +824,16 @@ public sealed partial class MsAdminViewModel : AdminDocument
     public IReadOnlyList<string> OtherSqlServers =>
         [.. Services.DataSources.All.Where(s => s.DriverId == Source.DriverId && s.Id != Source.Id).Select(s => s.Name).Order(StringComparer.CurrentCulture)];
 
+    /// <summary>The first value a query gives on another data source (by name).</summary>
+    public Task<string> ValueOnAsync(string source, string sql) =>
+        SqlServerTools.WithConnectionAsync(Services, Services.DataSources.All.First(s => s.Name == source), "master", async connectionString =>
+        {
+            await using var connection = new Microsoft.Data.SqlClient.SqlConnection(connectionString);
+            await connection.OpenAsync().ConfigureAwait(true);
+            await using var command = new Microsoft.Data.SqlClient.SqlCommand(sql, connection);
+            return $"{await command.ExecuteScalarAsync().ConfigureAwait(true)}";
+        });
+
     /// <summary>Runs statements one by one on another data source (by name), in a database of it.</summary>
     public Task RunOnAsync(string source, IReadOnlyList<string> statements, string? database = null) =>
         SqlServerTools.WithConnectionAsync(Services, Services.DataSources.All.First(s => s.Name == source), database, async connectionString =>

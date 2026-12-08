@@ -24,7 +24,7 @@ public static partial class MsCategories
     private static readonly string[] ManagedInstanceLoginKinds = ["WITH PASSWORD", "FROM WINDOWS", "FROM EXTERNAL PROVIDER"];
 
     /// <summary>Every category, server ones first.</summary>
-    public static IReadOnlyList<MsCategory> All { get; } = [.. Server(), .. ServerProperties(), .. Availability(), .. Policies(), .. Replication(), .. Maintenance(), .. Multiserver(), .. InDatabase(), .. FullTextCategories(), .. Encryption(), .. DatabaseProperties(), .. Broker(), .. MachineLearningCategories(), .. VirtualizationCategories()];
+    public static IReadOnlyList<MsCategory> All { get; } = [.. Server(), .. ServerProperties(), .. Availability(), .. Policies(), .. Replication(), .. Maintenance(), .. Multiserver(), .. LogShipping(), .. InDatabase(), .. FullTextCategories(), .. Encryption(), .. DatabaseProperties(), .. Broker(), .. MachineLearningCategories(), .. VirtualizationCategories()];
 
     private static MsField Text(string key, string label, string text = "") => new(key, MsFieldKind.Text, label, text);
 
@@ -219,6 +219,7 @@ public static partial class MsCategories
                 new("Ms.A.Encryption") { When = r => Is(r, "state", "ONLINE") && !IsSystem(r.Name), Form = Encryption },
                 new("Ms.A.EvaluatePolicies") { When = r => Is(r, "state", "ONLINE"), Form = EvaluateDatabase },
                 new("Ms.A.Detach") { When = r => !IsSystem(r.Name), Form = (_, r) => Task.FromResult(Detach(r.Name)) },
+                new("Ms.A.LogShipping") { When = r => Is(r, "state", "ONLINE") && !IsSystem(r.Name), Form = LogShippingForm },
                 Drop with { When = r => !IsSystem(r.Name), Run = (_, r) => [$"IF DATABASEPROPERTYEX({S(r.Name)}, 'Status') = 'ONLINE' ALTER DATABASE {Q(r.Name)} SET SINGLE_USER WITH ROLLBACK IMMEDIATE;", $"DROP DATABASE {Q(r.Name)};"] },
             ],
             Tools = [new MsTool("Ms.A.Attach") { Form = Attach }],
