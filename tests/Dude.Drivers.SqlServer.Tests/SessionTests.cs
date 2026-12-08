@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Editing;
@@ -350,13 +351,19 @@ public sealed class SessionTests(SqlServerFixture server)
         }
 
         events.OfType<RequestCompleted>().Single().Cancelled.ShouldBeTrue();
-        await foreach (var e in session.ExecuteAsync("SELECT 1 AS a; WAITFOR DELAY '00:00:30'; SELECT 2", null, Ct))
+        // Leaving while the batch still runs and its next events wait unread: they are drained and the batch stopped.
+        var unread = string.Join("; ", Enumerable.Range(1, 12).Select(i => $"SELECT {i} AS a")) + "; RAISERROR('flush', 0, 1) WITH NOWAIT; WAITFOR DELAY '00:00:30'; SELECT 2";
+        var left = Stopwatch.StartNew();
+        await foreach (var e in session.ExecuteAsync(unread, null, Ct))
         {
             if (e is ResultSetStarted)
             {
+                await Task.Delay(500, Ct); // the producer fills the channel meanwhile
                 break;
             }
         }
+
+        left.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20), "the rest of the batch is stopped, not waited for");
 
         (await RowsAsync(session, "SELECT 6"))[0][0].ShouldBe(6);
     }

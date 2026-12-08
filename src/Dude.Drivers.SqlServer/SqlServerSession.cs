@@ -263,50 +263,61 @@ public sealed partial class SqlServerSession : IDbSession
         {
             var behavior = SqlServerText.IsQuery(sql) ? CommandBehavior.KeyInfo : CommandBehavior.Default;
             await using var reader = await command.ExecuteReaderAsync(behavior, cancellationToken).ConfigureAwait(false);
-            var resultIndex = 0;
-            do
-            {
-                await FlushAsync(output, cancellationToken).ConfigureAwait(false);
-                if (reader.FieldCount == 0)
-                {
-                    continue;
-                }
 
-                var shape = SqlServerValues.Shape(await reader.GetSchemaTableAsync(cancellationToken).ConfigureAwait(false));
-                await output.WriteAsync(new ResultSetStarted(resultIndex, shape.Columns), cancellationToken).ConfigureAwait(false);
-                long count = 0;
-                var truncated = false;
-                var chunk = new List<object?[]>(options.ChunkSize);
-                _resultCountPending = true;
-                _resultRows = 0;
-                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            try
+            {
+                var resultIndex = 0;
+                do
                 {
-                    _resultRows++;
-                    if (options.MaxRows > 0 && count >= options.MaxRows)
+                    await FlushAsync(output, cancellationToken).ConfigureAwait(false);
+                    if (reader.FieldCount == 0)
                     {
-                        // Keep reading (and discarding) so the batch goes on normally.
-                        truncated = true;
                         continue;
                     }
 
-                    chunk.Add(SqlServerValues.ReadRow(reader, shape, options.MaxValueLength));
-                    count++;
-                    if (chunk.Count >= options.ChunkSize)
+                    var shape = SqlServerValues.Shape(await reader.GetSchemaTableAsync(cancellationToken).ConfigureAwait(false));
+                    await output.WriteAsync(new ResultSetStarted(resultIndex, shape.Columns), cancellationToken).ConfigureAwait(false);
+                    long count = 0;
+                    var truncated = false;
+                    var chunk = new List<object?[]>(options.ChunkSize);
+                    _resultCountPending = true;
+                    _resultRows = 0;
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        _resultRows++;
+                        if (options.MaxRows > 0 && count >= options.MaxRows)
+                        {
+                            // Keep reading (and discarding) so the batch goes on normally.
+                            truncated = true;
+                            continue;
+                        }
+
+                        chunk.Add(SqlServerValues.ReadRow(reader, shape, options.MaxValueLength));
+                        count++;
+                        if (chunk.Count >= options.ChunkSize)
+                        {
+                            await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
+                            chunk = new List<object?[]>(options.ChunkSize);
+                        }
+                    }
+
+                    if (chunk.Count > 0)
                     {
                         await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
-                        chunk = new List<object?[]>(options.ChunkSize);
                     }
-                }
 
-                if (chunk.Count > 0)
-                {
-                    await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
+                    await output.WriteAsync(new ResultSetCompleted(resultIndex, count, truncated), cancellationToken).ConfigureAwait(false);
+                    resultIndex++;
                 }
-
-                await output.WriteAsync(new ResultSetCompleted(resultIndex, count, truncated), cancellationToken).ConfigureAwait(false);
-                resultIndex++;
+                while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
             }
-            while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
+            catch (OperationCanceledException)
+            {
+                // A stop while the batch waits for the reader of its events (not for the server) must still end it: closing
+                // the data reader would otherwise read every remaining result first, however long the batch still runs.
+                command.Cancel();
+                throw;
+            }
         }
         finally
         {

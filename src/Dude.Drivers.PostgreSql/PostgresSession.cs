@@ -253,46 +253,56 @@ public sealed partial class PostgresSession : IDbSession
             // Its lookup uses pg_column_is_updatable (9.3+); older servers get results without column sources.
             var behavior = Server.AtLeast(9, 3) ? System.Data.CommandBehavior.KeyInfo : System.Data.CommandBehavior.Default;
             await using var reader = await command.ExecuteReaderAsync(behavior, cancellationToken).ConfigureAwait(false);
-            var resultIndex = 0;
-            do
+            try
             {
-                if (reader.FieldCount == 0)
+                var resultIndex = 0;
+                do
                 {
-                    continue;
-                }
-
-                var columns = await ResultColumns.ReadAsync(reader, this, cancellationToken).ConfigureAwait(false);
-                await output.WriteAsync(new ResultSetStarted(resultIndex, columns), cancellationToken).ConfigureAwait(false);
-                long count = 0;
-                var truncated = false;
-                var chunk = new List<object?[]>(options.ChunkSize);
-                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                {
-                    if (options.MaxRows > 0 && count >= options.MaxRows)
+                    if (reader.FieldCount == 0)
                     {
-                        // Keep reading (and discarding) so the statement finishes normally.
-                        truncated = true;
                         continue;
                     }
 
-                    chunk.Add(ValueReader.ReadRow(reader, columns, options.MaxValueLength));
-                    count++;
-                    if (chunk.Count >= options.ChunkSize)
+                    var columns = await ResultColumns.ReadAsync(reader, this, cancellationToken).ConfigureAwait(false);
+                    await output.WriteAsync(new ResultSetStarted(resultIndex, columns), cancellationToken).ConfigureAwait(false);
+                    long count = 0;
+                    var truncated = false;
+                    var chunk = new List<object?[]>(options.ChunkSize);
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        if (options.MaxRows > 0 && count >= options.MaxRows)
+                        {
+                            // Keep reading (and discarding) so the statement finishes normally.
+                            truncated = true;
+                            continue;
+                        }
+
+                        chunk.Add(ValueReader.ReadRow(reader, columns, options.MaxValueLength));
+                        count++;
+                        if (chunk.Count >= options.ChunkSize)
+                        {
+                            await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
+                            chunk = new List<object?[]>(options.ChunkSize);
+                        }
+                    }
+
+                    if (chunk.Count > 0)
                     {
                         await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
-                        chunk = new List<object?[]>(options.ChunkSize);
                     }
-                }
 
-                if (chunk.Count > 0)
-                {
-                    await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
+                    await output.WriteAsync(new ResultSetCompleted(resultIndex, count, truncated), cancellationToken).ConfigureAwait(false);
+                    resultIndex++;
                 }
-
-                await output.WriteAsync(new ResultSetCompleted(resultIndex, count, truncated), cancellationToken).ConfigureAwait(false);
-                resultIndex++;
+                while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
             }
-            while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
+            catch (OperationCanceledException)
+            {
+                // A stop while the batch waits for the reader of its events (not for the server) must still end it: closing
+                // the data reader would otherwise read every remaining result first, however long the batch still runs.
+                command.Cancel();
+                throw;
+            }
 
             // NpgsqlDataReader.Statements is marked obsolete in favour of NpgsqlBatch, but a batch needs one statement
             // per command, and DUDE also sends multi-statement text in one round trip (only NpgsqlCommand splits it).

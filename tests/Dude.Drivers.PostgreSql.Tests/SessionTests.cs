@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Sessions;
@@ -475,6 +476,26 @@ public class SessionTests(PostgresFixture pg)
             }
         }
 
+        (await PostgresFixture.RowsAsync(session, "SELECT 'still usable'"))[0][0].ShouldBe("still usable");
+    }
+
+    [Fact]
+    public async Task Leaving_while_the_batch_still_runs_stops_the_rest_of_it()
+    {
+        await using var session = await pg.OpenAsync();
+        // The server sends results once its output buffer fills, so the first statement returns many rows.
+        const string Batch = "SELECT g FROM generate_series(1, 200000) g; SELECT pg_sleep(30); SELECT 2";
+        var left = Stopwatch.StartNew();
+        await foreach (var e in session.ExecuteAsync(Batch, new ExecutionOptions { ChunkSize = 10 }, Ct))
+        {
+            if (e is ResultSetStarted)
+            {
+                await Task.Delay(500, Ct); // the next events wait unread meanwhile
+                break;
+            }
+        }
+
+        left.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20), "the rest of the batch is stopped, not waited for");
         (await PostgresFixture.RowsAsync(session, "SELECT 'still usable'"))[0][0].ShouldBe("still usable");
     }
 

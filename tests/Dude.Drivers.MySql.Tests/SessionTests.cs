@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Editing;
@@ -239,6 +240,25 @@ public abstract class SessionTests(ServerFixture server)
         events.OfType<RequestCompleted>().Single().Cancelled.ShouldBeTrue();
         session.IsOpen.ShouldBeFalse();
         (await session.KillAsync()).ShouldBeFalse("a closed session has no data source to open a second connection from");
+    }
+
+    [Fact]
+    public async Task Leaving_while_the_batch_still_runs_stops_the_rest_of_it()
+    {
+        await using var session = await server.OpenAsync();
+        var batch = string.Join("; ", Enumerable.Range(1, 12).Select(i => $"SELECT {i} AS a")) + "; DO SLEEP(30); SELECT 2";
+        var left = Stopwatch.StartNew();
+        await foreach (var e in session.ExecuteAsync(batch, null, Ct))
+        {
+            if (e is ResultSetStarted)
+            {
+                await Task.Delay(500, Ct); // the next events wait unread meanwhile
+                break;
+            }
+        }
+
+        left.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20), "the rest of the batch is stopped, not waited for");
+        L((await RowsAsync(session, "SELECT 7"))[0][0]).ShouldBe(7);
     }
 
     [Fact]
