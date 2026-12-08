@@ -31,6 +31,8 @@
             <ComboBox ItemsSource="{x:Static vm:QueryStoreViewModel.Periods}" SelectedItem="{Binding Period}" MinWidth="140"
                       AutomationProperties.Name="{l:Tr QueryStore.Period}" ToolTip.Tip="{l:Tr QueryStore.Period}">
             </ComboBox>
+            <ComboBox ItemsSource="{Binding Replicas}" SelectedItem="{Binding Replica}" MinWidth="180" IsVisible="{Binding HasReplicas}"
+                      AutomationProperties.Name="{l:Tr QueryStore.Replica}" ToolTip.Tip="{l:Tr QueryStore.Replica}" />
             <NumericUpDown Value="{Binding TrackedId}" Minimum="1" FormatString="0" Width="150" IsVisible="{Binding IsTracked}"
                            AutomationProperties.Name="{l:Tr QueryStore.QueryId}" PlaceholderText="{l:Tr QueryStore.QueryId}" />
             <CheckBox Content="{l:Tr QueryStore.Utc}" IsChecked="{Binding Utc}" AutomationProperties.Name="{l:Tr QueryStore.Utc}" />

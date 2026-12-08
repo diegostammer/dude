@@ -32,6 +32,7 @@ public sealed partial class QueryStoreViewModel : SqlServerToolDocument
 
     private bool _loading;
     private long? _query;
+    private Choice<long?> _replica = new(null, Loc.Instance["QueryStore.AllReplicas"]);
 
     public QueryStoreViewModel(AppServices services, DataSource source, string? id = null)
         : base(services, source, KindName, id ?? $"{KindName}:{source.Id:N}", "QueryStore.Title")
@@ -137,6 +138,45 @@ public sealed partial class QueryStoreViewModel : SqlServerToolDocument
 
     partial void OnTrackedIdChanged(decimal? value) => Reload();
 
+    /// <summary>The replica roles the database's statistics come from (all, the primary, the readable secondaries).</summary>
+    public ObservableCollection<Choice<long?>> Replicas { get; } = [];
+
+    /// <summary>
+    /// The replica whose statistics the reports show (value null: all of them). The drop-down's null while its list is
+    /// refilled is ignored: there is always a replica chosen.
+    /// </summary>
+    public Choice<long?>? Replica
+    {
+        get => _replica;
+        set
+        {
+            if (value is not null && SetProperty(ref _replica, value))
+            {
+                Reload();
+            }
+        }
+    }
+
+    /// <summary>Whether the database's Query Store has statistics of more than one replica (else there is nothing to choose).</summary>
+    public bool HasReplicas => Replicas.Count > 1;
+
+    /// <summary>The replicas of the database's Query Store (none before SQL Server 2022), all of them first.</summary>
+    private async Task LoadReplicasAsync()
+    {
+        var rows = await QueryAsync(In(QueryStore.ReplicasQuery)).ConfigureAwait(true);
+        var chosen = _replica.Value;
+        Replicas.Clear();
+        Replicas.Add(new Choice<long?>(null, Loc.Instance["QueryStore.AllReplicas"]));
+        foreach (var r in rows.Count > 1 ? rows : [])
+        {
+            Replicas.Add(new Choice<long?>(TSql.Number(r[0]), TSql.Text(r[1])!));
+        }
+
+        _replica = Replicas.FirstOrDefault(c => Nullable.Equals(c.Value, chosen)) ?? Replicas[0];
+        OnPropertyChanged(nameof(Replica));
+        OnPropertyChanged(nameof(HasReplicas));
+    }
+
     private void Reload(bool options = false)
     {
         if (!_loading && Database is not null)
@@ -179,7 +219,20 @@ public sealed partial class QueryStoreViewModel : SqlServerToolDocument
 
     private string In(string sql) => $"USE {TSql.Name(Database!)};\n{sql}";
 
-    private async Task LoadOptionsAsync() => Options = QueryStore.Options((await QueryAsync(In(QueryStore.OptionsQuery)).ConfigureAwait(true))[0]);
+    private async Task LoadOptionsAsync()
+    {
+        Options = QueryStore.Options((await QueryAsync(In(QueryStore.OptionsQuery)).ConfigureAwait(true))[0]);
+        var loading = _loading;
+        _loading = true;
+        try
+        {
+            await LoadReplicasAsync().ConfigureAwait(true);
+        }
+        finally
+        {
+            _loading = loading;
+        }
+    }
 
     private string Time(DateTimeOffset t) => Utc ? t.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture) : t.LocalDateTime.ToString("G", CultureInfo.CurrentCulture);
 
@@ -200,6 +253,7 @@ public sealed partial class QueryStoreViewModel : SqlServerToolDocument
     {
         var from = DateTimeOffset.UtcNow.AddHours(-Period.Value);
         var metric = Metric.Value;
+        var replica = _replica.Value;
         string[] ranked = ["QueryStore.QueryId", "Monitor.Query", "QueryStore.Object", "QueryStore.PlanCount", "QueryStore.Executions", "QueryStore.Total",
             "QueryStore.Average", "QueryStore.Maximum", "QueryStore.StdDev"];
         string[] Ranked(QueryStoreRow r) => [N(r.QueryId), Text(r.Text), r.Object, N(r.Plans), N(r.Executions), N(r.Total), N(r.Average), N(r.Max), N(r.StdDev)];
@@ -208,21 +262,21 @@ public sealed partial class QueryStoreViewModel : SqlServerToolDocument
         string[] Interval(QueryStoreInterval i) => [Time(i.Start), N(i.PlanId), N(i.Executions), N(i.DurationMs), N(i.CpuMs), N(i.LogicalReads), N(i.PhysicalReads), N(i.MemoryKb)];
         Table = Report.Value switch
         {
-            QueryStoreReport.Top => new TextTable(Headers(ranked), [.. (await QueryAsync(In(QueryStore.TopQuery(metric, from))).ConfigureAwait(true)).Select(r => Ranked(QueryStore.Row(r)))]),
+            QueryStoreReport.Top => new TextTable(Headers(ranked), [.. (await QueryAsync(In(QueryStore.TopQuery(metric, from, replica: replica))).ConfigureAwait(true)).Select(r => Ranked(QueryStore.Row(r)))]),
             QueryStoreReport.Variation => new TextTable(Headers(ranked),
-                [.. (await QueryAsync(In(QueryStore.VariationQuery(metric, from))).ConfigureAwait(true)).Select(r => Ranked(QueryStore.Row(r)))]),
+                [.. (await QueryAsync(In(QueryStore.VariationQuery(metric, from, replica: replica))).ConfigureAwait(true)).Select(r => Ranked(QueryStore.Row(r)))]),
             QueryStoreReport.Regressed => new TextTable(Headers([.. ranked, "QueryStore.Before"]),
-                [.. (await QueryAsync(In(QueryStore.RegressedQuery(metric, from))).ConfigureAwait(true))
+                [.. (await QueryAsync(In(QueryStore.RegressedQuery(metric, from, replica: replica))).ConfigureAwait(true))
                     .Select(r => QueryStore.Row(r)).Select(r => (string[])[.. Ranked(r), N(r.Before)])]),
             QueryStoreReport.Overall => new TextTable(Headers([.. intervals.Select(c => c == "QueryStore.PlanId" ? "QueryStore.PlanCount" : c)]),
-                [.. (await QueryAsync(In(QueryStore.OverallQuery(from))).ConfigureAwait(true)).Select(r => Interval(QueryStore.Interval(r)))]),
+                [.. (await QueryAsync(In(QueryStore.OverallQuery(from, replica))).ConfigureAwait(true)).Select(r => Interval(QueryStore.Interval(r)))]),
             QueryStoreReport.Forced => new TextTable(Headers("QueryStore.QueryId", "Monitor.Query", "QueryStore.PlanId", "QueryStore.Failures", "QueryStore.FailureReason", "QueryStore.LastRun"),
                 [.. (await QueryAsync(In(QueryStore.ForcedQuery)).ConfigureAwait(true)).Select(QueryStore.Forced)
                     .Select(f => (string[])[N(f.QueryId), Text(f.Text), N(f.PlanId), N(f.Failures), f.FailureReason, Time(f.LastRun)])]),
             QueryStoreReport.Waits => new TextTable(Headers("Activity.Category", "QueryStore.WaitTime", "QueryStore.Queries"),
-                [.. (await QueryAsync(In(QueryStore.WaitsQuery(from))).ConfigureAwait(true)).Select(QueryStore.Wait).Select(w => (string[])[w.Category, N(w.WaitMs), N(w.Queries)])]),
+                [.. (await QueryAsync(In(QueryStore.WaitsQuery(from, replica))).ConfigureAwait(true)).Select(QueryStore.Wait).Select(w => (string[])[w.Category, N(w.WaitMs), N(w.Queries)])]),
             _ => TrackedId is { } tracked
-                ? new TextTable(Headers(intervals), [.. (await QueryAsync(In(QueryStore.TrackedQuery((long)tracked, from))).ConfigureAwait(true)).Select(r => Interval(QueryStore.Interval(r)))])
+                ? new TextTable(Headers(intervals), [.. (await QueryAsync(In(QueryStore.TrackedQuery((long)tracked, from, replica))).ConfigureAwait(true)).Select(r => Interval(QueryStore.Interval(r)))])
                 : new TextTable(Headers(intervals), []),
         };
         if (IsTracked && TrackedId is { } id)

@@ -104,6 +104,15 @@ public sealed class QueryStoreTests(SqlServerTestServer server)
             waits.ShouldAllBe(w => w.Category.Length > 0 && w.Queries > 0);
             waits.Single(w => w.Category == "Lock").WaitMs.ShouldBeGreaterThan(1000);
 
+            // The primary's statistics only (replica group 1; a server without readable secondaries has no other), and a
+            // replica the database has no statistics of.
+            (await server.RowsAsync(QueryStore.ReplicasQuery, db)).ShouldHaveSingleItem().ShouldBe([1L, "PRIMARY"]);
+            (await server.RowsAsync(QueryStore.TopQuery(QueryStoreMetric.LogicalReads, from, replica: 1), db)).Select(QueryStore.Row).ShouldContain(r => r.QueryId == top.QueryId);
+            (await server.RowsAsync(QueryStore.RegressedQuery(QueryStoreMetric.LogicalReads, from, replica: 2), db)).ShouldBeEmpty();
+            (await server.RowsAsync(QueryStore.OverallQuery(from, 2), db)).ShouldBeEmpty();
+            (await server.RowsAsync(QueryStore.TrackedQuery(top.QueryId, from, 1), db)).Count.ShouldBe(tracked.Count);
+            (await server.RowsAsync(QueryStore.WaitsQuery(from, 2), db)).ShouldBeEmpty(); // statistics not flushed yet included
+
             // The scan plan forced, listed, then unforced.
             var plans = (await server.RowsAsync(QueryStore.PlansQuery(top.QueryId), db)).Select(QueryStore.Plan).ToList();
             plans.Count.ShouldBe(2);

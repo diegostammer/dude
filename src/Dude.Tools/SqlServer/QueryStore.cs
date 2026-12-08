@@ -165,10 +165,35 @@ public static class QueryStore
         _ => " * 1.0",
     };
 
+    /// <summary>
+    /// The filter of a replica's statistics (a replica group of sys.query_store_replicas); none for all replicas. The
+    /// column is compared as an expression: SQL Server 2022 lets the wait statistics not yet flushed to disk through a
+    /// plain replica_group_id = n whatever their replica.
+    /// </summary>
+    private static string OnReplica(long? replica, string alias) => replica is { } id ? string.Create(CultureInfo.InvariantCulture, $" AND {alias}.replica_group_id + 0 = {id}") : string.Empty;
+
+    /// <summary>
+    /// The replica roles whose statistics the database's Query Store keeps (SQL Server 2022 and later): the primary, and
+    /// readable secondaries once Query Store for secondary replicas is on. SQL Server fills sys.query_store_replicas
+    /// late or not at all, so the roles come from the statistics too, named as Microsoft's "Query Store for secondary
+    /// replicas" names replica_group_id (1 primary, 2 secondary, 3 geo secondary, 4 geo HA secondary, else a named
+    /// replica); replica_name is only set for Azure SQL Hyperscale named replicas.
+    /// </summary>
+    public const string ReplicasQuery = """
+        IF COL_LENGTH(N'sys.query_store_runtime_stats', N'replica_group_id') IS NULL
+          SELECT CAST(NULL AS bigint), CAST(NULL AS varchar(30)) WHERE 1 = 0;
+        ELSE
+          EXEC (N'WITH g AS (SELECT replica_group_id, replica_name FROM sys.query_store_replicas
+              UNION SELECT DISTINCT replica_group_id, NULL FROM sys.query_store_runtime_stats)
+            SELECT replica_group_id, MAX(COALESCE(replica_name, CASE replica_group_id WHEN 1 THEN ''PRIMARY'' WHEN 2 THEN ''SECONDARY'' WHEN 3 THEN ''GEO SECONDARY''
+              WHEN 4 THEN ''GEO HA SECONDARY'' ELSE CONCAT(''NAMED REPLICA '', replica_group_id) END))
+            FROM g GROUP BY replica_group_id ORDER BY replica_group_id');
+        """;
+
     private static string Since(DateTimeOffset from) => $"'{from.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)}'";
 
     /// <summary>The per-query numbers of a metric over the intervals that end after <paramref name="from"/> (and start before <paramref name="to"/>), SQL expressions both.</summary>
-    private static string Aggregate(QueryStoreMetric metric, string from, string? to = null)
+    private static string Aggregate(QueryStoreMetric metric, string from, string? to = null, long? replica = null)
     {
         var m = Stem(metric);
         var scale = Scale(metric);
@@ -181,7 +206,7 @@ public static class QueryStore
             FROM sys.query_store_runtime_stats rs
             JOIN sys.query_store_runtime_stats_interval i ON i.runtime_stats_interval_id = rs.runtime_stats_interval_id
             JOIN sys.query_store_plan p ON p.plan_id = rs.plan_id
-            WHERE i.end_time > {from}{(to is { } end ? $" AND i.start_time < {end}" : string.Empty)}
+            WHERE i.end_time > {from}{(to is { } end ? $" AND i.start_time < {end}" : string.Empty)}{OnReplica(replica, "rs")}
             GROUP BY p.query_id
             """;
     }
@@ -194,16 +219,16 @@ public static class QueryStore
         """;
 
     /// <summary>The queries that used the most of a metric since <paramref name="from"/>.</summary>
-    public static string TopQuery(QueryStoreMetric metric, DateTimeOffset from, int top = 25) => string.Create(CultureInfo.InvariantCulture, $"""
-        WITH a AS ({Aggregate(metric, Since(from))})
+    public static string TopQuery(QueryStoreMetric metric, DateTimeOffset from, int top = 25, long? replica = null) => string.Create(CultureInfo.InvariantCulture, $"""
+        WITH a AS ({Aggregate(metric, Since(from), replica: replica)})
         SELECT TOP ({top}) {QueryColumns}
         FROM a {QueryJoins}
         ORDER BY a.total DESC, a.query_id
         """);
 
     /// <summary>The queries whose numbers vary the most since <paramref name="from"/> (standard deviation over every execution, across intervals and plans).</summary>
-    public static string VariationQuery(QueryStoreMetric metric, DateTimeOffset from, int top = 25) => string.Create(CultureInfo.InvariantCulture, $"""
-        WITH a AS ({Aggregate(metric, Since(from))})
+    public static string VariationQuery(QueryStoreMetric metric, DateTimeOffset from, int top = 25, long? replica = null) => string.Create(CultureInfo.InvariantCulture, $"""
+        WITH a AS ({Aggregate(metric, Since(from), replica: replica)})
         SELECT TOP ({top}) {QueryColumns}
         FROM a {QueryJoins}
         WHERE a.deviation > 0
@@ -211,9 +236,9 @@ public static class QueryStore
         """);
 
     /// <summary>The queries whose average in the latest statistics interval is above their average earlier in the period since <paramref name="from"/>.</summary>
-    public static string RegressedQuery(QueryStoreMetric metric, DateTimeOffset from, int top = 25) => string.Create(CultureInfo.InvariantCulture, $"""
+    public static string RegressedQuery(QueryStoreMetric metric, DateTimeOffset from, int top = 25, long? replica = null) => string.Create(CultureInfo.InvariantCulture, $"""
         DECLARE @recent datetimeoffset = (SELECT MAX(start_time) FROM sys.query_store_runtime_stats_interval);
-        WITH a AS ({Aggregate(metric, "@recent")}), b AS ({Aggregate(metric, Since(from), "@recent")})
+        WITH a AS ({Aggregate(metric, "@recent", replica: replica)}), b AS ({Aggregate(metric, Since(from), "@recent", replica)})
         SELECT TOP ({top}) {QueryColumns}, b.average
         FROM a JOIN b ON b.query_id = a.query_id {QueryJoins}
         WHERE a.average > b.average
@@ -240,19 +265,19 @@ public static class QueryStore
     };
 
     /// <summary>The whole database per interval since <paramref name="from"/>.</summary>
-    public static string OverallQuery(DateTimeOffset from) => $"""
+    public static string OverallQuery(DateTimeOffset from, long? replica = null) => $"""
         SELECT i.start_time, COUNT(DISTINCT rs.plan_id), SUM(rs.count_executions), SUM(rs.avg_duration * rs.count_executions) / 1000.0,
           SUM(rs.avg_cpu_time * rs.count_executions) / 1000.0, SUM(rs.avg_logical_io_reads * rs.count_executions), SUM(rs.avg_physical_io_reads * rs.count_executions),
           SUM(rs.avg_query_max_used_memory * rs.count_executions) * 8.0
         FROM sys.query_store_runtime_stats rs
         JOIN sys.query_store_runtime_stats_interval i ON i.runtime_stats_interval_id = rs.runtime_stats_interval_id
-        WHERE i.end_time > {Since(from)}
+        WHERE i.end_time > {Since(from)}{OnReplica(replica, "rs")}
         GROUP BY i.start_time
         ORDER BY i.start_time
         """;
 
     /// <summary>A query per interval and plan since <paramref name="from"/>.</summary>
-    public static string TrackedQuery(long queryId, DateTimeOffset from) => string.Create(CultureInfo.InvariantCulture, $"""
+    public static string TrackedQuery(long queryId, DateTimeOffset from, long? replica = null) => string.Create(CultureInfo.InvariantCulture, $"""
         SELECT i.start_time, rs.plan_id, SUM(rs.count_executions), SUM(rs.avg_duration * rs.count_executions) / 1000.0 / NULLIF(SUM(rs.count_executions), 0),
           SUM(rs.avg_cpu_time * rs.count_executions) / 1000.0 / NULLIF(SUM(rs.count_executions), 0),
           SUM(rs.avg_logical_io_reads * rs.count_executions) / NULLIF(SUM(rs.count_executions), 0),
@@ -261,7 +286,7 @@ public static class QueryStore
         FROM sys.query_store_runtime_stats rs
         JOIN sys.query_store_runtime_stats_interval i ON i.runtime_stats_interval_id = rs.runtime_stats_interval_id
         JOIN sys.query_store_plan p ON p.plan_id = rs.plan_id
-        WHERE p.query_id = {queryId} AND i.end_time > {Since(from)}
+        WHERE p.query_id = {queryId} AND i.end_time > {Since(from)}{OnReplica(replica, "rs")}
         GROUP BY i.start_time, rs.plan_id
         ORDER BY i.start_time, rs.plan_id
         """);
@@ -274,12 +299,12 @@ public static class QueryStore
     }
 
     /// <summary>The wait categories of the queries since <paramref name="from"/> (SQL Server 2017 and later).</summary>
-    public static string WaitsQuery(DateTimeOffset from) => $"""
+    public static string WaitsQuery(DateTimeOffset from, long? replica = null) => $"""
         SELECT w.wait_category_desc, SUM(w.total_query_wait_time_ms), COUNT(DISTINCT p.query_id)
         FROM sys.query_store_wait_stats w
         JOIN sys.query_store_runtime_stats_interval i ON i.runtime_stats_interval_id = w.runtime_stats_interval_id
         JOIN sys.query_store_plan p ON p.plan_id = w.plan_id
-        WHERE i.end_time > {Since(from)}
+        WHERE i.end_time > {Since(from)}{OnReplica(replica, "w")}
         GROUP BY w.wait_category_desc
         ORDER BY 2 DESC, 1
         """;
