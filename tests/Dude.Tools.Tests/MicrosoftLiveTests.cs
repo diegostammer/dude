@@ -49,11 +49,15 @@ public sealed class MicrosoftLiveTests
         }
     }
 
+    /// <summary>Seconds a query may take: the Windows test server is a VM sharing the host with Docker, at times slow.</summary>
+    private const int QueryTimeout = 300;
+
     private static async Task<object?> ScalarAsync(string connection, string sql, string? database = null)
     {
         await using var open = await OpenAsync(connection, database);
         await using var command = open.CreateCommand();
         command.CommandText = sql;
+        command.CommandTimeout = QueryTimeout;
         var value = await command.ExecuteScalarAsync(Ct);
         return value is DBNull ? null : value;
     }
@@ -63,6 +67,7 @@ public sealed class MicrosoftLiveTests
         await using var open = await OpenAsync(connection, database);
         await using var command = open.CreateCommand();
         command.CommandText = sql;
+        command.CommandTimeout = QueryTimeout;
         await using var reader = await command.ExecuteReaderAsync(Ct);
         var rows = new List<object?[]>();
         while (await reader.ReadAsync(Ct))
