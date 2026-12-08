@@ -129,7 +129,7 @@ public sealed class AlwaysEncryptedTests(SqlServerTestServer server) : IDisposab
         Should.Throw<ArgumentNullException>(() => AlwaysEncrypted.OnlineSwitch(null!, targets));
         Should.Throw<ArgumentNullException>(() => AlwaysEncrypted.OnlineUndo(null!, targets, 0));
         Should.Throw<ArgumentNullException>(() => AlwaysEncrypted.InPlace(null!, targets));
-        await Should.ThrowAsync<ArgumentNullException>(() => AlwaysEncrypted.EncryptInPlaceAsync("Server=x", null!));
+        Should.Throw<ArgumentNullException>(() => { _ = AlwaysEncrypted.EncryptInPlaceAsync("Server=x", null!); });
         await Should.ThrowAsync<ArgumentNullException>(() => AlwaysEncrypted.EncryptOnlineAsync("Server=x", null!, targets, 10, new Progress<long>()));
         await Should.ThrowAsync<ArgumentNullException>(() => AlwaysEncrypted.EncryptOnlineAsync("Server=x", table, targets, 10, null!));
         await Should.ThrowAsync<InvalidOperationException>(() => AlwaysEncrypted.EncryptOnlineAsync("Server=x", table, [new("id", "K")], 10, new Progress<long>()));

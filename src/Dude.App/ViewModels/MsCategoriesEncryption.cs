@@ -325,19 +325,13 @@ public static partial class MsCategories
         foreach (var (shape, targets) in plan.Tables)
         {
             // On the thread pool: SqlClient decrypting what it reads must not wait for the UI thread.
-            switch (plan.Method)
+            var progress = new Progress<long>(rows => admin.Status = Loc.Instance.Format("Ms.EncryptedRows", rows, shape.Qualified));
+            await admin.WithConnectionAsync(admin.Database, connection => Task.Run(() => plan.Method switch
             {
-                case EncryptionMethod.Online:
-                    var progress = new Progress<long>(rows => admin.Status = Loc.Instance.Format("Ms.EncryptedRows", rows, shape.Qualified));
-                    await admin.WithConnectionAsync(admin.Database, connection => Task.Run(() => AlwaysEncrypted.EncryptOnlineAsync(connection, shape, targets, plan.Batch, progress))).ConfigureAwait(true);
-                    break;
-                case EncryptionMethod.InPlace:
-                    await admin.WithConnectionAsync(admin.Database, connection => Task.Run(() => AlwaysEncrypted.EncryptInPlaceAsync(connection, AlwaysEncrypted.InPlace(shape, targets)))).ConfigureAwait(true);
-                    break;
-                default:
-                    await admin.WithConnectionAsync(admin.Database, connection => Task.Run(() => AlwaysEncrypted.MigrateAsync(connection, shape, targets))).ConfigureAwait(true);
-                    break;
-            }
+                EncryptionMethod.Online => AlwaysEncrypted.EncryptOnlineAsync(connection, shape, targets, plan.Batch, progress),
+                EncryptionMethod.InPlace => AlwaysEncrypted.EncryptInPlaceAsync(connection, AlwaysEncrypted.InPlace(shape, targets)),
+                _ => AlwaysEncrypted.MigrateAsync(connection, shape, targets),
+            })).ConfigureAwait(true);
         }
     }
 }

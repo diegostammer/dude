@@ -63,6 +63,7 @@ public sealed class WindowsEncryptionUiTests(WindowsTestServer server) : SqlServ
                 else
                 {
                     admin.StatusIsError.ShouldBeTrue();
+                    admin.Status.ShouldNotBeNull().ShouldContain("does not support enclave based computations");
                     encryption.ShouldBeNull();
                 }
 

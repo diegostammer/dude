@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Data;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -514,16 +515,7 @@ public static class AlwaysEncrypted
             }
 
             var rows = await DrainAsync(connection, null, table, targets, batch, progress, 0, cancellationToken).ConfigureAwait(false);
-            await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-            await RunAsync(connection, transaction, $"SELECT TOP (1) 1 FROM {table.Qualified} WITH (TABLOCKX, HOLDLOCK);", cancellationToken).ConfigureAwait(false);
-            rows = await DrainAsync(connection, transaction, table, targets, batch, progress, rows, cancellationToken).ConfigureAwait(false);
-            foreach (var statement in OnlineSwitch(table, targets))
-            {
-                await RunAsync(connection, transaction, statement, cancellationToken).ConfigureAwait(false);
-            }
-
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            return rows;
+            return await SwitchAsync(connection, table, targets, batch, progress, rows, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception e)
         {
@@ -534,6 +526,25 @@ public static class AlwaysEncrypted
 
             throw e.Rethrow();
         }
+    }
+
+    /// <summary>
+    /// The switch, in one transaction: the table locked, the rows changed since their batch encrypted again, then the
+    /// columns swapped for their encrypted copies.
+    /// </summary>
+    private static async Task<long> SwitchAsync(SqlConnection connection, EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets, int batch,
+        IProgress<long> progress, long rows, CancellationToken cancellationToken)
+    {
+        await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await RunAsync(connection, transaction, $"SELECT TOP (1) 1 FROM {table.Qualified} WITH (TABLOCKX, HOLDLOCK);", cancellationToken).ConfigureAwait(false);
+        rows = await DrainAsync(connection, transaction, table, targets, batch, progress, rows, cancellationToken).ConfigureAwait(false);
+        foreach (var statement in OnlineSwitch(table, targets))
+        {
+            await RunAsync(connection, transaction, statement, cancellationToken).ConfigureAwait(false);
+        }
+
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return rows;
     }
 
     /// <summary>Runs batches until no row is left to encrypt; returns the rows done so far.</summary>
@@ -552,62 +563,62 @@ public static class AlwaysEncrypted
     /// <summary>
     /// One batch: the next rows to encrypt, locked (UPDLOCK; rows locked by the application are skipped), read in
     /// plaintext, written encrypted to the batch table by a bulk copy, then copied into the rows' encrypted columns by
-    /// the server (ciphertext to ciphertext), all in one transaction. Returns the rows done.
+    /// the server (ciphertext to ciphertext), all in one transaction: the batch's own, or the switch's. Returns the rows
+    /// done.
     /// </summary>
     private static async Task<int> BatchAsync(SqlConnection connection, SqlTransaction? outer, EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets, int batch,
         CancellationToken cancellationToken)
     {
+        if (outer is not null)
+        {
+            return await BatchInAsync(connection, outer, table, targets, batch, cancellationToken).ConfigureAwait(false);
+        }
+
+        await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var done = await BatchInAsync(connection, transaction, table, targets, batch, cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return done;
+    }
+
+    /// <summary>A batch in the transaction given.</summary>
+    private static async Task<int> BatchInAsync(SqlConnection connection, SqlTransaction transaction, EncryptedTableShape table, IReadOnlyList<ColumnEncryptionTarget> targets, int batch,
+        CancellationToken cancellationToken)
+    {
         var keys = KeyColumns(table).Select(k => k.Name).ToList();
         var columns = Targeted(table, targets).Select(x => x.Column.Name).ToList();
-        var transaction = outer ?? (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        try
+        using var rows = new DataTable { Locale = CultureInfo.InvariantCulture };
+        var select = $"""
+            SELECT TOP ({batch.ToString(CultureInfo.InvariantCulture)}) {string.Join(", ", keys.Concat(columns).Select(c => TSql.Name(c)))}
+            FROM {table.Qualified} WITH (UPDLOCK, ROWLOCK, READPAST) WHERE {Pending(table, targets)} ORDER BY {string.Join(", ", keys.Select(k => TSql.Name(k)))};
+            """;
+        await using (var command = new SqlCommand(select, connection, transaction) { CommandTimeout = 0 })
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
         {
-            using var rows = new DataTable { Locale = CultureInfo.InvariantCulture };
-            var select = $"""
-                SELECT TOP ({batch.ToString(CultureInfo.InvariantCulture)}) {string.Join(", ", keys.Concat(columns).Select(TSql.Name))}
-                FROM {table.Qualified} WITH (UPDLOCK, ROWLOCK, READPAST) WHERE {Pending(table, targets)} ORDER BY {string.Join(", ", keys.Select(TSql.Name))};
-                """;
-            await using (var command = new SqlCommand(select, connection, transaction) { CommandTimeout = 0 })
-            await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
-            {
-                rows.Load(reader);
-            }
-
-            if (rows.Rows.Count > 0)
-            {
-                using var bulk = new SqlBulkCopy(connection, SqlBulkCopyOptions.KeepNulls, transaction) { DestinationTableName = BatchTable(table), BulkCopyTimeout = 0 };
-                foreach (var key in keys)
-                {
-                    bulk.ColumnMappings.Add(key, key);
-                }
-
-                foreach (var column in columns)
-                {
-                    bulk.ColumnMappings.Add(column, ShadowColumn(column));
-                }
-
-                await bulk.WriteToServerAsync(rows, cancellationToken).ConfigureAwait(false);
-                await RunAsync(connection, transaction, $"""
-                    UPDATE x SET {string.Join(", ", columns.Select(c => $"x.{TSql.Name(ShadowColumn(c))} = b.{TSql.Name(ShadowColumn(c))}"))}
-                    FROM {table.Qualified} x JOIN {BatchTable(table)} b ON {string.Join(" AND ", keys.Select(k => $"x.{TSql.Name(k)} = b.{TSql.Name(k)}"))};
-                    DELETE FROM {BatchTable(table)};
-                    """, cancellationToken).ConfigureAwait(false);
-            }
-
-            if (outer is null)
-            {
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            return rows.Rows.Count;
+            rows.Load(reader);
         }
-        finally
+
+        if (rows.Rows.Count > 0)
         {
-            if (outer is null)
+            using var bulk = new SqlBulkCopy(connection, SqlBulkCopyOptions.KeepNulls, transaction) { DestinationTableName = BatchTable(table), BulkCopyTimeout = 0 };
+            foreach (var key in keys)
             {
-                await transaction.DisposeAsync().ConfigureAwait(false);
+                bulk.ColumnMappings.Add(key, key);
             }
+
+            foreach (var column in columns)
+            {
+                bulk.ColumnMappings.Add(column, ShadowColumn(column));
+            }
+
+            await bulk.WriteToServerAsync(rows, cancellationToken).ConfigureAwait(false);
+            await RunAsync(connection, transaction, $"""
+                UPDATE x SET {string.Join(", ", columns.Select(c => $"x.{TSql.Name(ShadowColumn(c))} = b.{TSql.Name(ShadowColumn(c))}"))}
+                FROM {table.Qualified} x JOIN {BatchTable(table)} b ON {string.Join(" AND ", keys.Select(k => $"x.{TSql.Name(k)} = b.{TSql.Name(k)}"))};
+                DELETE FROM {BatchTable(table)};
+                """, cancellationToken).ConfigureAwait(false);
         }
+
+        return rows.Rows.Count;
     }
 
     /// <summary>
@@ -623,9 +634,10 @@ public static class AlwaysEncrypted
 
     /// <summary>
     /// Runs the in-place statements over an Always Encrypted connection that uses the server's enclave without
-    /// attestation (attestation protocol None: a VBS enclave on SQL Server 2022); returns how many statements ran.
+    /// attestation (attestation protocol None: a VBS enclave on SQL Server 2022); returns how many statements ran. A
+    /// server without an enclave refuses the connection.
     /// </summary>
-    public static async Task<int> EncryptInPlaceAsync(string connectionString, IReadOnlyList<string> statements, CancellationToken cancellationToken = default)
+    public static Task<long> EncryptInPlaceAsync(string connectionString, IReadOnlyList<string> statements, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(statements);
         Register();
@@ -634,10 +646,20 @@ public static class AlwaysEncrypted
             ColumnEncryptionSetting = SqlConnectionColumnEncryptionSetting.Enabled,
             AttestationProtocol = SqlConnectionAttestationProtocol.None,
         }.ConnectionString;
-        await using var connection = new SqlConnection(enclave);
-        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await RunAsync(connection, null, string.Join("\n", statements), cancellationToken).ConfigureAwait(false);
-        return statements.Count;
+        return InEnclave.RunAsync(enclave, statements, cancellationToken);
+    }
+
+    /// <summary>The statements run in the server's enclave.</summary>
+    [ExcludeFromCodeCoverage(Justification = "Needs a server with a secure enclave: the Linux containers have none, and the VirtualBox VM cannot start a VBS enclave (no virtualization-based security); without one SqlClient refuses the connection, which the tests check.")]
+    private static class InEnclave
+    {
+        public static async Task<long> RunAsync(string connectionString, IReadOnlyList<string> statements, CancellationToken cancellationToken)
+        {
+            await using var connection = new SqlConnection(connectionString);
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await AlwaysEncrypted.RunAsync(connection, null, string.Join("\n", statements), cancellationToken).ConfigureAwait(false);
+            return statements.Count;
+        }
     }
 
     private static async Task RunAsync(SqlConnection connection, SqlTransaction? transaction, string sql, CancellationToken cancellationToken)

@@ -158,7 +158,7 @@ public sealed class SqlServerAlwaysEncryptedOnlineUiTests(SqlServerTestServer se
                 admin.Task!.Script.ShouldBe("ALTER TABLE [dbo].[notes] ALTER COLUMN [v] varchar(10) COLLATE Latin1_General_BIN2 ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = [CEK_Enclave], ENCRYPTION_TYPE = DETERMINISTIC, ALGORITHM = 'AEAD_AES_256_CBC_HMAC_SHA_256') NULL WITH (ONLINE = ON);");
                 h.Screenshot("mssql-encrypt-in-place");
                 await u.RunForm(admin, succeeds: false);
-                TestContext.Current.TestOutputHelper?.WriteLine($"In place on Linux: {admin.Status}");
+                admin.Status.ShouldNotBeNull().ShouldContain("does not support enclave based computations");
                 admin.StatusIsError.ShouldBeTrue();
                 (await Encryption(db, "notes", "v")).ShouldBe("::1");
 
