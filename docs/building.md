@@ -45,6 +45,10 @@ registry's client aliases, WMI service state, administrative shares, shared memo
 | `Dude.App.Tests.WindowsLiveTests` (registry aliases, WMI, administrative share) | a Windows computer |
 | `Dude.App.Tests.SqlServerWindowsUiTests` | anywhere (a Linux container); on Windows with `DUDE_TEST_MSSQL_SERVER` |
 | `Dude.Drivers.SqlServer.Tests.WindowsServerTests` (shared memory) | the Windows computer of the server |
+| `Dude.App.Tests.WindowsAgentUiTests` (Agent properties the server writes to the registry) | any client |
+| `Dude.App.Tests.WindowsFullTextUiTests` (full-text indexes, populations, their Agent schedules) | any client |
+| `Dude.App.Tests.WindowsMultiserverUiTests` (master and target servers, multiserver jobs and plans) | any client, with `DUDE_TEST_MSSQL_WINDOWS_TARGET` |
+| `Dude.App.Tests.WindowsEncryptionUiTests` (Always Encrypted in place: the server's answer without an enclave) | any client |
 
 `scripts/windows-live.sh` runs them all against a VirtualBox VM with SQL Server 2022 on Windows Server, from WSL:
 
@@ -53,11 +57,24 @@ DUDE_WINDOWS_ENV=~/private/mssql-windows.env scripts/windows-live.sh   # --wsl-o
 ```
 
 The env file (never in the repository) sets `SA_PASSWORD`, `VM_NAME` and `VM_PASSWORD`, the password of the VM's administrator (and optionally `VM_ADMIN`, default Administrator,
-`WINDOWS_PORT`, default 14333, and `WINDOWS_HOST`, default the WSL gateway). The script runs the server-side classes
+`WINDOWS_PORT`, default 14333, `WINDOWS_TARGET_PORT`, default 14335, and `WINDOWS_HOST`, default the WSL gateway). The script runs the server-side classes
 from WSL over TCP to the host port forwarded to the VM's 1433, then copies the built test folders into the VM through
 VirtualBox guest control and runs the Windows-client classes there (installing the .NET 10 SDK in the VM on first
 use). It skips with a message when the env file, the server or the VM is missing. Logs, passwords masked, go to
 `artifacts/windows-live/`.
+
+The WSL half writes its test results to `artifacts/windows-live/trx/` (emptied at the start of each run). The feature
+gate of `scripts/ci-local.sh` reads that folder besides `coverage/trx`, so the features whose only tests need SQL
+Server on Windows (full-text population on Windows, multiserver administration, the Agent's registry-backed
+properties) count once `scripts/windows-live.sh` has passed: run it before `scripts/ci-local.sh` when they changed. A
+test skipped in one run (the Windows tests in the Linux run) does not cancel its pass in the other.
+
+The multiserver tests need a second, **named** instance on the VM (`TARGET`, Developer edition from Microsoft's
+SQL Server 2022 setup, TCP on static port 1435 with a firewall rule, mixed authentication with the same sa password,
+its Agent running as `NT Service\SQLAgent$TARGET` with `MsxEncryptChannelOptions` = 1 under
+`HKLM\SOFTWARE\Microsoft\Microsoft SQL Server\MSSQL16.TARGET\SQLServerAgent`, as Microsoft documents for a target
+without a trusted certificate) and the VirtualBox NAT rule host 14335 → guest 1435. SQL Server on Linux has no
+multiserver administration (its Agent's `sp_msx_enlist` times out), so these tests have no Linux counterpart.
 
 The VM needs, besides the engine and Agent: Integration Services with the SSISDB catalog (CLR enabled, the catalog
 made through the `Microsoft.SqlServer.Management.IntegrationServices` API); Machine Learning Services with Python 3.10
