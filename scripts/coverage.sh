@@ -74,7 +74,9 @@ PY
     # it covers uncovered: a batch whose results fall short of its tests runs once more.
     for attempt in 1 2; do
       ok=1
-      dotnet test --project "$project" --no-build "${envargs[@]}" "${args[@]}" --coverage --coverage-output-format cobertura \
+      # The classes of a batch run one after another: run side by side under coverage, one test's result was lost
+      # (a different one each time) and another failed that passes alone; in turn it costs about a tenth more time.
+      dotnet test --project "$project" --no-build "${envargs[@]}" "${args[@]}" --parallel none --coverage --coverage-output-format cobertura \
         --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name-$b.cobertura.xml" \
         --report-trx --report-trx-filename "$name-$b.trx" --results-directory "$PWD/$OUT/trx" --no-progress || ok=0
       reported=$(grep -o '<Counters total="[0-9]*"' "$OUT/trx/$name-$b.trx" 2>/dev/null | grep -o '[0-9]*' || echo 0)
