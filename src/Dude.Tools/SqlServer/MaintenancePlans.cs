@@ -319,7 +319,7 @@ public static class MaintenancePlans
 
     /// <summary>
     /// The subplans of a plan as the designer loads them: a row per step (job, step, name, command, success action and
-    /// step, failure action and step, report), the job's schedule and its email operator and level.
+    /// step, failure action and step, report), the job's schedule, its email operator and level, and its target servers.
     /// </summary>
     public static string DesignQuery(string plan) => $"""
         SELECT j.name, s.step_id, s.step_name, s.command, s.on_success_action, s.on_success_step_id, s.on_fail_action, s.on_fail_step_id,
@@ -327,9 +327,9 @@ public static class MaintenancePlans
           ISNULL((SELECT TOP (1) CONCAT(CASE sc.freq_type WHEN 1 THEN 'ONCE' WHEN 8 THEN 'WEEKLY' ELSE 'DAILY' END, ' ',
             STUFF(STUFF(RIGHT('000000' + CAST(sc.active_start_time AS varchar(6)), 6), 5, 0, ':'), 3, 0, ':'))
             FROM msdb.dbo.sysjobschedules js JOIN msdb.dbo.sysschedules sc ON sc.schedule_id = js.schedule_id WHERE js.job_id = j.job_id), 'ON DEMAND') AS schedule,
-          ISNULL(o.name, '') AS [operator],
+          ISNULL(o.name, '') AS [operator], j.notify_level_email,
           ISNULL(STUFF((SELECT N', ' + ts.server_name FROM msdb.dbo.sysjobservers js JOIN msdb.dbo.systargetservers ts ON ts.server_id = js.server_id
-            WHERE js.job_id = j.job_id ORDER BY ts.server_name FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, N''), N'') AS targets, j.notify_level_email
+            WHERE js.job_id = j.job_id ORDER BY ts.server_name FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, N''), N'') AS targets
         FROM msdb.dbo.sysjobs j JOIN msdb.dbo.sysjobsteps s ON s.job_id = j.job_id LEFT JOIN msdb.dbo.sysoperators o ON o.id = j.notify_email_operator_id
         WHERE {Of(plan)} ORDER BY j.name, s.step_id
         """;

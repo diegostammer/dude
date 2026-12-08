@@ -261,7 +261,7 @@ public static partial class MsCategories
             Text("reports", "Ms.F.ReportFolder", row is null ? "/var/opt/mssql/log/maintenance" : MaintenancePlans.FolderOf(row["report"])),
             Choice("operator", "Agent.EmailOperator", ["", .. operators], row?["operator"] ?? string.Empty),
             Check("email_failure", "Ms.F.EmailOnFailure").When(t => t["operator"].Length > 0),
-            .. targets.Count > 0 ? [Items("targets", "Ms.F.TargetServers", targets, row?["targets"].Split(", ", StringSplitOptions.RemoveEmptyEntries))] : Array.Empty<MsField>(),
+            Items("targets", "Ms.F.TargetServers", targets, row?["targets"].Split(", ", StringSplitOptions.RemoveEmptyEntries)).When(_ => targets.Count > 0),
         ])
         {
             Hint = Loc.Instance["Ms.H.MaintenancePlan"],

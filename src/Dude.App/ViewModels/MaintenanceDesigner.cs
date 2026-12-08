@@ -145,6 +145,12 @@ public sealed partial class MaintenanceSubplanDesign : ObservableObject
     [ObservableProperty]
     public partial bool EmailOnFailure { get; set; }
 
+    /// <summary>
+    /// The target servers of a multiserver subplan (set in the plan's form, not here): kept, so a save from the designer
+    /// does not make it a local job.
+    /// </summary>
+    public IReadOnlyList<string> Targets { get; set; } = [];
+
     public ObservableCollection<MaintenanceTaskNode> Nodes { get; } = [];
 
     public ObservableCollection<MaintenanceArrow> Arrows { get; } = [];
@@ -258,6 +264,7 @@ public sealed partial class MaintenanceSubplanDesign : ObservableObject
         ReportFolder = ReportFolder,
         Operator = Operator,
         EmailOnFailure = EmailOnFailure,
+        Targets = Targets,
     };
 
     /// <summary>
@@ -280,6 +287,7 @@ public sealed partial class MaintenanceSubplanDesign : ObservableObject
         design.ReportFolder = MaintenancePlans.FolderOf(first[8]);
         design.Operator = first[10];
         design.EmailOnFailure = first[11] == "2";
+        design.Targets = first[12].Split(", ", StringSplitOptions.RemoveEmptyEntries);
         foreach (var step in steps)
         {
             design.Add(step[2], 0, 0);

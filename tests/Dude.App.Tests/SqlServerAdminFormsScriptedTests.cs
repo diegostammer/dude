@@ -533,8 +533,8 @@ public sealed class SqlServerAdminFormsScriptedTests
         Tick(plan, "tasks");
         Fill(plan, ("plan", "Plan")).ShouldNotBeEmpty();
         (await Action("maintenance-plans", "Ms.A.AddSubplan").Form!(admin, Row(("name", "Plan")))).Field("subplan").Text.ShouldBe("Subplan_1");
-        string[] subplanColumns = ["name", "plan", "flow", "schedule", "report", "operator"];
-        MsRow Subplan(string name) => new(subplanColumns, [$"Plan.{name}", "Plan", "LIST", "ON DEMAND", $"/var/log/r/Plan.{name}.txt", string.Empty]);
+        string[] subplanColumns = ["name", "plan", "flow", "schedule", "report", "operator", "targets"];
+        MsRow Subplan(string name) => new(subplanColumns, [$"Plan.{name}", "Plan", "LIST", "ON DEMAND", $"/var/log/r/Plan.{name}.txt", string.Empty, string.Empty]);
         var edit = Action("maintenance-subplans", "Ms.A.EditSubplan").Form!;
         var changed = await edit(admin, Subplan("Sub"));
         changed.Field("on_failure").Choice.ShouldBe("STOP");

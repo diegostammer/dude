@@ -173,6 +173,21 @@ public sealed class SqlServerMultiserverUiTests(SqlServerTestServer server) : Sq
                 await u.Act(admin, "Ms.A.EditSubplan");
                 u.Find<CheckBox>(target).IsChecked.ShouldBe(true);
                 u.Click(u.Find<Button>(T("Common.Cancel")));
+
+                // Opened in the designer and saved from there: the subplan's job still runs on the target.
+                await u.Category(admin, "maintenance-plans");
+                u.Select(admin, plan);
+                await u.Act(admin, "Ms.A.DesignPlan");
+                var designer = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MaintenanceDesignerViewModel>();
+                await Until(() => !designer.IsBusy && designer.Subplan is not null, "the designer");
+                designer.Script.ShouldContain($"EXEC msdb.dbo.sp_add_jobserver @job_id=@job, @server_name=N'{target}';");
+                u.Click(u.Find<Button>(T("Ms.Designer.Save")));
+                u.Click(u.Find<Button>("ConfirmYes"));
+                var done = T("Admin.Done").Split("{0}");
+                await Until(() => !designer.IsBusy && designer.Status is { } status && status.StartsWith(done[0], StringComparison.Ordinal) && status.EndsWith(done[1], StringComparison.Ordinal), "the plan to save", 120);
+                h.ViewModel.Factory.OpenDocument(admin);
+                await u.Category(admin, "maintenance-subplans");
+                Row(admin, subplan)["targets"].ShouldBe(target);
                 await u.Category(admin, "maintenance-plans");
                 u.Select(admin, plan);
                 await u.Do(admin, "Design.Action.drop");
