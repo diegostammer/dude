@@ -570,13 +570,16 @@ public abstract class SessionTests(ServerFixture server)
         victim.IsOpen.ShouldBeFalse();
         (await victim.PingAsync(Ct)).ShouldBeFalse();
 
-        // An analysis whose connection is killed fails without trying to roll back on it.
-        await using var analyzed = await server.OpenAsync();
-        var explain = analyzed.ExplainAsync("SELECT SLEEP(10)", new Dude.Sdk.Plans.ExplainOptions { Analyze = true }, Ct);
-        await Task.Delay(500, Ct);
-        await OkAsync(killer, $"KILL {analyzed.SessionId}");
-        await Should.ThrowAsync<MySqlException>(() => explain);
-        analyzed.IsOpen.ShouldBeFalse();
+        // An analysis whose connection is killed fails without trying to roll back on it (where the server measures plans).
+        if (killer.Server.Supports("explain-analyze"))
+        {
+            await using var analyzed = await server.OpenAsync();
+            var explain = analyzed.ExplainAsync("SELECT SLEEP(10)", new Dude.Sdk.Plans.ExplainOptions { Analyze = true }, Ct);
+            await Task.Delay(500, Ct);
+            await OkAsync(killer, $"KILL {analyzed.SessionId}");
+            await Should.ThrowAsync<MySqlException>(() => explain);
+            analyzed.IsOpen.ShouldBeFalse();
+        }
 
         // A request that ends its own connection: the error is reported, and the transaction probe after it finds the connection gone.
         await using var suicidal = await server.OpenAsync();
