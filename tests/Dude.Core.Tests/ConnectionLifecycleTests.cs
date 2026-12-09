@@ -164,9 +164,12 @@ public partial class ConnectionLifecycleTests
             {
                 listener.Start();
             }
-            catch (System.Net.Sockets.SocketException e) when (e.SocketErrorCode == System.Net.Sockets.SocketError.AddressAlreadyInUse)
+            catch (System.Net.Sockets.SocketException)
             {
-                // Another test took the free port in the moment after it was chosen: something listens there already.
+                // Another test took the free port in the moment after it was chosen: like a real tunnel program, this
+                // one exits, and DUDE starts it again on another port (that lost start is none of this test's tunnels).
+                listener.Dispose();
+                return new Running(command, listener) { HasExited = true };
             }
 
             var running = new Running(command, listener);

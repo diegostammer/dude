@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using Dude.Core.Connections;
@@ -257,6 +258,88 @@ public class TunnelTests
             public void Dispose()
             {
             }
+        }
+    }
+
+    /// <summary>A tunnel program that, on its first <paramref name="lost"/> starts, finds its port taken (by another program when <paramref name="taken"/>) and exits.</summary>
+    private sealed class PortLosingRunner(int lost, bool taken = true) : ICommandRunner, IDisposable
+    {
+        private readonly List<TcpListener> _others = [];
+
+        public List<string> Started { get; } = [];
+
+        public Task<CommandResult> RunAsync(string command, TimeSpan timeout, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public IRunningCommand Start(string command, Action<string> onOutput)
+        {
+            Started.Add(command);
+            if (Started.Count > lost)
+            {
+                onOutput("ready");
+                return new Running(false);
+            }
+
+            if (taken)
+            {
+                var other = new TcpListener(IPAddress.Loopback, int.Parse(command.Split(' ')[^1], System.Globalization.CultureInfo.InvariantCulture));
+                other.Start();
+                _others.Add(other);
+            }
+
+            onOutput("bind: address already in use");
+            return new Running(true);
+        }
+
+        public void Dispose() => _others.ForEach(o => o.Dispose());
+
+        private sealed class Running(bool exited) : IRunningCommand
+        {
+            public bool HasExited => exited;
+
+            public int? ExitCode => exited ? 1 : null;
+
+            public void Dispose()
+            {
+            }
+        }
+    }
+
+    [Fact]
+    [Feature("CONN-0216")]
+    public async Task A_tunnel_command_whose_free_port_is_taken_before_it_listens_starts_again_on_another()
+    {
+        var variables = new ConnectionVariables(new FakePlatform(), new DataSource { Name = "x" });
+        var command = new TunnelCommand { Enabled = true, Command = "forward ${localPort}", ReadyText = "ready" };
+
+        // Another program takes the port DUDE chose before the command listens on it: the command starts on another port.
+        using (var once = new PortLosingRunner(1))
+        {
+            await using var tunnel = await Tunnels.StartCommandAsync(command, once, variables, Ct);
+            once.Started.Count.ShouldBe(2);
+            once.Started[1].ShouldBe($"forward {tunnel.Port}");
+            once.Started[0].ShouldNotBe(once.Started[1]);
+        }
+
+        // Every port it is given is taken: it gives up after a few, with the command's own words.
+        using (var always = new PortLosingRunner(int.MaxValue))
+        {
+            (await Should.ThrowAsync<ConnectionException>(() => Tunnels.StartCommandAsync(command, always, variables, Ct)))
+                .Message.ShouldBe("The tunnel command exited (code 1) before it was ready:\nbind: address already in use");
+            always.Started.Count.ShouldBe(Tunnels.PortAttempts);
+        }
+
+        // The data source's own port is never swapped for another.
+        using (var fixedPort = new PortLosingRunner(1))
+        {
+            await Should.ThrowAsync<ConnectionException>(() => Tunnels.StartCommandAsync(command, fixedPort, variables, Ct, Tunnels.FreePort()));
+            fixedPort.Started.Count.ShouldBe(1);
+        }
+
+        // A command that exits for any other reason, its port still free, is not started again.
+        using (var failing = new PortLosingRunner(1, taken: false))
+        {
+            await Should.ThrowAsync<ConnectionException>(() => Tunnels.StartCommandAsync(command, failing, variables, Ct));
+            failing.Started.Count.ShouldBe(1);
         }
     }
 

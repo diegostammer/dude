@@ -283,59 +283,100 @@ public static class Tunnels
     /// <summary>Relays connections to <paramref name="port"/> on every network interface (any free port when 0) to <paramref name="localPort"/> on this machine.</summary>
     internal static ITunnel OpenNetworkRelay(int port, int localPort) => new ProxyRelay(new ProxySettings(), null, "127.0.0.1", localPort, IPAddress.Any, port);
 
-    /// <summary>Starts a tunnel command and waits until its local port is ready.</summary>
+    /// <summary>How many free ports a tunnel command is started on, when the port it was given is taken before it listens.</summary>
+    internal const int PortAttempts = 3;
+
+    /// <summary>
+    /// Starts a tunnel command and waits until its local port is ready. A free port can be taken by another program in
+    /// the moment before the command listens on it: a command that exits early, on a port of DUDE's choosing that is no
+    /// longer free, is started again on another one (each command is approved as it runs, so a changed one is asked for).
+    /// </summary>
     /// <param name="localPort">A fixed local port (0 or null takes any free port).</param>
     public static async Task<ITunnel> StartCommandAsync(TunnelCommand tunnel, ICommandRunner runner, ConnectionVariables variables, CancellationToken cancellationToken = default, int? localPort = null)
     {
         ArgumentNullException.ThrowIfNull(tunnel);
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(variables);
-        var port = localPort is > 0 ? localPort.Value : FreePort();
-        variables["localPort"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var command = variables.Expand(tunnel.Command)!;
-        var output = new StringBuilder();
-        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await runner.ApproveAsync(command, cancellationToken).ConfigureAwait(false);
-        var process = runner.Start(command, line =>
+        for (var attempt = 1; ; attempt++)
         {
-            lock (output)
+            var port = localPort is > 0 ? localPort.Value : FreePort();
+            variables["localPort"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var command = variables.Expand(tunnel.Command)!;
+            var output = new StringBuilder();
+            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await runner.ApproveAsync(command, cancellationToken).ConfigureAwait(false);
+            var process = runner.Start(command, line =>
             {
-                output.AppendLine(line);
-            }
-
-            if (!string.IsNullOrEmpty(tunnel.ReadyText) && line.Contains(tunnel.ReadyText, StringComparison.OrdinalIgnoreCase))
-            {
-                ready.TrySetResult();
-            }
-        });
-        var deadline = DateTime.UtcNow.AddSeconds(tunnel.StartTimeoutSeconds);
-        try
-        {
-            while (true)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (process.HasExited)
+                lock (output)
                 {
-                    throw new ConnectionException($"The tunnel command exited (code {process.ExitCode}) before it was ready:\n{Tail(output)}");
+                    output.AppendLine(line);
                 }
 
-                if (ready.Task.IsCompleted || (string.IsNullOrEmpty(tunnel.ReadyText) && await Accepts(port).ConfigureAwait(false)))
+                if (!string.IsNullOrEmpty(tunnel.ReadyText) && line.Contains(tunnel.ReadyText, StringComparison.OrdinalIgnoreCase))
+                {
+                    ready.TrySetResult();
+                }
+            });
+            try
+            {
+                if (await WaitUntilReadyAsync(tunnel, process, port, ready.Task, output, cancellationToken).ConfigureAwait(false))
                 {
                     return new CommandTunnel(process, port, command);
                 }
+            }
+            catch
+            {
+                process.Dispose();
+                throw;
+            }
 
-                if (DateTime.UtcNow > deadline)
-                {
-                    throw new ConnectionException($"The tunnel command was not ready within {tunnel.StartTimeoutSeconds} seconds:\n{Tail(output)}");
-                }
-
-                await Task.Delay(100, cancellationToken).ConfigureAwait(false);
+            var exitCode = process.ExitCode;
+            process.Dispose();
+            if (localPort is > 0 || attempt == PortAttempts || !PortTaken(port))
+            {
+                throw new ConnectionException($"The tunnel command exited (code {exitCode}) before it was ready:\n{Tail(output)}");
             }
         }
-        catch
+    }
+
+    /// <summary>True once the command is ready; false when it exited first.</summary>
+    private static async Task<bool> WaitUntilReadyAsync(TunnelCommand tunnel, IRunningCommand process, int port, Task ready, StringBuilder output, CancellationToken cancellationToken)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(tunnel.StartTimeoutSeconds);
+        while (true)
         {
-            process.Dispose();
-            throw;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (process.HasExited)
+            {
+                return false;
+            }
+
+            if (ready.IsCompleted || (string.IsNullOrEmpty(tunnel.ReadyText) && await Accepts(port).ConfigureAwait(false)))
+            {
+                return true;
+            }
+
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new ConnectionException($"The tunnel command was not ready within {tunnel.StartTimeoutSeconds} seconds:\n{Tail(output)}");
+            }
+
+            await Task.Delay(100, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Whether something holds <paramref name="port"/> on this machine's loopback address.</summary>
+    private static bool PortTaken(int port)
+    {
+        using var probe = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        try
+        {
+            probe.Bind(new IPEndPoint(IPAddress.Loopback, port));
+            return false;
+        }
+        catch (SocketException)
+        {
+            return true;
         }
     }
 
