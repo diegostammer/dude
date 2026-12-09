@@ -101,7 +101,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
             "[memory]\nmemorylimitmb = 1536\n";
         const uint Mssql = 10001;
         var readable = UnixFileModes.UserRead | UnixFileModes.UserWrite | UnixFileModes.GroupRead | UnixFileModes.OtherRead;
-        _container = new ContainerBuilder(Image)
+        _container = await Containers.StartAsync(() => new ContainerBuilder(Image)
             .WithResourceMapping(System.Text.Encoding.ASCII.GetBytes(certificate), FilePath.Of("/var/opt/mssql/server.pem"), Mssql, Mssql, readable)
             .WithResourceMapping(System.Text.Encoding.ASCII.GetBytes(key), FilePath.Of("/var/opt/mssql/server.key"), Mssql, Mssql, UnixFileModes.UserRead | UnixFileModes.UserWrite)
             .WithResourceMapping(System.Text.Encoding.ASCII.GetBytes(Configuration), FilePath.Of("/var/opt/mssql/mssql.conf"), Mssql, Mssql, readable)
@@ -111,9 +111,8 @@ public sealed class SqlServerFixture : IAsyncLifetime
             .WithEnvironment("MSSQL_PID", "Developer")
             .WithEnvironment("MSSQL_MEMORY_LIMIT_MB", "1536")
             .WithPortBinding(1433, true)
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
-            .Build();
-        await _container.StartAsync();
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(Containers.ReadyTimeout)))
+            .Build());
         await AdminAsync("IF DB_ID('shop') IS NULL CREATE DATABASE shop");
     }
 

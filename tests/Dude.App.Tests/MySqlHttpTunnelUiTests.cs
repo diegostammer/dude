@@ -23,7 +23,9 @@ public class MySqlHttpTunnelUiTests(MySqlUi my)
         var tunnelled = h.Services.DataSources.Save(source with { HttpTunnel = new HttpTunnelSettings { Enabled = true, Url = php.Url } });
         h.Services.Secrets.Set(ConnectionManager.HttpTunnelTokenKey(tunnelled), token);
         var console = h.ViewModel.OpenConsole(tunnelled);
-        Convert.ToInt32((await u.RunInConsole(h, "SELECT 40 + 2 AS answer;")).Results.Last().Rows.Single()[0], System.Globalization.CultureInfo.InvariantCulture).ShouldBe(42);
+        var answer = await u.RunInConsole(h, "SELECT 40 + 2 AS answer;");
+        answer.Results.ShouldNotBeEmpty(string.Join('\n', answer.Output));
+        Convert.ToInt32(answer.Results.Last().Rows.Single()[0], System.Globalization.CultureInfo.InvariantCulture).ShouldBe(42);
         u.Write(h, console, query);
         var file = Path.Combine(h.Root, "rows.csv");
         dialogs.SaveAs.Enqueue(file);

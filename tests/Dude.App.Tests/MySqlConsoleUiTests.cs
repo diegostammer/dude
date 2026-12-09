@@ -46,16 +46,15 @@ public sealed class MySqlConsoleServers : IAsyncLifetime
         }
 
         await DisposeAsync();
-        _container = new ContainerBuilder(image)
+        _container = await Containers.StartAsync(() => new ContainerBuilder(image)
             .WithName($"dude-test-my-con-{Guid.NewGuid():N}"[..28])
             .WithEnvironment("MYSQL_ROOT_PASSWORD", Password)
             .WithEnvironment("MYSQL_DATABASE", "shop")
             .WithEnvironment("MARIADB_ROOT_PASSWORD", Password)
             .WithEnvironment("MARIADB_DATABASE", "shop")
             .WithPortBinding(3306, true)
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
-            .Build();
-        await _container.StartAsync();
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(Containers.ReadyTimeout)))
+            .Build());
         Image = image;
         await using var db = new MySqlConnection(LoginWorks.ConnectionString(_container));
         await db.OpenAsync();

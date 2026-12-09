@@ -15,16 +15,15 @@ public class MySqlUiTests
     public async Task A_mysql_data_source_connects_from_the_editor_and_lists_its_tables()
     {
         var image = Environment.GetEnvironmentVariable("DUDE_TEST_MYSQL_IMAGE") is { Length: > 0 } custom ? custom : "mysql:8.4";
-        await using var server = new ContainerBuilder(image)
+        await using var server = await Containers.StartAsync(() => new ContainerBuilder(image)
             .WithName($"dude-test-my-ui-{Guid.NewGuid():N}"[..24])
             .WithEnvironment("MYSQL_ROOT_PASSWORD", Password)
             .WithEnvironment("MYSQL_DATABASE", "shop")
             .WithEnvironment("MARIADB_ROOT_PASSWORD", Password)
             .WithEnvironment("MARIADB_DATABASE", "shop")
             .WithPortBinding(3306, true)
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
-            .Build();
-        await server.StartAsync(TestContext.Current.CancellationToken);
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(Containers.ReadyTimeout)))
+            .Build(), TestContext.Current.CancellationToken);
         await using (var db = new MySqlConnection(LoginWorks.ConnectionString(server)))
         {
             await db.OpenAsync(TestContext.Current.CancellationToken);

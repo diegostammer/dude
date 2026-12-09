@@ -42,16 +42,15 @@ public sealed class SqlServerUi : IAsyncLifetime
     {
         if (External is null)
         {
-            _container = new ContainerBuilder(Image)
+            _container = await Containers.StartAsync(() => new ContainerBuilder(Image)
                 .WithName($"dude-test-ms-gen-{Guid.NewGuid():N}"[..28])
                 .WithEnvironment("ACCEPT_EULA", "Y")
                 .WithEnvironment("MSSQL_SA_PASSWORD", Password)
                 .WithEnvironment("MSSQL_PID", "Developer")
                 .WithEnvironment("MSSQL_MEMORY_LIMIT_MB", "1536")
                 .WithPortBinding(1433, true)
-                .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
-                .Build();
-            await _container.StartAsync();
+                .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(Containers.ReadyTimeout)))
+                .Build());
         }
 
         await SqlAsync("IF DB_ID('shop') IS NULL CREATE DATABASE shop", "master");

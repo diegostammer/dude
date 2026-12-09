@@ -97,13 +97,12 @@ public sealed class AuthServers : IAsyncLifetime
         await kdcImage.CreateAsync();
         await serverImage.CreateAsync();
 
-        _kdc = new ContainerBuilder(kdcImage)
+        _kdc = await Containers.StartAsync(() => new ContainerBuilder(kdcImage)
             .WithName($"dude-test-kdc-{Guid.NewGuid():N}"[..24])
             .WithPortBinding(88, true)
             .WithBindMount(Folder, Folder)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("commencing operation"))
-            .Build();
-        await _kdc.StartAsync();
+            .Build());
         var keytab = await _kdc.ReadFileAsync("/keytab/mariadb.keytab");
 
         await File.WriteAllTextAsync(Krb5Conf, $$"""
@@ -125,16 +124,15 @@ public sealed class AuthServers : IAsyncLifetime
             File.SetUnixFileMode(Kinit, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
 
-        _server = new ContainerBuilder(serverImage)
+        _server = await Containers.StartAsync(() => new ContainerBuilder(serverImage)
             .WithName($"dude-test-my-auth-{Guid.NewGuid():N}"[..24])
             .WithEnvironment("MARIADB_ROOT_PASSWORD", RootPassword)
             .WithEnvironment("MARIADB_DATABASE", "shop")
             .WithPortBinding(3306, true)
             .WithCommand("--skip-name-resolve")
             .WithResourceMapping(keytab, FilePath.Of("/keytab/mariadb.keytab"))
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
-            .Build();
-        await _server.StartAsync();
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(Containers.ReadyTimeout)))
+            .Build());
     }
 
     private static string Id(string option)

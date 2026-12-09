@@ -21,21 +21,23 @@ public sealed class ModelServer : IAsyncLifetime
 
     public static string Image => Environment.GetEnvironmentVariable("DUDE_TEST_MYSQL_IMAGE") is { Length: > 0 } custom ? custom : "mysql:8.4";
 
-    private readonly IContainer _container = new ContainerBuilder(Image)
+    private IContainer _container = null!;
+
+    private static IContainer Build() => new ContainerBuilder(Image)
         .WithName($"dude-test-my-model-{Guid.NewGuid():N}"[..27])
         .WithEnvironment("MYSQL_ROOT_PASSWORD", Password)
         .WithEnvironment("MYSQL_DATABASE", "shop")
         .WithEnvironment("MARIADB_ROOT_PASSWORD", Password)
         .WithEnvironment("MARIADB_DATABASE", "shop")
         .WithPortBinding(3306, true)
-        .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(8))))
+        .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(Containers.ReadyTimeout)))
         .Build();
 
     public string ConnectionString => LoginWorks.ConnectionString(_container);
 
     public async ValueTask InitializeAsync()
     {
-        await _container.StartAsync();
+        _container = await Containers.StartAsync(Build);
         await Run("""
             CREATE TABLE customers (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(40) NOT NULL);
             CREATE TABLE orders (id INT NOT NULL PRIMARY KEY, customer_id INT, total DECIMAL(10,2),
