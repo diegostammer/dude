@@ -166,10 +166,9 @@ public partial class ConnectionLifecycleTests
             }
             catch (System.Net.Sockets.SocketException)
             {
-                // Another test took the free port in the moment after it was chosen: like a real tunnel program, this
-                // one exits, and DUDE starts it again on another port (that lost start is none of this test's tunnels).
-                listener.Dispose();
-                return new Running(command, listener) { HasExited = true };
+                // Another test of this process took the free port in the moment after it was chosen, and may already
+                // have let it go again: this fake carries on as if it listened (DUDE's own retry on a port taken by
+                // another program is tested on its own, deterministically, in TunnelTests).
             }
 
             var running = new Running(command, listener);

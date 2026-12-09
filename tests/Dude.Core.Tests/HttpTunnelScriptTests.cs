@@ -12,13 +12,14 @@ public class HttpTunnelScriptTests
 
     /// <summary>
     /// A stand-in for DUDE's tunnel script (base64 mode): it accepts the target, holds the request that opens a
-    /// connection until the relay closes it, and answers every receive with "closed", as the script does once the
-    /// database server ended the connection.
+    /// connection until the relay closes it, and answers the receives as the script does for a database server that
+    /// sends three bytes and ends the connection: nothing yet ("wait"), the bytes ("data"), then "closed".
     /// </summary>
     private sealed class ClosingScript : IDisposable
     {
         private readonly HttpListener _listener = new();
         private readonly TaskCompletionSource _opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _receives;
 
         public ClosingScript()
         {
@@ -60,6 +61,7 @@ public class HttpTunnelScriptTests
                 using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
                 var form = (await reader.ReadToEndAsync()).Split('&').Select(f => f.Split('=', 2)).ToDictionary(f => Uri.UnescapeDataString(f[0]), f => Uri.UnescapeDataString(f[1].Replace('+', ' ')));
                 string answer;
+                var data = string.Empty;
                 switch (form["a"])
                 {
                     case "check":
@@ -72,7 +74,12 @@ public class HttpTunnelScriptTests
                         break;
                     case "recv":
                         await _opened.Task;
-                        answer = "closed";
+                        (answer, data) = Interlocked.Increment(ref _receives) switch
+                        {
+                            1 => ("wait 0", string.Empty),
+                            2 => ("data 3", Convert.ToBase64String("abc"u8)),
+                            _ => ("closed 3", string.Empty),
+                        };
                         break;
                     default:
                         if (form["a"] == "close")
@@ -84,7 +91,7 @@ public class HttpTunnelScriptTests
                         break;
                 }
 
-                var body = Encoding.ASCII.GetBytes($"DUDE {answer}\n");
+                var body = Encoding.ASCII.GetBytes($"DUDE {answer}\n{data}");
                 await context.Response.OutputStream.WriteAsync(body);
                 context.Response.Close();
             }
@@ -105,9 +112,11 @@ public class HttpTunnelScriptTests
         using var client = new TcpClient();
         await client.ConnectAsync(tunnel.Host, tunnel.Port, Ct);
 
-        // The database server ended the connection: the local one ends, the script is told to close it, and the tunnel
-        // stays for the next connection.
-        (await client.GetStream().ReadAsync(new byte[16], Ct).AsTask().WaitAsync(TimeSpan.FromSeconds(30), Ct)).ShouldBe(0);
+        // The database server's bytes arrive, then it ends the connection: the local one ends, the script is told to
+        // close it, and the tunnel stays for the next connection.
+        using var received = new MemoryStream();
+        await client.GetStream().CopyToAsync(received, Ct).WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        received.ToArray().ShouldBe("abc"u8.ToArray());
         await script.Closed.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
         tunnel.IsAlive.ShouldBeTrue();
     }
