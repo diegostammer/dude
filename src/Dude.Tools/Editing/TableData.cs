@@ -116,7 +116,7 @@ public static class TableDataSql
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(dialect);
         var escaped = text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
-        return $"CAST({dialect.QuoteIfNeeded(column)} AS VARCHAR(4000)) LIKE {dialect.StringLiteral("%" + escaped + "%")} ESCAPE {dialect.StringLiteral("\\")}";
+        return $"CAST({dialect.QuoteIfNeeded(column)} AS {dialect.TextCastType}) LIKE {dialect.StringLiteral("%" + escaped + "%")} ESCAPE {dialect.StringLiteral("\\")}";
     }
 
     /// <summary>"column IN (…)" from selected values; NULLs become "OR column IS NULL".</summary>

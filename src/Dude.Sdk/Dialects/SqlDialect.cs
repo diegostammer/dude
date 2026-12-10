@@ -42,6 +42,12 @@ public class SqlDialect
     /// <summary>Backslash escapes inside ordinary string literals (MySQL); PostgreSQL uses E'…' strings for them.</summary>
     public bool BackslashEscapes { get; init; }
 
+    /// <summary>
+    /// The type a value is cast to so its text can be searched (a "contains" filter): it must keep the whole value and
+    /// every character ("text" on PostgreSQL, "CHAR" on MySQL and MariaDB, "NVARCHAR(MAX)" on SQL Server).
+    /// </summary>
+    public string TextCastType { get; init; } = "VARCHAR(4000)";
+
     /// <summary>Prefix letters that make a string accept backslash escapes (PostgreSQL "E").</summary>
     public string EscapeStringPrefixes { get; init; } = string.Empty;
 

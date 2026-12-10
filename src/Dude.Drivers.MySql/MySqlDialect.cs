@@ -83,6 +83,7 @@ public sealed class MySqlDialect : SqlDialect
         IdentifierCloseQuote = '`';
         IdentifierCase = IdentifierCase.Preserve;
         BackslashEscapes = true;
+        TextCastType = "CHAR"; // MySQL casts to no VARCHAR; CHAR without a length keeps the whole value (MariaDB too)
         DoubleQuotedStrings = true;
         ExtraLineComments = ["#"];
         DashCommentNeedsSpace = true;

@@ -136,6 +136,7 @@ public class TableDataSqlTests
         TableDataSql.NotEqualTo("note", "a'b", Pg).ShouldBe("note <> 'a''b'");
         TableDataSql.NotEqualTo("note", null, Pg).ShouldBe("note IS NOT NULL");
         TableDataSql.Contains("note", "50%_off\\", Pg).ShouldBe("CAST(note AS VARCHAR(4000)) LIKE '%50\\%\\_off\\\\%' ESCAPE '\\'");
+        TableDataSql.Contains("note", "ä", new SqlDialect { Name = "own", IdentifierCase = IdentifierCase.Lower, TextCastType = "CLOB" }).ShouldBe("CAST(note AS CLOB) LIKE '%ä%' ESCAPE '\\'");
 
         TableDataSql.In("id", [1, 2, 2, 3], Pg).ShouldBe("id IN (1, 2, 3)");
         TableDataSql.In("id", [1, null], Pg).ShouldBe("(id IN (1) OR id IS NULL)");
