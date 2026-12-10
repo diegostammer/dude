@@ -31,7 +31,6 @@ internal static class TableContainsFilter
         editor.Rows.Count.ShouldBe(500); // one fetch: the other rows are only on the server
 
         await FilterAsync(NonLatin[..2], 550);
-        editor.Rows[0][1].ShouldBe(NonLatin);
         await FilterAsync("needle", 580);
         await FilterAsync("w59", 59, 590, 591, 592, 593, 594, 595, 596, 597, 598, 599);
 
@@ -41,6 +40,11 @@ internal static class TableContainsFilter
             await u.AnswerPrompt(h, text);
             await Until(() => !editor.IsBusy && editor.Rows.Select(r => Convert.ToInt32(r[0], System.Globalization.CultureInfo.InvariantCulture)).Order().SequenceEqual(ids), $"the rows containing {text}");
             editor.StatusIsError.ShouldBeFalse();
+            if (ids is [550])
+            {
+                editor.Rows[0][1].ShouldBe(NonLatin); // every character kept
+            }
+
             u.Button(T("Table.ClearFilter"));
             await editor.Loaded();
         }
