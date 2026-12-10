@@ -208,13 +208,7 @@ public sealed partial class QueryConsoleView
             UpdateInlineResults(console);
         };
         var title = new TextBlock { Text = $"{result.Title} · {result.Summary}", FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Classes = { "muted" } };
-        result.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(ResultTabViewModel.Summary))
-            {
-                title.Text = $"{result.Title} · {result.Summary}";
-            }
-        };
+        FollowWhileShown(title, result, nameof(ResultTabViewModel.Summary), () => title.Text = $"{result.Title} · {result.Summary}");
         var body = ResultBody(result);
         body.MaxHeight = 150;
         var block = new Border

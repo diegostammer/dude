@@ -224,6 +224,7 @@ public sealed partial class QueryConsoleView : UserControl
             _console.ProblemsRequested -= OnProblemsRequested;
             _console.QuickInfoRequested -= OnQuickInfoRequested;
             UnregisterTextTools(_console.Id);
+            Unwatch(_watched.Keys.ToList()); // a result of the console that left does not draw on this view any more
         }
 
         _console = DataContext as QueryConsoleViewModel;
@@ -873,7 +874,8 @@ public sealed partial class QueryConsoleView : UserControl
         UpdateInlineResults(_console!);
     }
 
-    private readonly HashSet<ResultTabViewModel> _watched = [];
+    /// <summary>The results this view follows, with its handlers on them (taken off when the result or the console goes).</summary>
+    private readonly Dictionary<ResultTabViewModel, (PropertyChangedEventHandler Changed, EventHandler Masked)> _watched = [];
 
     private readonly List<Window> _detached = [];
 
@@ -888,6 +890,7 @@ public sealed partial class QueryConsoleView : UserControl
     {
         _tabs.Items.Clear();
         var results = _console?.Results.ToList() ?? [];
+        Unwatch([.. _watched.Keys.Except(results)]);
         results.ForEach(Watch);
         if (_console is { ResultLayout: not ResultLayout.Tabs } console && results.Count > 0)
         {
@@ -948,19 +951,33 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Follows a result's changes: a new edit buffer or revealed values rebuild it, pinning renames its tab.</summary>
     private void Watch(ResultTabViewModel result)
     {
-        if (!_watched.Add(result))
+        if (_watched.ContainsKey(result))
         {
             return;
         }
 
-        result.PropertyChanged += (_, e) =>
+        PropertyChangedEventHandler changed = (_, e) =>
         {
             if (RedrawnBy.Contains(e.PropertyName))
             {
                 Refresh(result, content: e.PropertyName is not (nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title)));
             }
         };
-        result.MaskChanged += (_, _) => Refresh(result, content: true);
+        EventHandler masked = (_, _) => Refresh(result, content: true);
+        result.PropertyChanged += changed;
+        result.MaskChanged += masked;
+        _watched[result] = (changed, masked);
+    }
+
+    private void Unwatch(List<ResultTabViewModel> results)
+    {
+        foreach (var result in results)
+        {
+            var (changed, masked) = _watched[result];
+            result.PropertyChanged -= changed;
+            result.MaskChanged -= masked;
+            _watched.Remove(result);
+        }
     }
 
     /// <summary>The properties of a result that its tab shows: a change to one draws the tab again.</summary>
@@ -1356,15 +1373,42 @@ public sealed partial class QueryConsoleView : UserControl
     /// </summary>
     private static void ShowFiltered(DataGrid grid, ResultTabViewModel result, System.Collections.IEnumerable rows, Func<object, object?[]> values)
     {
-        void Apply() => grid.ItemsSource = result.Filter.Length == 0 ? rows : new DataGridCollectionView(rows) { Filter = r => result.Matches(values(r)) };
-        Apply();
-        result.PropertyChanged += (_, e) =>
+        string? shown = null;
+        void Apply()
         {
-            if (e.PropertyName == nameof(ResultTabViewModel.Filter))
+            if (shown == result.Filter)
             {
-                Apply();
+                return; // shown again with the same filter: the grid keeps its rows, scroll and selection
             }
+
+            shown = result.Filter;
+            grid.ItemsSource = result.Filter.Length == 0 ? rows : new DataGridCollectionView(rows) { Filter = r => result.Matches(values(r)) };
+        }
+
+        Apply();
+        FollowWhileShown(grid, result, nameof(ResultTabViewModel.Filter), Apply);
+    }
+
+    /// <summary>
+    /// Calls <paramref name="update"/> when the result's <paramref name="property"/> changes, only while the control is on
+    /// screen (and once when it comes back): a result never keeps a control, and through it the view it was in, alive.
+    /// </summary>
+    internal static void FollowWhileShown(Control control, ResultTabViewModel result, string property, Action update)
+    {
+        void Changed(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == property)
+            {
+                update();
+            }
+        }
+
+        control.AttachedToVisualTree += (_, _) =>
+        {
+            result.PropertyChanged += Changed;
+            update();
         };
+        control.DetachedFromVisualTree += (_, _) => result.PropertyChanged -= Changed;
     }
 
     /// <summary>The field types view: one row per column of the result.</summary>
