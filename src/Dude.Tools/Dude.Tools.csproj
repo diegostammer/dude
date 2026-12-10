@@ -6,6 +6,7 @@
   <ItemGroup>
     <PackageReference Include="DocumentFormat.OpenXml" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" /> <!-- the patched one, not SqlClient's (see Directory.Packages.props) -->
     <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" />
     <!-- Compiled against, never shipped: DacFxLibrary downloads it on first use, after the user accepts Microsoft's licence. -->
     <PackageReference Include="Microsoft.SqlServer.DacFx" ExcludeAssets="runtime" PrivateAssets="all" />

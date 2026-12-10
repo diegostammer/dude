@@ -20,6 +20,7 @@
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" /> <!-- the patched one, not SqlClient's (see Directory.Packages.props) -->
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
     <!-- DUDE downloads DacFx on first use; the tests have it next to them (it counts as installed). -->

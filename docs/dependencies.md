@@ -24,6 +24,7 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | MySqlConnector | 3.0.0 | MIT | MySQL and MariaDB driver |
 | Microsoft.Data.SqlClient | 8.0.0 | MIT | SQL Server and Azure SQL driver |
 | Microsoft.Data.SqlClient.Extensions.Azure | 8.0.0 | MIT | Microsoft Entra ID sign-in for the SQL Server driver |
+| Microsoft.Bcl.Cryptography | 10.0.16 | MIT | referenced directly to replace the 10.0.15 that SqlClient 8.0.0 brings (GHSA-jhxf-6qff-p2jg) |
 | Azure.Identity | 1.13.2 | MIT | Azure credential chain for cloud IAM tokens (PostgreSQL and MySQL on Azure) |
 | Microsoft.Identity.Client (MSAL) | 4.67.2 | MIT | linked Microsoft accounts: browser and device-code sign-in, token cache in the secret store, sovereign and custom clouds |
 | xunit.v3 | 4.0.3 | Apache-2.0 | tests |
