@@ -82,6 +82,50 @@ public sealed partial class TableEditorViewModel
         await Launch(target).ConfigureAwait(true);
     }
 
+    /// <summary>
+    /// Opens the current spatial value (or the row's latitude and longitude) in the online map of the data editor
+    /// settings; says so when the cell holds no point.
+    /// </summary>
+    public async Task OpenOnlineMapAsync()
+    {
+        if (Launch is null || CurrentRow is not { } row || CurrentColumn is not { } column)
+        {
+            return;
+        }
+
+        var template = _services.Settings.Current.DataEditor.MapUrl;
+        var values = Masked(row.Row.Values);
+        var url = Tools.Values.GeoColumns.MapUrl(template, values[column])
+            ?? (Tools.Values.GeoColumns.LatitudeLongitude(VisibleColumns) is var (latitude, longitude)
+                ? Tools.Values.GeoColumns.MapUrl(template, Tools.Values.GeoColumns.Point(values[latitude], values[longitude]) is { } point ? new[] { point } : null)
+                : null);
+        if (url is null)
+        {
+            Status = Loc.Instance["Table.MapNothing"];
+            return;
+        }
+
+        await Launch(url).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Loads the records of a CSV file the user picks as new rows (staged, submitted like any other change): a header
+    /// naming the table's columns maps the fields, else they fill the columns in order.
+    /// </summary>
+    public async Task LoadCsvAsync()
+    {
+        if (!Guard() || PickFile is null
+            || await PickFile(new FileChoice(Loc.Instance["Table.LoadCsv"], false, string.Empty, ["*.csv", "*.tsv", "*.txt", "*"])).ConfigureAwait(true) is not { } path)
+        {
+            return;
+        }
+
+        var rows = Buffer!.CsvRows(await File.ReadAllTextAsync(path).ConfigureAwait(true));
+        Buffer.AddRows(rows);
+        Status = Loc.Instance.Format("Table.CsvLoaded", rows.Count, Path.GetFileName(path));
+        StatusIsError = false;
+    }
+
     /// <summary>Saves the current value to a file the user picks (bytes as they are, anything else as text).</summary>
     public async Task SaveValueAsync()
     {

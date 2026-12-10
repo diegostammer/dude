@@ -142,6 +142,17 @@ public class GenerateSqlUiTests(PostgresUi pg)
         (await File.ReadAllTextAsync(Path.Combine(folder, "sales.customers.csv"), TestContext.Current.CancellationToken)).ShouldStartWith("id,name\n1,Ada\n");
         (await File.ReadAllTextAsync(Path.Combine(folder, "sales.orders.csv"), TestContext.Current.CancellationToken)).ShouldStartWith("id,customer_id,total\n");
         export.Status.ShouldBe(Dude.App.Localization.Loc.Instance.Format("Export.DoneMany", 6, 2, folder));
+
+        // One table on its own goes to the one file named, without ${table}.
+        u.Click(u.TreeRow("customers"));
+        h.ViewModel.Factory.Explorer.SelectedObjects.Select(o => o.Label).ShouldBe(["customers"]);
+        u.ChooseFromMenu(u.TreeRow("customers"), T("Explorer.ExportData"));
+        var single = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>();
+        var one = Path.Combine(folder, "only.csv");
+        u.TypeInto(u.Find<TextBox>(T("Export.File")), one);
+        u.Click(u.Find<Button>(T("Export.Start")));
+        await Until(() => single is { IsRunning: false, StatusIsError: false } && single.Status?.Contains(one, StringComparison.Ordinal) == true, "the single export");
+        (await File.ReadAllTextAsync(one, TestContext.Current.CancellationToken)).ShouldStartWith("id,name\n1,Ada\n");
         Directory.Delete(folder, recursive: true);
     }
 }
@@ -183,21 +194,6 @@ public class SqlGeneratorTests
         Should.Throw<ArgumentNullException>(() => SqlGenerator.Statement(GeneratedStatement.Select, null!, d));
         Should.Throw<ArgumentNullException>(() => SqlGenerator.Statement(GeneratedStatement.Select, bare, null!));
         new StatementChoice(GeneratedStatement.Select).ToString().ShouldBe(T("Generate.Select"));
-    }
-
-    [AvaloniaFact]
-    public async Task The_generator_without_a_window_does_nothing()
-    {
-        var model = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "s");
-        var generator = new GenerateSqlViewModel(new Dude.Core.Connections.DataSource { Name = "x" }, model, Dude.Drivers.PostgreSql.PostgresDialect.Instance, () => Task.FromResult<string?>(null));
-        generator.SelectedKind.Kind.ShouldBe(GeneratedStatement.Ddl);
-        await Until(() => generator.Sql.Length == 0, "no DDL");
-        generator.ToNewConsole();
-        generator.ToCurrentConsole();
-        generator.Status.ShouldBe(T("Generate.NoConsole"));
-        generator.ToClipboard();
-        await generator.ToFile();
-        Should.Throw<ArgumentNullException>(() => new GenerateSqlViewModel(new Dude.Core.Connections.DataSource(), null!, Dude.Drivers.PostgreSql.PostgresDialect.Instance, () => Task.FromResult<string?>(null)));
     }
 }
 
@@ -269,7 +265,28 @@ public class GenerateSqlEdgeTests
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>().FilePath.ShouldEndWith("s.t.csv");
         h.ViewModel.ExportObject(new ObjectNode(node, null, db.Find(Dude.Sdk.Metadata.ObjectKind.Schema, "s")!.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.View, "lone"))));
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>().Title.ShouldContain("lone");
+
+        // A schema alone, or nothing, has no rows to export.
+        var exports = h.ViewModel.Factory.OpenDocuments.OfType<ExportViewModel>().Count();
+        h.ViewModel.ExportObject(schemaNode);
+        h.ViewModel.ExportObject(null);
+        h.ViewModel.Factory.OpenDocuments.OfType<ExportViewModel>().Count().ShouldBe(exports);
         explorer.Selected = null;
+    }
+
+    [AvaloniaFact]
+    public async Task The_generator_without_a_window_does_nothing()
+    {
+        var model = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "s");
+        var generator = new GenerateSqlViewModel(new Dude.Core.Connections.DataSource { Name = "x" }, model, Dude.Drivers.PostgreSql.PostgresDialect.Instance, () => Task.FromResult<string?>(null));
+        generator.SelectedKind.Kind.ShouldBe(GeneratedStatement.Ddl);
+        await Until(() => generator.Sql.Length == 0, "no DDL");
+        generator.ToNewConsole();
+        generator.ToCurrentConsole();
+        generator.Status.ShouldBe(T("Generate.NoConsole"));
+        generator.ToClipboard();
+        await generator.ToFile();
+        Should.Throw<ArgumentNullException>(() => new GenerateSqlViewModel(new Dude.Core.Connections.DataSource(), null!, Dude.Drivers.PostgreSql.PostgresDialect.Instance, () => Task.FromResult<string?>(null)));
     }
 }
 

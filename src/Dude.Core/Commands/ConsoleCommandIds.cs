@@ -5,6 +5,10 @@ public static class ConsoleCommandIds
 {
     public const string RunInNewTab = "db.runInNewTab";
     public const string RunAndAdvance = "db.runAndAdvance";
+    public const string RunChoose = "db.runChoose";
+    public const string ContextHelp = "editor.contextHelp";
+    public const string Snippets = "editor.snippets";
+    public const string ServerHelp = "help.serverHelp";
     public const string Explain = "db.explain";
     public const string ExplainAnalyze = "db.explainAnalyze";
     public const string PreviewChanges = "db.previewChanges";
@@ -26,6 +30,13 @@ public static class ConsoleCommandIds
     public const string UpperCase = "editor.upperCase";
     public const string LowerCase = "editor.lowerCase";
     public const string TrimLines = "editor.trimLines";
+    public const string KeywordsUpper = "editor.keywordsUpper";
+    public const string KeywordsLower = "editor.keywordsLower";
+    public const string RemoveInvisible = "editor.removeInvisible";
+    public const string WordWrap = "editor.wordWrap";
+    public const string EditorZoomIn = "editor.zoomIn";
+    public const string EditorZoomOut = "editor.zoomOut";
+    public const string EditorZoomReset = "editor.zoomReset";
     public const string InList = "editor.inList";
     public const string RemoveComments = "editor.removeComments";
     public const string Compact = "editor.compact";

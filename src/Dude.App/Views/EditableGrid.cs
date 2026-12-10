@@ -23,8 +23,10 @@ internal static class EditableGrid
     /// <param name="choices">Values offered in a drop-down (booleans, enum labels); null for free typing.</param>
     /// <param name="look">Text colour and alignment by the column's type (grid appearance settings), or null.</param>
     /// <param name="suggestions">Values offered while typing (the column's other loaded values), or null.</param>
+    /// <param name="maxLength">Characters shown before the text is cut off with "…" (0 shows all; editing shows the whole value).</param>
+    /// <param name="wrap">The text wraps within the column's width and the row grows to show it.</param>
     public static DataGridTemplateColumn Column(ColumnInfo column, bool readOnly, string? header = null, IReadOnlyList<string>? choices = null, CellLook? look = null,
-        Func<IEnumerable<string>>? suggestions = null)
+        Func<IEnumerable<string>>? suggestions = null, int maxLength = 0, bool wrap = false)
     {
         var ordinal = column.Ordinal;
         return new DataGridTemplateColumn
@@ -37,8 +39,14 @@ internal static class EditableGrid
             MaxWidth = 400, // long text and binary stay readable in the value panel
             CellTemplate = new FuncDataTemplate<GridRow>((_, _) =>
             {
-                var text = new TextBlock { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(6, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
-                text.Bind(TextBlock.TextProperty, new Binding($"{nameof(GridRow.Display)}[{ordinal}]"));
+                var text = new TextBlock
+                {
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                    Margin = new Thickness(6, wrap ? 2 : 0),
+                    TextTrimming = wrap ? Avalonia.Media.TextTrimming.None : Avalonia.Media.TextTrimming.CharacterEllipsis,
+                    TextWrapping = wrap ? Avalonia.Media.TextWrapping.Wrap : Avalonia.Media.TextWrapping.NoWrap,
+                };
+                text.Bind(TextBlock.TextProperty, new Binding($"{nameof(GridRow.Display)}[{ordinal}]") { Converter = maxLength > 0 ? Cut(maxLength) : null });
                 text.BindClass("null", new Binding($"{nameof(GridRow.Muted)}[{ordinal}]"), null!);
                 if (look is not null)
                 {
@@ -55,6 +63,9 @@ internal static class EditableGrid
             CellEditingTemplate = new FuncDataTemplate<GridRow>((_, _) => Editor(column, choices, suggestions)),
         };
     }
+
+    /// <summary>The height of grid rows: fixed, or as tall as their wrapped text when a column wraps.</summary>
+    public static double RowHeight(bool wraps) => wraps ? double.NaN : 24;
 
     /// <summary>Colours a row by its pending state and keeps the colour current.</summary>
     public static void StyleRow(DataGridRow row)
@@ -85,6 +96,10 @@ internal static class EditableGrid
         item.PropertyChanged += handler;
         row.DataContextChanged += (_, _) => item.PropertyChanged -= handler;
     }
+
+    /// <summary>Text cut off after <paramref name="maxLength"/> characters with "…".</summary>
+    internal static FuncValueConverter<string?, string?> Cut(int maxLength) =>
+        new(text => text is { } shown && shown.Length > maxLength ? string.Concat(shown.AsSpan(0, maxLength), "…") : text);
 
     /// <summary>A heatmap colour (#AARRGGBB) as a brush; no colour leaves the cell transparent.</summary>
     private static readonly FuncValueConverter<string?, IBrush?> BrushOf = new(hex => hex is null ? null : Brush.Parse(hex));
@@ -168,7 +183,7 @@ internal static class EditableGrid
 
     private const string Null = "NULL";
 
-    private static readonly HashSet<Type> NumberTypes = [typeof(short), typeof(int), typeof(long), typeof(decimal), typeof(double), typeof(float)];
+    private static readonly HashSet<Type> NumberTypes = [typeof(sbyte), typeof(byte), typeof(short), typeof(ushort), typeof(int), typeof(uint), typeof(long), typeof(ulong), typeof(decimal), typeof(double), typeof(float)];
 
     /// <summary>A drop-down entry: the value as text, NULL for null; choosing NULL stages NULL.</summary>
     internal sealed class ChoiceText : IValueConverter

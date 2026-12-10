@@ -134,6 +134,20 @@ public class ConnectionServicesTests
     }
 
     [Fact]
+    [Feature("CONN-0188")]
+    public void A_secret_saved_before_the_first_master_password_asks_for_one_when_someone_listens()
+    {
+        using var s = new Services();
+        var vault = new PasswordVault(s.Paths, new HostPlatform(), () => PasswordStorage.MasterPassword) { Protectors = TestKeychain.Protectors(s.Paths) };
+        vault.Set("a", "1"); // nobody listens yet
+        var asked = 0;
+        vault.MasterPasswordNeeded += (_, _) => asked++;
+        vault.Set("b", "2");
+        asked.ShouldBe(1);
+        vault.Get("a").ShouldBe("1");
+    }
+
+    [Fact]
     [Feature("CONN-0190")]
     public void A_vault_that_cannot_open_says_why_and_stops_asking()
     {
@@ -251,8 +265,9 @@ public class ConnectionServicesTests
     public void Paths_handed_to_the_running_instance_are_made_absolute()
     {
         var cwd = Path.GetFullPath(Path.GetTempPath());
-        LaunchArguments.Absolute(["a.sql", "--config-dir", "conf", "--lang", "de", "--log-level", "Debug", "--screenshot", "s.png", "--workspace", "ws", "--new-instance"], cwd)
-            .ShouldBe([Path.Combine(cwd, "a.sql"), "--config-dir", "conf", "--lang", "de", "--log-level", "Debug", "--screenshot", "s.png", "--workspace", Path.Combine(cwd, "ws"), "--new-instance"]);
+        LaunchArguments.Absolute(["a.sql", "--config-dir", "conf", "--lang", "de", "--log-level", "Debug", "--screenshot", "s.png", "--workspace", "ws", "--new-instance", "--diagram", "Orders", "--export-png", "o.png"], cwd)
+            .ShouldBe([Path.Combine(cwd, "a.sql"), "--config-dir", "conf", "--lang", "de", "--log-level", "Debug", "--screenshot", "s.png", "--workspace", Path.Combine(cwd, "ws"), "--new-instance",
+                "--diagram", "Orders", "--export-png", Path.Combine(cwd, "o.png")]);
         Should.Throw<ArgumentNullException>(() => LaunchArguments.Absolute(null!, cwd));
     }
 
@@ -492,6 +507,11 @@ public class ConnectionServicesTests
 
         // The catalog and the explorer with nobody listening, nothing selected.
         new ConnectionCatalogViewModel(s.App).Choose(ConnectionCatalogViewModel.Presets[0]);
+        var listened = new ConnectionCatalogViewModel(s.App);
+        DataSource? chosen = null;
+        listened.Chosen += (_, source) => chosen = source;
+        listened.Choose(ConnectionCatalogViewModel.Presets[0]);
+        chosen.ShouldNotBeNull().Name.ShouldBe(ConnectionCatalogViewModel.Presets[0].Name);
         Should.Throw<ArgumentNullException>(() => new ConnectionCatalogViewModel(s.App).Choose(null!));
         var explorer = new ExplorerToolViewModel(s.App);
         explorer.OpenCatalog();
@@ -500,6 +520,7 @@ public class ConnectionServicesTests
         await explorer.Disconnect();
         await explorer.Reconnect();
         await explorer.ChangePassword();
+        explorer.ManageConnectionTypes();
         new ProblemItem("text").ShouldSatisfyAllConditions(p => p.HasFix.ShouldBeFalse(), p => p.FixLabel.ShouldBeNull());
         new ProblemItem("text").Fix();
         new MainWindowViewModel(s.App).OpenInNewWindow(new DataSource { Name = "nowhere" });
@@ -572,6 +593,17 @@ public class ConnectionServicesTests
         editor.FilesFolder = empty;
         editor.Save();
         File.Exists(Path.Combine(empty, "other.sql")).ShouldBeTrue("the files move from the folder used until now");
+        editor.Save(); // the same folder: nothing to move
+        File.Exists(Path.Combine(empty, "other.sql")).ShouldBeTrue();
+        var fresh = Path.Combine(s.Root, "fresh");
+        editor.FilesFolder = fresh;
+        editor.Save();
+        File.Exists(Path.Combine(fresh, "other.sql")).ShouldBeTrue("a folder that does not exist yet is made");
+        Directory.Delete(fresh, recursive: true);
+        var later = Path.Combine(s.Root, "later");
+        editor.FilesFolder = later;
+        editor.Save();
+        Directory.Exists(later).ShouldBeFalse("nothing to move from a folder that is gone");
         editor.UsesUrl = true;
         editor.DatabaseUrl = "not a url";
         editor.Build()!.Url.ShouldBe("not a url");
@@ -605,6 +637,7 @@ public class ConnectionServicesTests
         Should.Throw<ArgumentNullException>(() => SqlNames.For(null!, dialect, null, "t"));
         Should.Throw<ArgumentNullException>(() => SqlNames.Format(null!, false, null, "t"));
         new TunnelItem("d", "l", "t", "u", 1, false).State.ShouldBe(T("Tunnels.Down"));
+        new TunnelItem("d", "l", "t", "u", 1, true).State.ShouldBe(T("Tunnels.Alive"));
         var unreadable = Path.Combine(s.Root, "bad.crt");
         File.WriteAllText(unreadable, "not a certificate");
         CertificateItem.Read(unreadable).IsReadable.ShouldBeFalse();

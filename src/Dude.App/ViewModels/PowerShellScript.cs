@@ -437,6 +437,10 @@ public sealed partial class PowerShellScriptViewModel : ObservableObject
 
     private async Task OnStoppedAsync(DebugAdapterClient client, DebugStopped stopped)
     {
+        // The pause shows once its call stack is known: a step taken before that would be overtaken by the stack's late
+        // answer, which would put the old line back on screen.
+        IReadOnlyList<DebugFrameInfo> frames = [];
+        await Try(async () => frames = await client.StackTraceAsync(stopped.ThreadId).ConfigureAwait(true)).ConfigureAwait(true);
         if (client != _debugger)
         {
             return;
@@ -445,8 +449,6 @@ public sealed partial class PowerShellScriptViewModel : ObservableObject
         _thread = stopped.ThreadId;
         IsPaused = true;
         Status(Loc.Instance.Format("PowerShell.Paused", stopped.Reason));
-        IReadOnlyList<DebugFrameInfo> frames = [];
-        await Try(async () => frames = await client.StackTraceAsync(_thread).ConfigureAwait(true)).ConfigureAwait(true);
         Stack.Clear();
         foreach (var frame in frames)
         {

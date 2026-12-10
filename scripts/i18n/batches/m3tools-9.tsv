@@ -1,0 +1,60 @@
+@keys Monitor.Property,Monitor.DetailsTab,Monitor.Thread,Monitor.MetadataLocks,Monitor.Attributes
+en	Property	Details	Thread	Metadata locks	Client attributes
+de	Eigenschaft	Details	Thread	Metadatensperren	Client-Attribute
+fr	Propriété	Détails	Thread	Verrous de métadonnées	Attributs du client
+es	Propiedad	Detalles	Hilo	Bloqueos de metadatos	Atributos del cliente
+it	Proprietà	Dettagli	Thread	Lock dei metadati	Attributi del client
+pt-BR	Propriedade	Detalhes	Thread	Bloqueios de metadados	Atributos do cliente
+pt-PT	Propriedade	Detalhes	Thread	Bloqueios de metadados	Atributos do cliente
+nl	Eigenschap	Details	Thread	Metadatavergrendelingen	Clientkenmerken
+sv	Egenskap	Detaljer	Tråd	Metadatalås	Klientattribut
+da	Egenskab	Detaljer	Tråd	Metadatalåse	Klientattributter
+nb	Egenskap	Detaljer	Tråd	Metadatalåser	Klientattributter
+fi	Ominaisuus	Tiedot	Säie	Metatietolukitukset	Asiakkaan määritteet
+is	Eiginleiki	Nánar	Þráður	Lýsigagnalásar	Eigindi biðlara
+fo	Eginleiki	Smálutir	Tráður	Metadátulásir	Eginleikar hjá klientinum
+pl	Właściwość	Szczegóły	Wątek	Blokady metadanych	Atrybuty klienta
+cs	Vlastnost	Podrobnosti	Vlákno	Zámky metadat	Atributy klienta
+sk	Vlastnosť	Podrobnosti	Vlákno	Zámky metadát	Atribúty klienta
+sl	Lastnost	Podrobnosti	Nit	Zaklepi metapodatkov	Atributi odjemalca
+hr	Svojstvo	Pojedinosti	Dretva	Zaključavanja metapodataka	Atributi klijenta
+bs	Svojstvo	Detalji	Nit	Zaključavanja metapodataka	Atributi klijenta
+sr-Cyrl	Својство	Детаљи	Нит	Закључавања метаподатака	Атрибути клијента
+mk	Својство	Детали	Нишка	Заклучувања на метаподатоци	Атрибути на клиентот
+bg	Свойство	Подробности	Нишка	Заключвания на метаданни	Атрибути на клиента
+ru	Свойство	Подробности	Поток	Блокировки метаданных	Атрибуты клиента
+uk	Властивість	Подробиці	Потік	Блокування метаданих	Атрибути клієнта
+be	Уласцівасць	Падрабязнасці	Паток	Блакіроўкі метаданых	Атрыбуты кліента
+et	Omadus	Üksikasjad	Lõim	Metaandmete lukud	Kliendi atribuudid
+lv	Rekvizīts	Detaļas	Pavediens	Metadatu bloķējumi	Klienta atribūti
+lt	Savybė	Išsami informacija	Gija	Metaduomenų užraktai	Kliento atributai
+hu	Tulajdonság	Részletek	Szál	Metaadat-zárolások	Ügyfélattribútumok
+ro	Proprietate	Detalii	Fir	Blocări de metadate	Atributele clientului
+sq	Veti	Hollësi	Fill	Bllokime të meta të dhënave	Atributet e klientit
+el	Ιδιότητα	Λεπτομέρειες	Νήμα	Κλειδώματα μεταδεδομένων	Χαρακτηριστικά του πελάτη
+tr	Özellik	Ayrıntılar	İş parçacığı	Meta veri kilitleri	İstemci öznitelikleri
+az	Xassə	Təfərrüatlar	Axın	Metaməlumat kilidləri	Müştəri atributları
+hy	Հատկություն	Մանրամասներ	Հոսք	Մետատվյալների կողպեքներ	Հաճախորդի ատրիբուտներ
+ka	თვისება	დეტალები	ნაკადი	მეტამონაცემების ბლოკირებები	კლიენტის ატრიბუტები
+ar	الخاصية	التفاصيل	الخيط	أقفال البيانات الوصفية	سمات العميل
+ur	خاصیت	تفصیلات	تھریڈ	میٹا ڈیٹا لاکس	کلائنٹ کی صفات
+hi	गुण	विवरण	थ्रेड	मेटाडेटा लॉक	क्लाइंट विशेषताएँ
+mr	गुणधर्म	तपशील	थ्रेड	मेटाडेटा लॉक	क्लायंट गुणधर्म
+bn	বৈশিষ্ট্য	বিস্তারিত	থ্রেড	মেটাডেটা লক	ক্লায়েন্টের বৈশিষ্ট্য
+ta	பண்பு	விவரங்கள்	இழை	மீதரவுப் பூட்டுகள்	கிளையன்ட் பண்புகள்
+te	లక్షణం	వివరాలు	థ్రెడ్	మెటాడేటా లాక్‌లు	క్లయింట్ లక్షణాలు
+vi	Thuộc tính	Chi tiết	Luồng	Khóa siêu dữ liệu	Thuộc tính máy khách
+id	Properti	Detail	Utas	Kunci metadata	Atribut klien
+ja	プロパティ	詳細	スレッド	メタデータロック	クライアント属性
+ko	속성	세부 정보	스레드	메타데이터 잠금	클라이언트 특성
+zh-Hans	属性	详细信息	线程	元数据锁	客户端属性
+zh-Hant	屬性	詳細資料	執行緒	中繼資料鎖定	用戶端屬性
+ca	Propietat	Detalls	Fil	Bloquejos de metadades	Atributs del client
+eu	Propietatea	Xehetasunak	Haria	Metadatuen blokeoak	Bezeroaren atributuak
+gl	Propiedade	Detalles	Fío	Bloqueos de metadatos	Atributos do cliente
+cy	Priodwedd	Manylion	Edefyn	Cloeon metaddata	Priodoleddau'r cleient
+ga	Airí	Sonraí	Snáithe	Glais meiteashonraí	Tréithe an chliaint
+mt	Proprjetà	Dettalji	Ħajta	Serraturi tal-metadata	Attributi tal-klijent
+lb	Eegeschaft	Detailer	Thread	Metadatespären	Client-Attributer
+rm	Caracteristica	Detagls	Fil	Bloccaziuns da metadatas	Attributs dal client
+pcm	Property	Details	Thread	Metadata locks	Client attributes

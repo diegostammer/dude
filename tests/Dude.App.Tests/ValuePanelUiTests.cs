@@ -155,6 +155,63 @@ public class ValuePanelUiTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    [Feature("DATA-0067", "GRID-0062", "GRID-0061")]
+    public async Task Nulls_and_text_that_is_no_array_show_empty_and_without_a_cell_the_panel_changes_nothing()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg);
+        await h.RunSql(source, "INSERT INTO ed_values.cells (tags) VALUES ('{x,NULL}');");
+        var editor = await u.OpenTable(h, "ed_values", "cells");
+        var grid = h.Grid();
+        var panel = editor.Value;
+
+        // Before the panel follows a cell, it has nothing to load, to set to NULL or to look up.
+        editor.PickFile = _ => throw new InvalidOperationException("no file is asked for");
+        await panel.LoadFromFileAsync();
+        panel.SetNull();
+        panel.LookupFilter = "x";
+        panel.HasLookup.ShouldBeFalse();
+        editor.HasChanges.ShouldBeFalse();
+
+        // A picture cannot be loaded from a file or set to NULL in the panel.
+        u.ClickCell(grid, 0, "pic");
+        u.Toggle(T("Table.ValuePanel"));
+        panel.CanApply.ShouldBeFalse();
+        await panel.LoadFromFileAsync();
+        panel.SetNull();
+        editor.HasChanges.ShouldBeFalse();
+
+        // NULL bytes read as no text in an encoding; an array with a NULL item; a NULL array has no items.
+        u.ClickCell(grid, 1, "data");
+        u.Pick(T("Value.ViewAs"), T("Enum.ValueView.Encoded"));
+        panel.Text.ShouldBeEmpty();
+        u.ClickCell(grid, 1, "tags");
+        panel.Items.Select(i => i.Text).ShouldBe(["x", null]);
+        u.Button(T("Value.SetNull"));
+        panel.Items.ShouldBeEmpty();
+
+        // Text typed into an array that is no array reads back as no items.
+        u.Pick(T("Value.ViewAs"), T("Enum.ValueView.Text"));
+        u.TypeInto(Box(u, "Value.Text"), "not an array");
+        u.Button(T("Value.Apply"));
+        u.Pick(T("Value.ViewAs"), T("Enum.ValueView.Array"));
+        panel.Items.ShouldBeEmpty();
+        editor.RevertAll();
+
+        // XML that is not well formed is not applied.
+        u.ClickCell(grid, 0, "x");
+        u.TypeInto(Box(u, "Value.Text"), "<a>");
+        u.Button(T("Value.Apply"));
+        panel.Problem.ShouldNotBeNull();
+        editor.HasChanges.ShouldBeFalse();
+
+        // A yes/no value reads as text.
+        u.ClickCell(grid, 0, "flag");
+        panel.Views.ShouldBe([ValueView.Text]);
+    }
+
+    [AvaloniaFact]
     [Feature("GRID-0040", "GRID-0148", "GRID-0240", "GRID-0130", "DATA-0061", "DATA-0046")]
     public async Task The_record_view_edits_every_column_of_the_current_row()
     {

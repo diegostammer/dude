@@ -77,6 +77,17 @@ public static class TableDataSql
         return "SELECT count(*) FROM " + request.Table.ToSql(dialect) + WhereClause(request.Where);
     }
 
+    /// <summary>
+    /// "UPDATE table SET column = value [WHERE …]": one column of every row matching a condition. The value is SQL
+    /// (a literal or an expression) as it goes into the statement.
+    /// </summary>
+    public static string BulkUpdate(TableRef table, string column, string valueSql, string? where, SqlDialect dialect)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(dialect);
+        return $"UPDATE {table.ToSql(dialect)} SET {dialect.QuoteIfNeeded(column)} = {valueSql}{WhereClause(where)}";
+    }
+
     private static string WhereClause(string? where) => string.IsNullOrWhiteSpace(where) ? string.Empty : " WHERE " + where.Trim();
 
     /// <summary>"column = value", or "column IS NULL" for NULL.</summary>
@@ -101,7 +112,7 @@ public static class TableDataSql
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(dialect);
         var escaped = text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
-        return $"CAST({dialect.QuoteIfNeeded(column)} AS VARCHAR(4000)) LIKE {dialect.StringLiteral("%" + escaped + "%")} ESCAPE {dialect.StringLiteral("\\")}";
+        return $"CAST({dialect.QuoteIfNeeded(column)} AS {dialect.TextCastType}) LIKE {dialect.StringLiteral("%" + escaped + "%")} ESCAPE {dialect.StringLiteral("\\")}";
     }
 
     /// <summary>"column IN (…)" from selected values; NULLs become "OR column IS NULL".</summary>

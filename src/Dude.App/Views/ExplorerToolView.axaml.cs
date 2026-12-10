@@ -10,6 +10,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
+using Dude.Sdk.Metadata;
 
 namespace Dude.App.Views;
 
@@ -89,9 +90,21 @@ public sealed partial class ExplorerToolView : UserControl
     private static ExplorerNode? NodeAt(object? source) =>
         (source as Visual)?.GetSelfAndVisualAncestors().OfType<TreeViewItem>().FirstOrDefault()?.DataContext as ExplorerNode;
 
+    /// <summary>
+    /// What a drag of a node carries: a folder or data source to move, or a database object ("object:{data source id}:{qualified
+    /// name}") that a query console takes as its name, or a SELECT of it.
+    /// </summary>
+    internal static string? DragKey(ExplorerNode? node) => node switch
+    {
+        FolderNode folder => "folder:" + folder.Path,
+        DataSourceNode source => "source:" + source.Source.Id.ToString("N"),
+        ObjectNode { Model.Kind: not ObjectKind.Column } item => $"object:{item.Source.Source.Id:N}:{item.Source.Owner.Services.Drivers.Get(item.Source.Source.DriverId).Dialect.Qualify([.. item.Model.Path.Skip(1)])}",
+        _ => null,
+    };
+
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        _pressed = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && NodeAt(e.Source) is FolderNode or DataSourceNode ? e : null;
+        _pressed = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && NodeAt(e.Source) is FolderNode or DataSourceNode or ObjectNode ? e : null;
         _pressedAt = e.GetPosition(this);
     }
 
@@ -104,13 +117,7 @@ public sealed partial class ExplorerToolView : UserControl
         }
 
         _pressed = null;
-        var key = NodeAt(pressed.Source) switch
-        {
-            FolderNode folder => "folder:" + folder.Path,
-            DataSourceNode node => "source:" + node.Source.Id.ToString("N"),
-            _ => null,
-        };
-        if (key is null)
+        if (DragKey(NodeAt(pressed.Source)) is not { } key)
         {
             return;
         }
@@ -215,7 +222,14 @@ public sealed partial class ExplorerToolView : UserControl
         }
 
         var action = explorer.Options.DoubleClick;
-        if (action != Core.Settings.ExplorerDoubleClick.Expand && node is ObjectNode target && (target.Children.Count == 0 || DataKinds.Contains(target.Model.Kind)))
+        if (action == Core.Settings.ExplorerDoubleClick.InsertName && node is ObjectNode named && explorer.InsertSelectedName())
+        {
+            if (e.Handled)
+            {
+                named.IsExpanded = !named.IsExpanded; // the row's own toggle is undone: the name goes to the console
+            }
+        }
+        else if (action is Core.Settings.ExplorerDoubleClick.OpenData or Core.Settings.ExplorerDoubleClick.ShowDefinition && node is ObjectNode target && (target.Children.Count == 0 || DataKinds.Contains(target.Model.Kind)))
         {
             if (e.Handled)
             {

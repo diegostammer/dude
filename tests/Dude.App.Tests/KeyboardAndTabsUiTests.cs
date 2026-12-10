@@ -285,6 +285,18 @@ public class KeyboardAndTabsUiTests
     }
 
     [AvaloniaFact]
+    public void Quick_lists_and_context_menus_asked_for_without_a_window_do_nothing_more()
+    {
+        using var h = new Harness();
+        var lone = new MainWindowViewModel(h.Services);
+        lone.RequestContextMenu(); // no window shows a menu
+        var settings = new SettingsDocumentViewModel(h.Services, lone, "settings-alone");
+        settings.AddQuickList(); // saved, with nobody to tell
+        h.Services.Settings.Current.QuickLists.ShouldHaveSingleItem();
+        new QuickListRowViewModel("q", string.Empty, "Ctrl+Q").Conflict.ShouldBeNull("nothing to compare with");
+    }
+
+    [AvaloniaFact]
     [Feature("UIUX-0032")]
     public void Quick_lists_are_made_in_settings_opened_by_shortcut_or_chooser_and_run_by_digit()
     {

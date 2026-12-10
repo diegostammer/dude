@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.MySqlAuditView"
+             x:DataType="vm:MySqlAuditViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="4" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <TextBlock Text="{Binding InstallState}" VerticalAlignment="Center" Margin="4,0" />
+        <ComboBox ItemsSource="{Binding InstallChoices}" SelectedItem="{Binding InstallChoice}" Height="26" MinWidth="130" IsVisible="{Binding !IsInstalled}"
+                  AutomationProperties.Name="{l:Tr Enterprise.InstallAs}" ToolTip.Tip="{l:Tr Enterprise.InstallAs}" />
+        <Button Height="26" Padding="8,0" Command="{Binding InstallCommand}" IsVisible="{Binding !IsInstalled}" Content="{l:Tr EntAudit.Install}"
+                AutomationProperties.Name="{l:Tr EntAudit.Install}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </WrapPanel>
+    </Border>
+    <TabControl IsEnabled="{Binding IsInstalled}">
+      <TabItem Header="{l:Tr Backup.Log}" AutomationProperties.Name="{l:Tr Backup.Log}">
+        <DockPanel>
+          <WrapPanel DockPanel.Dock="Top" Margin="6,3" ItemSpacing="4" LineSpacing="4">
+            <TextBox Text="{Binding Start}" Height="26" Width="170" ToolTip.Tip="{l:Tr EntAudit.Start}" AutomationProperties.Name="{l:Tr EntAudit.Start}" />
+            <TextBox Text="{Binding End}" Height="26" Width="170" PlaceholderText="{l:Tr EntAudit.End}" ToolTip.Tip="{l:Tr EntAudit.End}" AutomationProperties.Name="{l:Tr EntAudit.End}" />
+            <NumericUpDown Value="{Binding PageSize}" Minimum="1" Maximum="10000" Increment="50" FormatString="0" Height="26" Width="120"
+                           ToolTip.Tip="{l:Tr EntAudit.PageSize}" AutomationProperties.Name="{l:Tr EntAudit.PageSize}" />
+            <Button Height="26" Padding="8,0" Command="{Binding ReadCommand}" Content="{l:Tr EntAudit.ReadLog}" AutomationProperties.Name="{l:Tr EntAudit.ReadLog}" />
+            <Button Height="26" Padding="8,0" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding HasPrevious}" Content="‹" ToolTip.Tip="{l:Tr Table.PreviousPage}"
+                    AutomationProperties.Name="{l:Tr Table.PreviousPage}" />
+            <TextBlock Text="{Binding PageText}" VerticalAlignment="Center" />
+            <Button Height="26" Padding="8,0" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNext}" Content="›" ToolTip.Tip="{l:Tr Table.NextPage}"
+                    AutomationProperties.Name="{l:Tr Table.NextPage}" />
+            <TextBox Text="{Binding UserFilter}" Height="26" Width="130" PlaceholderText="{l:Tr DataSource.User}" AutomationProperties.Name="{l:Tr DataSource.User}" />
+            <ComboBox ItemsSource="{Binding Classes}" SelectedItem="{Binding EventClass}" Height="26" MinWidth="130"
+                      ToolTip.Tip="{l:Tr EntAudit.Class}" AutomationProperties.Name="{l:Tr EntAudit.Class}" />
+            <TextBox Text="{Binding StatementFilter}" Height="26" MinWidth="180" PlaceholderText="{l:Tr EntAudit.Statement}" AutomationProperties.Name="{l:Tr EntAudit.Statement}" />
+            <Button Height="26" Padding="8,0" Command="{Binding ExportEventsCommand}" Content="{l:Tr EntAudit.Export}" AutomationProperties.Name="{l:Tr EntAudit.Export}" />
+          </WrapPanel>
+          <Grid RowDefinitions="*,Auto,140">
+            <DataGrid ItemsSource="{Binding Events}" SelectedItem="{Binding SelectedEvent}" IsReadOnly="True" AutoGenerateColumns="False" CanUserResizeColumns="True"
+                      GridLinesVisibility="Horizontal" SelectionMode="Single" AutomationProperties.Name="{l:Tr EntAudit.Events}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="{l:Tr QueryLog.Time}" Binding="{Binding Time}" x:DataType="vm:AuditEvent" />
+                <DataGridTextColumn Header="{l:Tr EntAudit.Class}" Binding="{Binding Class}" x:DataType="vm:AuditEvent" />
+                <DataGridTextColumn Header="{l:Tr EntAudit.Event}" Binding="{Binding Event}" x:DataType="vm:AuditEvent" />
+                <DataGridTextColumn Header="{l:Tr EntAudit.Connection}" Binding="{Binding Connection}" x:DataType="vm:AuditEvent" />
+                <DataGridTextColumn Header="{l:Tr DataSource.User}" Binding="{Binding User}" x:DataType="vm:AuditEvent" />
+                <DataGridTextColumn Header="{l:Tr DataSource.Host}" Binding="{Binding Host}" x:DataType="vm:AuditEvent" />
+                <DataGridTextColumn Header="{l:Tr History.Status}" Binding="{Binding Status}" x:DataType="vm:AuditEvent" />
+                <DataGridTextColumn Header="{l:Tr EntAudit.Statement}" Binding="{Binding Statement}" x:DataType="vm:AuditEvent" Width="*" />
+              </DataGrid.Columns>
+            </DataGrid>
+            <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch" />
+            <TextBox Grid.Row="2" Text="{Binding SelectedEvent.Json, FallbackValue=''}" IsReadOnly="True" TextWrapping="Wrap" Margin="6"
+                     FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr EntAudit.EventJson}" />
+          </Grid>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr EntAudit.Filters}" AutomationProperties.Name="{l:Tr EntAudit.Filters}">
+        <Grid ColumnDefinitions="220,*" Margin="6">
+          <DockPanel>
+            <Button DockPanel.Dock="Bottom" Margin="0,4,0,0" Command="{Binding RemoveFilterCommand}" Content="{l:Tr EntAudit.RemoveFilter}"
+                    AutomationProperties.Name="{l:Tr EntAudit.RemoveFilter}" />
+            <ListBox ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" AutomationProperties.Name="{l:Tr EntAudit.FilterList}" />
+          </DockPanel>
+          <DockPanel Grid.Column="1" Margin="8,0,0,0">
+            <WrapPanel DockPanel.Dock="Top" ItemSpacing="4" LineSpacing="4">
+              <TextBox Text="{Binding FilterName}" Height="26" Width="200" PlaceholderText="{l:Tr EntAudit.FilterName}" AutomationProperties.Name="{l:Tr EntAudit.FilterName}" />
+              <ComboBox ItemsSource="{Binding PresetNames}" SelectedItem="{Binding Preset}" Height="26" MinWidth="160" PlaceholderText="{l:Tr EntAudit.Preset}"
+                        AutomationProperties.Name="{l:Tr EntAudit.Preset}" />
+              <Button Height="26" Padding="8,0" Command="{Binding SaveFilterCommand}" Content="{l:Tr EntAudit.SaveFilter}" AutomationProperties.Name="{l:Tr EntAudit.SaveFilter}" />
+            </WrapPanel>
+            <TextBox Text="{Binding FilterDefinition}" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,4,0,0" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                     AutomationProperties.Name="{l:Tr EntAudit.Definition}" />
+          </DockPanel>
+        </Grid>
+      </TabItem>
+      <TabItem Header="{l:Tr EntAudit.Assignments}" AutomationProperties.Name="{l:Tr EntAudit.Assignments}">
+        <DockPanel Margin="6">
+          <WrapPanel DockPanel.Dock="Top" ItemSpacing="4" LineSpacing="4">
+            <TextBox Text="{Binding Account}" Height="26" Width="220" ToolTip.Tip="{l:Tr EntAudit.AccountHint}" AutomationProperties.Name="{l:Tr EntAudit.Account}" />
+            <ComboBox ItemsSource="{Binding Filters}" SelectedItem="{Binding AssignFilter}" Height="26" MinWidth="160" PlaceholderText="{l:Tr EntAudit.FilterName}"
+                      AutomationProperties.Name="{l:Tr EntAudit.AssignFilter}" />
+            <Button Height="26" Padding="8,0" Command="{Binding AssignCommand}" Content="{l:Tr EntAudit.Assign}" AutomationProperties.Name="{l:Tr EntAudit.Assign}" />
+            <Button Height="26" Padding="8,0" Command="{Binding UnassignCommand}" Content="{l:Tr EntAudit.Unassign}" AutomationProperties.Name="{l:Tr EntAudit.Unassign}" />
+          </WrapPanel>
+          <DataGrid ItemsSource="{Binding Assignments}" SelectedItem="{Binding SelectedAssignment}" IsReadOnly="True" AutoGenerateColumns="False" Margin="0,4,0,0"
+                    GridLinesVisibility="Horizontal" SelectionMode="Single" AutomationProperties.Name="{l:Tr EntAudit.Assignments}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{l:Tr EntAudit.Account}" Binding="{Binding Account}" x:DataType="vm:AuditAssignment" Width="*" />
+              <DataGridTextColumn Header="{l:Tr EntAudit.FilterName}" Binding="{Binding Filter}" x:DataType="vm:AuditAssignment" Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr EntAudit.Settings}" AutomationProperties.Name="{l:Tr EntAudit.Settings}">
+        <ListBox ItemsSource="{Binding Settings}" Margin="6" AutomationProperties.Name="{l:Tr EntAudit.Settings}" />
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

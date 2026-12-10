@@ -10,7 +10,7 @@ public enum ResolveMode
     /// <summary>Every statement resolves against the console's own schema.</summary>
     Playground,
 
-    /// <summary>SET search_path / SET SCHEMA statements change the schema for the statements after them.</summary>
+    /// <summary>SET search_path / SET SCHEMA (USE in MySQL) statements change the schema for the statements after them.</summary>
     Script,
 }
 
@@ -18,7 +18,8 @@ public static class Resolution
 {
     /// <summary>
     /// The schema the last <c>SET search_path TO a, b</c> (or <c>SET SCHEMA 'a'</c>) before <paramref name="caret"/> makes
-    /// current (its first schema), or null when no statement before the caret sets one.
+    /// current (its first schema), or the database of the last MySQL <c>USE db</c>; null when no statement before the
+    /// caret sets one.
     /// </summary>
     public static string? SchemaAt(string script, int caret, SqlDialect dialect)
     {
@@ -27,6 +28,12 @@ public static class Resolution
         foreach (var statement in ScriptSplitter.Split(script, dialect).Where(s => s.End <= caret))
         {
             var tokens = SqlLexer.Significant(statement.Text, dialect);
+            if (tokens.Count >= 2 && tokens[0].Is("use"))
+            {
+                schema = dialect.Unquote(tokens[1].Text); // MySQL: USE database
+                continue;
+            }
+
             if (tokens.Count < 3 || !tokens[0].Is("set"))
             {
                 continue;

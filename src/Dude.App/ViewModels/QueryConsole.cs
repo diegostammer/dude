@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dude.App.Localization;
@@ -11,6 +12,7 @@ using Dude.Core.Settings;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Metadata;
 using Dude.Sdk.Plans;
+using Dude.Sdk.Servers;
 using Dude.Sdk.Sessions;
 using Dude.Sql.Analysis;
 using Dude.Sql.Completion;
@@ -20,6 +22,9 @@ using Dude.Sql.Scripts;
 using Dude.Tools.Export;
 
 namespace Dude.App.ViewModels;
+
+/// <summary>One column of a result in the field types view: name, type, size (length, or precision and scale), NULLs allowed, where it comes from.</summary>
+public sealed record FieldTypeRow(string Name, string Type, string Size, string Nullable, string Source);
 
 /// <summary>One result set of a console run.</summary>
 public sealed partial class ResultTabViewModel : ObservableObject
@@ -55,6 +60,75 @@ public sealed partial class ResultTabViewModel : ObservableObject
     /// <summary>A pinned tab stays when the next run replaces the results.</summary>
     [ObservableProperty]
     public partial bool IsPinned { get; set; }
+
+    /// <summary>Text the shown rows contain in some cell (case ignored); empty shows every row.</summary>
+    [ObservableProperty]
+    public partial string Filter { get; set; } = string.Empty;
+
+    /// <summary>The tab lists its columns' names, types and sizes instead of the rows.</summary>
+    [ObservableProperty]
+    public partial bool ShowFieldTypes { get; set; }
+
+    /// <summary>Cell text wraps in every column and rows grow to fit (Settings › Data editor sets it for new results).</summary>
+    [ObservableProperty]
+    public partial bool WrapText { get; set; }
+
+    /// <summary>Columns whose text wraps on their own.</summary>
+    public HashSet<int> WrappedColumns { get; } = [];
+
+    /// <summary>The column's text wraps (all do, or this one does).</summary>
+    public bool Wraps(int ordinal) => WrapText || WrappedColumns.Contains(ordinal);
+
+    /// <summary>Some column wraps: rows size to their content.</summary>
+    public bool WrapsAny => WrapText || WrappedColumns.Count > 0;
+
+    /// <summary>Wraps a column's text, or stops wrapping it.</summary>
+    public void ToggleWrap(int ordinal)
+    {
+        if (!WrappedColumns.Remove(ordinal))
+        {
+            WrappedColumns.Add(ordinal);
+        }
+
+        OnPropertyChanged(nameof(WrappedColumns));
+    }
+
+    /// <summary>Whether <paramref name="row"/> passes <see cref="Filter"/> (masked values that are not revealed never match).</summary>
+    public bool Matches(object?[] row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (Filter.Length == 0)
+        {
+            return true;
+        }
+
+        for (var i = 0; i < row.Length; i++)
+        {
+            if (!IsHidden(row, i) && ValueText(row[i]).Contains(Filter, StringComparison.CurrentCultureIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>A value as the grid shows it: NULL as "NULL", bytes in hex.</summary>
+    public static string ValueText(object? value) => value switch
+    {
+        null => "NULL",
+        byte[] bytes => "0x" + Convert.ToHexString(bytes),
+        IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
+        _ => value.ToString() ?? string.Empty,
+    };
+
+    /// <summary>The columns of the result as rows of the field types view.</summary>
+    public IReadOnlyList<FieldTypeRow> FieldTypes => [.. Columns.Select(c => new FieldTypeRow(
+        c.Name,
+        c.TypeName,
+        c.Precision is { } precision ? c.Scale is { } scale ? $"{precision},{scale}" : $"{precision}" : c.Length?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+        c.IsNullable switch { true => Loc.Instance["Common.Yes"], false => Loc.Instance["Common.No"], null => string.Empty },
+        c.Source is { } source ? string.Join('.', new[] { source.Schema, source.Table, source.Column }.Where(n => !string.IsNullOrEmpty(n))) : string.Empty))];
 
     public IReadOnlyList<ColumnInfo> Columns { get; }
 
@@ -230,6 +304,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     private Func<DbObject?> _metadata;
     private readonly ScriptVariables _variables = new();
     private readonly Dictionary<int, string> _timings = [];
+
+    /// <summary>Row filters of the results a run replaces, by statement, for the results of the same statements (Keep result filter).</summary>
+    private readonly Dictionary<string, string> _keptFilters = [];
     private readonly int _number = Interlocked.Increment(ref _opened);
     private Connection? _connection;
     private ScriptRunner? _runner;
@@ -308,7 +385,61 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     public override string ObjectKey => Id;
 
-    public Sdk.Dialects.SqlDialect Dialect => _services.Drivers.Get(Source.DriverId).Dialect;
+    /// <summary>
+    /// The console's SQL dialect: its driver's, adapted to the connected server (product, version, MySQL's sql_mode)
+    /// while a session is open.
+    /// </summary>
+    public Sdk.Dialects.SqlDialect Dialect => _sessionDialect ?? _services.Drivers.Get(Source.DriverId).Dialect;
+
+    private Sdk.Dialects.SqlDialect? _sessionDialect;
+
+    /// <summary>Adapts the dialect to the session's server (null: back to the driver's).</summary>
+    private void UseServer(ServerProfile? server)
+    {
+        _sessionDialect = server is null ? null : _services.Drivers.Get(Source.DriverId).Dialect.ForServer(server);
+        OnPropertyChanged(nameof(Dialect));
+        Analyze();
+    }
+
+    /// <summary>After SET sql_mode in a MySQL script, reads the session's new sql_mode so the editor reads text the server's way.</summary>
+    private async Task FollowSqlModeAsync(Connection connection, string script, bool lost)
+    {
+        if (lost || !Dialect.ServerVariables || !script.Contains("sql_mode", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var mode = string.Empty;
+        await foreach (var e in connection.Session.ExecuteAsync("SELECT @@SESSION.sql_mode", new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+        {
+            mode = e is RowsChunk chunk ? Convert.ToString(chunk.Rows[0][0], CultureInfo.InvariantCulture)! : mode;
+        }
+
+        var server = connection.Session.Server;
+        if (mode != server.Settings.GetValueOrDefault("sql_mode"))
+        {
+            UseServer(server with { Settings = new Dictionary<string, string>(server.Settings, StringComparer.OrdinalIgnoreCase) { ["sql_mode"] = mode } });
+        }
+    }
+
+    /// <summary>A result as the mysql client prints it after \G: one "column: value" line per column, rows numbered.</summary>
+    internal static string VerticalText(ResultTabViewModel result)
+    {
+        var width = result.Columns.Max(c => c.Name.Length);
+        var text = new StringBuilder();
+        var number = 0;
+        foreach (var row in result.Rows)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"*************************** {++number}. row ***************************\n");
+            foreach (var column in result.Columns)
+            {
+                var value = row[column.Ordinal];
+                text.Append(column.Name.PadLeft(width)).Append(": ").Append(Convert.ToString(value ?? "NULL", CultureInfo.InvariantCulture)).Append('\n');
+            }
+        }
+
+        return text.Append(Loc.Instance.Format("Console.RowsInSet", number)).ToString();
+    }
 
     /// <summary>The colour of the data source, shown on the tab and the editor border.</summary>
     public string Color => DataSourceLook.Color(_services, Source);
@@ -606,6 +737,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [ObservableProperty] public partial bool ExplainVerbose { get; set; }
     [ObservableProperty] public partial bool ExplainSettings { get; set; }
 
+    /// <summary>The console talks to MySQL or MariaDB (stage profiling and statement statistics are on offer).</summary>
+    public bool IsMySqlConsole => Source.DriverId == "mysql";
+
+    /// <summary>After each run, adds tabs with its stage profile, statement statistics and changed session counters.</summary>
+    [ObservableProperty] public partial bool QueryStatistics { get; set; }
+
     public IReadOnlyList<TransactionMode> TransactionModes { get; } = Enum.GetValues<TransactionMode>();
 
     public IReadOnlyList<IsolationLevel> IsolationLevels { get; } = Enum.GetValues<IsolationLevel>();
@@ -693,13 +830,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             info.ArgumentList.Add(argument);
         }
 
+        var client = Source.WithActiveVariant(); // the active connection variant's server and user
         // Connection details go in the environment, as psql reads them there.
-        info.Environment["PGHOST"] = Source.Transport == Dude.Sdk.Connections.Transport.Socket && Source.SocketPath is { Length: > 0 } socket ? socket : Source.Host;
-        info.Environment["PGPORT"] = (Source.Port ?? 5432).ToString(CultureInfo.InvariantCulture);
-        info.Environment["PGUSER"] = Source.User ?? string.Empty;
-        info.Environment["PGDATABASE"] = Source.Database ?? string.Empty;
+        info.Environment["PGHOST"] = client.Transport == Dude.Sdk.Connections.Transport.Socket && client.SocketPath is { Length: > 0 } socket ? socket : client.Host;
+        info.Environment["PGPORT"] = (client.Port ?? 5432).ToString(CultureInfo.InvariantCulture);
+        info.Environment["PGUSER"] = client.User ?? string.Empty;
+        info.Environment["PGDATABASE"] = client.Database ?? string.Empty;
         info.Environment["PGAPPNAME"] = "DUDE psql";
-        if ((_services.Secrets.Get(Source.SecretKey) ?? _services.SessionSecrets.Get(Source.SecretKey)) is { } password)
+        if ((_services.Secrets.Get(client.SecretKey) ?? _services.SessionSecrets.Get(client.SecretKey)) is { } password)
         {
             info.Environment["PGPASSWORD"] = password;
         }
@@ -1097,7 +1235,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     partial void OnTextChanged(string value) => Analyze();
 
-    partial void OnCaretChanged(int value) => FollowCaret();
+    partial void OnCaretChanged(int value)
+    {
+        FollowCaret();
+        HelpCaretMoved();
+    }
 
     partial void OnCaretStatementChanged(CaretStatementMode value) => FollowCaret();
 
@@ -1204,6 +1346,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
         _connection = await _services.Connections.OpenAsync(Source, _services.DataSources).ConfigureAwait(true);
         var session = _connection.Session;
+        UseServer(session.Server);
         await session.SetTransactionModeAsync(TransactionMode).ConfigureAwait(true);
         if (Isolation != IsolationLevel.Default)
         {
@@ -1403,8 +1546,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     // ---- Running ------------------------------------------------------------------------------
 
-    /// <summary>The selection, or the statement at the caret, with its offset in the text.</summary>
-    private (string Text, int Offset)? Target()
+    /// <summary>The selection, or the statement at the caret, with its offset in the text; to run, with the \G that ends it.</summary>
+    private (string Text, int Offset)? Target(bool run = false)
     {
         if (SelectionLength > 0)
         {
@@ -1412,16 +1555,18 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             return (Text.Substring(start, Math.Min(SelectionLength, Text.Length - start)), start);
         }
 
-        return ScriptSplitter.StatementAt(Text, Caret, Dialect, CaretStatement, Split) is { } statement ? (statement.Text, statement.Start) : null;
+        return ScriptSplitter.StatementAt(Text, Caret, Dialect, CaretStatement, Split) is { } statement ? (run && statement.Vertical ? statement.Text + "\\G" : statement.Text, statement.Start) : null;
     }
 
     /// <summary>Runs the selection, or the statement at the caret.</summary>
     [RelayCommand]
-    public Task RunAsync() => Target() is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset) : Task.CompletedTask;
+    public Task RunAsync() => SelectionLength == 0 && _services.Settings.Current.Execution.ChooseStatement ? ChooseAndRunAsync() : RunSelectionOrStatementAsync();
+
+    private Task RunSelectionOrStatementAsync() => Target(run: true) is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset) : Task.CompletedTask;
 
     /// <summary>Runs the selection or the statement at the caret into a new result tab, keeping the previous results.</summary>
     [RelayCommand]
-    public Task RunInNewTabAsync() => Target() is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset, keepResults: true) : Task.CompletedTask;
+    public Task RunInNewTabAsync() => Target(run: true) is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset, keepResults: true) : Task.CompletedTask;
 
     /// <summary>Runs every statement of the console.</summary>
     [RelayCommand]
@@ -1481,8 +1626,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
         if (!keepResults && !execution.NewResultTab)
         {
+            _keptFilters.Clear();
             foreach (var old in Results.Where(r => !r.IsPinned).ToList())
             {
+                if (execution.KeepResultFilter && old.Filter.Length > 0)
+                {
+                    _keptFilters[old.Sql] = old.Filter;
+                }
+
                 Results.Remove(old);
             }
 
@@ -1490,6 +1641,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
 
         _timings.Clear();
+        _serverErrors.Clear();
+        RefreshProblems();
+        StartProgress(script);
         _services.RecentScripts.Remember(Source.Id, Text);
         Snapshot();
         var started = DateTimeOffset.Now;
@@ -1499,6 +1653,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         try
         {
             var connection = await ConnectionAsync().ConfigureAwait(true);
+            var statistics = QueryStatistics && IsMySqlConsole ? await MySqlQueryStatistics.BeginAsync(connection.Session).ConfigureAwait(true) : null;
             ResultTabViewModel? current = null;
             ScriptStatement? statement = null;
             await foreach (var e in _runner!.RunAsync(script, Options(), this, _running.Token).ConfigureAwait(true))
@@ -1507,6 +1662,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 {
                     case StatementStarted s:
                         statement = s.Statement;
+                        ProgressStatement(s.Index);
                         RunningLine = LineOf(_runOffset + s.Statement.Start);
                         if (ShowSentSql)
                         {
@@ -1530,16 +1686,24 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                             StatementEnd = statement is null ? null : _runOffset + statement.End,
                             Enums = Enums(),
                             Follow = FollowMagic,
+                            WrapText = _services.Settings.Current.DataEditor.WrapCellText,
                         };
                         if (execution.MaskSensitiveColumns)
                         {
                             current.Masked.UnionWith(set.Columns.Where(c => ColumnMasking.IsSensitive(c.Name, execution.SensitiveColumns)).Select(c => c.Ordinal));
                         }
+
+                        if (_keptFilters.TryGetValue(current.Sql, out var kept))
+                        {
+                            current.Filter = kept;
+                        }
+
                         Results.Add(current);
                         SelectedResult ??= current;
                         CapResults(current);
                         break;
                     case StatementOutput { Event: RowsChunk chunk } when current is not null:
+                        _progressRows += chunk.Rows.Count;
                         foreach (var row in chunk.Rows)
                         {
                             current.Rows.Add(row);
@@ -1551,6 +1715,13 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         if (ResultsAsText)
                         {
                             Output.Add(await ResultText(current).ConfigureAwait(true));
+                        }
+
+                        if (statement?.Vertical == true)
+                        {
+                            // The mysql client's \G: the rows vertically, in the output.
+                            Output.Add(VerticalText(current));
+                            OutputRequested?.Invoke(this, EventArgs.Empty);
                         }
 
                         if (!IsReadOnly && !Source.Restrictions.NoDataEdits && current.Magics.All(m => m is null))
@@ -1589,7 +1760,16 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             }
 
             lost = failed && !connection.Session.IsOpen;
+            if (statistics is not null && connection.Session.IsOpen)
+            {
+                foreach (var tab in await statistics.EndAsync(connection.Session).ConfigureAwait(true))
+                {
+                    Results.Add(tab);
+                }
+            }
+
             SyncSession(connection);
+            await FollowSqlModeAsync(connection, script, lost).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -1607,6 +1787,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             IsRunning = false;
             IsBusy = false;
             RunningLine = null;
+            StopProgress();
             _running.Dispose();
             _running = null;
             OnPropertyChanged(nameof(Timings));
@@ -1663,6 +1844,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             {
                 CaretRequested?.Invoke(this, (Math.Clamp(at + position - 1, 0, Text.Length), 0));
             }
+
+            AddServerError(statement.Text, at, error);
         }
         else
         {
@@ -1819,6 +2002,26 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [RelayCommand]
     public Task ExplainAnalyzeAsync() => ExplainAsync(analyze: true);
 
+    /// <summary>The plan's view model; MySQL and MariaDB plans also switch to the engine's other EXPLAIN formats.</summary>
+    internal static PlanViewModel PlanOf(Sdk.Plans.QueryPlan plan, IDbSession session, string sql, bool analyze)
+    {
+        if (analyze || session.Server.Product is not ("MySQL" or "MariaDB"))
+        {
+            return new PlanViewModel(plan);
+        }
+
+        var tree = session.Server.Product == "MySQL" && session.Server.Version >= new Version(8, 0, 16);
+        return new PlanViewModel(plan)
+        {
+            EngineFormats = tree ? ["JSON", "TRADITIONAL", "TREE"] : ["JSON", "TRADITIONAL"],
+            ExplainAs = async format =>
+            {
+                var table = await MySqlQueries.TableAsync(session, $"EXPLAIN FORMAT={format} {sql}").ConfigureAwait(true);
+                return table.Columns.Count == 1 ? string.Join('\n', table.Rows.Select(r => r[0])) : MySqlQueries.Aligned(table);
+            },
+        };
+    }
+
     private async Task ExplainAsync(bool analyze)
     {
         if (IsRunning || Target() is not { } target || target.Text.Trim().Length == 0)
@@ -1839,7 +2042,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
             var sql = _variables.Expand(target.Text, Dialect);
             var plan = await plans.ExplainAsync(sql, new ExplainOptions { Analyze = analyze, Buffers = ExplainBuffers, Verbose = ExplainVerbose, Settings = ExplainSettings }).ConfigureAwait(true);
-            var tab = new ResultTabViewModel(Loc.Instance[analyze ? "Plan.AnalyzeTitle" : "Plan.Title"], new PlanViewModel(plan), sql);
+            var tab = new ResultTabViewModel(Loc.Instance[analyze ? "Plan.AnalyzeTitle" : "Plan.Title"], PlanOf(plan, connection.Session, sql, analyze), sql);
             foreach (var old in Results.Where(r => r.Plan is not null && !r.IsPinned).ToList())
             {
                 Results.Remove(old);
@@ -1861,14 +2064,22 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
-    /// <summary>Shows a plan the user pasted (PostgreSQL's EXPLAIN … FORMAT JSON output) as a plan tab.</summary>
+    /// <summary>
+    /// Shows a plan the user pasted as a plan tab: PostgreSQL's EXPLAIN … FORMAT JSON output, or on MySQL and MariaDB
+    /// EXPLAIN FORMAT=JSON, FORMAT=TREE and EXPLAIN ANALYZE output.
+    /// </summary>
     [RelayCommand]
     public void VisualizePlan()
     {
         var text = Target()?.Text ?? Text;
         try
         {
-            var plan = Dude.Drivers.PostgreSql.PostgresSession.ParsePlan(SelectionLength > 0 ? text : Text, Text.Contains("\"Actual Total Time\"", StringComparison.Ordinal));
+            var pasted = SelectionLength > 0 ? text : Text;
+            var plan = Source.DriverId != "mysql"
+                ? Dude.Drivers.PostgreSql.PostgresSession.ParsePlan(pasted, Text.Contains("\"Actual Total Time\"", StringComparison.Ordinal))
+                : pasted.TrimStart().StartsWith('{')
+                    ? Dude.Drivers.MySql.MySqlSession.ParseJsonPlan(pasted, pasted.Contains("\"r_total_time_ms\"", StringComparison.Ordinal))
+                    : Dude.Drivers.MySql.MySqlSession.ParseTreePlan(pasted);
             var tab = new ResultTabViewModel(Loc.Instance["Plan.Pasted"], new PlanViewModel(plan), string.Empty);
             Results.Add(tab);
             SelectedResult = tab;
@@ -1996,6 +2207,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         CheckSpelling();
         _timings.Clear();
         OnPropertyChanged(nameof(Timings));
+        _serverErrors.Clear();
+        RefreshProblems();
         FollowCaret();
     }
 
@@ -2278,7 +2491,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     // ---- Live templates -----------------------------------------------------------------------
 
     /// <summary>The templates of this console's dialect: the user's, then the built-in ones.</summary>
-    public IReadOnlyList<SqlTemplate> Templates => SqlTemplates.All(_services.Settings.Current.Templates, Dialect.Name);
+    public IReadOnlyList<SqlTemplate> Templates => SqlTemplates.All([.. _services.Settings.Current.Templates, .. SharedTemplates], Dialect.Name);
 
     /// <summary>Values of the automatic template variables now.</summary>
     public TemplateContext TemplateContext => new(DateTimeOffset.Now, Environment.UserName, CurrentSchema);
@@ -2388,6 +2601,32 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     }
 
     public void TrimLines() => EditLines(SqlEditing.TrimLines);
+
+    /// <summary>The keywords of the selection, or of the whole text, in upper or lower case (names and strings stay as they are).</summary>
+    public void RecaseKeywords(bool upper)
+    {
+        var (start, length) = SelectionLength > 0 ? (SelectionStart, SelectionLength) : (0, Text.Length);
+        var text = SqlEditing.Recase(Text.Substring(start, length), Dialect, upper ? WordCase.Upper : WordCase.Lower);
+        Edit(start, length, text, start, text.Length);
+    }
+
+    /// <summary>Removes zero-width and control characters from the selection, or the whole text; special spaces become plain ones.</summary>
+    public void RemoveInvisible()
+    {
+        var (start, length) = SelectionLength > 0 ? (SelectionStart, SelectionLength) : (0, Text.Length);
+        Edit(start, length, SqlEditing.RemoveInvisible(Text.Substring(start, length)));
+    }
+
+    /// <summary>Long lines wrap at the editor's edge (this console only).</summary>
+    [ObservableProperty]
+    public partial bool WordWrap { get; set; }
+
+    /// <summary>The font size of this console's editor relative to the editor font of Settings (other editors keep theirs).</summary>
+    [ObservableProperty]
+    public partial double EditorZoom { get; set; } = 1.0;
+
+    /// <summary>One step bigger (+1), smaller (-1), or back to the settings' size (0); between half and three times the size.</summary>
+    public void ZoomEditor(int step) => EditorZoom = step == 0 ? 1.0 : Math.Clamp(Math.Round(EditorZoom + (step * 0.1), 1), 0.5, 3.0);
 
     /// <summary>The selected values as an IN list.</summary>
     public void ToInList()
@@ -2629,9 +2868,16 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     private void CapResults(ResultTabViewModel newest)
     {
         var cap = _services.Settings.Current.Execution.MaxResultTabs;
+        var closed = 0;
         while (cap > 0 && Results.Count > cap && Results.FirstOrDefault(r => !r.IsPinned && r != newest) is { } oldest)
         {
             Results.Remove(oldest);
+            closed++;
+        }
+
+        if (closed > 0)
+        {
+            Output.Add(Loc.Instance.Format("Console.ResultsCapped", closed, cap));
         }
     }
 
@@ -2750,6 +2996,13 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     [RelayCommand]
     public void CloseShownQuery() => ShownQuery = null;
+
+    /// <summary>Characters of a value a result cell shows (Settings, 0 shows all).</summary>
+    public int MaxShownValueLength => _services.Settings.Current.Execution.MaxShownValueLength;
+
+    /// <summary>Copies one value: as the grid shows it, or as an SQL literal of the console's dialect (NULL unquoted).</summary>
+    public void CopyValue(object? value, bool quoted) =>
+        CopyRequested?.Invoke(this, quoted ? value is null ? "NULL" : Dialect.Literal(value) : ResultTabViewModel.ValueText(value));
 
     /// <summary>Copies rows of a result (the given ones, or all) as TSV, CSV, JSON or INSERT statements.</summary>
     public async Task CopyRowsAsync(ResultTabViewModel result, IReadOnlyList<object?[]>? rows, ExportFormat format)
@@ -2939,6 +3192,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         if (_connection is { } connection)
         {
             _connection = null;
+            UseServer(null);
             connection.Session.MessageReceived -= OnServerMessage;
             await connection.DisposeAsync().ConfigureAwait(true);
         }

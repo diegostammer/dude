@@ -28,6 +28,9 @@ public enum TokenKind
 
     /// <summary>Anything the lexer does not understand (kept so that text round-trips).</summary>
     Unknown,
+
+    /// <summary>A server-side variable: MySQL's @user and @@[global.|session.]system variables.</summary>
+    ServerVariable,
 }
 
 /// <summary>One token: its kind, where it is, and its exact text.</summary>
@@ -48,8 +51,10 @@ public readonly record struct Token(TokenKind Kind, int Start, int Length, strin
 
 /// <summary>
 /// Splits SQL into tokens following a dialect's rules: comments (nested where allowed), standard and escape strings,
-/// dollar quoting, quoted identifiers, numbers, operators, bind parameters and ${variables}. Every character of the
-/// input belongs to exactly one token, so joining the token texts gives the input back.
+/// dollar quoting, quoted identifiers, numbers, operators, bind parameters and ${variables}; in MySQL also executable
+/// comments, whose markers (/*!80013 and */) are comment tokens around ordinary code tokens when the server runs them,
+/// double-quoted strings, character set introducers, @ and @@ variables, := and the client's \g and \G. Every
+/// character of the input belongs to exactly one token, so joining the token texts gives the input back.
 /// </summary>
 public static class SqlLexer
 {
@@ -57,21 +62,56 @@ public static class SqlLexer
 
     private static readonly Func<char, bool> Digit = char.IsAsciiDigit;
 
+    /// <summary>Characters of an unquoted @ or @@ variable name (dots for scopes and component variables).</summary>
+    private static readonly Func<char, bool> VariableChar = ch => char.IsLetterOrDigit(ch) || ch is '_' or '$' or '.';
+
+    /// <summary>Character sets MySQL and MariaDB accept as string introducers (_utf8mb4'…').</summary>
+    private static readonly HashSet<string> Charsets = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "armscii8", "ascii", "big5", "binary", "cp1250", "cp1251", "cp1256", "cp1257", "cp850", "cp852", "cp866", "cp932", "dec8",
+        "eucjpms", "euckr", "filename", "gb18030", "gb2312", "gbk", "geostd8", "greek", "hebrew", "hp8", "keybcs2", "koi8r", "koi8u",
+        "latin1", "latin2", "latin5", "latin7", "macce", "macroman", "sjis", "swe7", "tis620", "ucs2", "ujis", "utf16", "utf16le",
+        "utf32", "utf8", "utf8mb3", "utf8mb4",
+    };
+
     public static IReadOnlyList<Token> Tokenize(string sql, SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(sql);
         ArgumentNullException.ThrowIfNull(dialect);
         var tokens = new List<Token>();
         var i = 0;
+        var executable = false;
         while (i < sql.Length)
         {
-            var token = Next(sql, i, dialect);
+            Token token;
+            if (executable && sql[i] == '*' && i + 1 < sql.Length && sql[i + 1] == '/')
+            {
+                // The end of an executable comment whose code was read as tokens.
+                token = Make(TokenKind.BlockComment, sql, i, i + 2);
+                executable = false;
+            }
+            else
+            {
+                token = Next(sql, i, dialect);
+                executable |= IsExecutableOpener(token);
+            }
+
             tokens.Add(token);
             i = token.End;
         }
 
         return tokens;
     }
+
+    /// <summary>The opening marker of an executable comment the server runs (/*!, /*!80013, /*M!100301), followed by code tokens.</summary>
+    public static bool IsExecutableOpener(Token token) =>
+        token.Kind == TokenKind.BlockComment && !token.Unterminated && token.Text.Length >= 3 && token.Text[2] is '!' or 'M' && !token.Text.EndsWith("*/", StringComparison.Ordinal);
+
+    /// <summary>An executable comment's opener or closer: comment tokens that tools removing comments must keep.</summary>
+    public static bool IsExecutableMarker(Token token) => IsExecutableOpener(token) || (token.Kind == TokenKind.BlockComment && token.Text == "*/");
+
+    /// <summary>The mysql client's \g or \G (the only two-character punctuation).</summary>
+    public static bool IsClientTerminator(Token token) => token.Kind == TokenKind.Punctuation && token.Length == 2;
 
     /// <summary>Tokens without whitespace and comments.</summary>
     public static IReadOnlyList<Token> Significant(string sql, SqlDialect dialect) => [.. Tokenize(sql, dialect).Where(t => !t.IsTrivia)];
@@ -92,7 +132,9 @@ public static class SqlLexer
             return Make(TokenKind.Whitespace, s, i, end);
         }
 
-        if (c == '-' && At(i + 1) == '-' || dialect.ExtraLineComments.Any(m => string.CompareOrdinal(s, i, m, 0, m.Length) == 0))
+        // MySQL needs whitespace (or a control character, or the end) after "--": "1--1" is arithmetic.
+        if ((c == '-' && At(i + 1) == '-' && !(dialect.DashCommentNeedsSpace && i + 2 < s.Length && s[i + 2] > ' '))
+            || dialect.ExtraLineComments.Any(m => string.CompareOrdinal(s, i, m, 0, m.Length) == 0))
         {
             var end = s.IndexOf('\n', i);
             return Make(TokenKind.LineComment, s, i, end < 0 ? s.Length : end);
@@ -100,7 +142,7 @@ public static class SqlLexer
 
         if (c == '/' && At(i + 1) == '*')
         {
-            return BlockComment(s, i, dialect.NestedBlockComments);
+            return dialect.ExecutableComments && ExecutableOpener(s, i, dialect) is { } opener ? opener : BlockComment(s, i, dialect.NestedBlockComments);
         }
 
         if (c == '$' && At(i + 1) == '{')
@@ -135,7 +177,7 @@ public static class SqlLexer
                 : Delimited(s, i, i + 2, '"', '"');
         }
 
-        if (c == '\'')
+        if (c == '\'' || (c == '"' && dialect.DoubleQuotedStrings))
         {
             return QuotedString(s, i, i, dialect.BackslashEscapes);
         }
@@ -160,7 +202,30 @@ public static class SqlLexer
         {
             var end = Scan(s, i, ch => char.IsLetterOrDigit(ch) || ch is '_' or '$');
             var word = s[i..end];
+            if (dialect.CharsetIntroducers && c == '_' && Charsets.Contains(word[1..]))
+            {
+                // _utf8mb4'text' is one string; an introducer standing apart (_binary 0x41) reads as a keyword.
+                return end < s.Length && (s[end] == '\'' || (s[end] == '"' && dialect.DoubleQuotedStrings))
+                    ? QuotedString(s, i, end, dialect.BackslashEscapes)
+                    : Make(TokenKind.Keyword, s, i, end);
+            }
+
             return Make(dialect.Keywords.Contains(word) ? TokenKind.Keyword : TokenKind.Identifier, s, i, end);
+        }
+
+        if (c == '@' && dialect.ServerVariables)
+        {
+            return ServerVariable(s, i, dialect);
+        }
+
+        if (c == ':' && At(i + 1) == '=' && dialect.ColonAssignment)
+        {
+            return Make(TokenKind.Operator, s, i, i + 2);
+        }
+
+        if (c == '\\' && At(i + 1) is 'g' or 'G' && !char.IsLetterOrDigit(At(i + 2)) && dialect.ClientTerminators)
+        {
+            return Make(TokenKind.Punctuation, s, i, i + 2);
         }
 
         // Named parameters :name and @name; "::" is a cast, "@@" a system variable in some dialects.
@@ -219,6 +284,43 @@ public static class SqlLexer
         return end < s.Length && s[end] == '$' && !(end > i + 1 && char.IsAsciiDigit(s[i + 1])) ? s[i..(end + 1)] : null;
     }
 
+    /// <summary>
+    /// The opener of an executable comment the server runs ("/*!", "/*!80013", "/*M!100301"), or null for a comment
+    /// that stays a comment: an ordinary one, or one for another product or a newer version.
+    /// </summary>
+    private static Token? ExecutableOpener(string s, int i, SqlDialect dialect)
+    {
+        var mariaDb = i + 3 < s.Length && s[i + 2] == 'M' && s[i + 3] == '!';
+        var bang = mariaDb ? i + 3 : i + 2;
+        if (bang >= s.Length || s[bang] != '!')
+        {
+            return null;
+        }
+
+        var digitsEnd = Scan(s, bang + 1, Digit);
+        var digits = digitsEnd - bang - 1 is 5 or 6 ? s[(bang + 1)..digitsEnd] : string.Empty;
+        return dialect.RunsExecutableComment(mariaDb, digits) ? Make(TokenKind.BlockComment, s, i, bang + 1 + digits.Length) : null;
+    }
+
+    /// <summary>@name, @'name', @`name`, @"name" (user variables) or @@[scope.]name (system variables).</summary>
+    private static Token ServerVariable(string s, int i, SqlDialect dialect)
+    {
+        var next = i + 1 < s.Length ? s[i + 1] : '\0';
+        if (next == '@')
+        {
+            return Make(TokenKind.ServerVariable, s, i, Scan(s, i + 2, VariableChar));
+        }
+
+        if (next == '\'' || next == '"' || next == dialect.IdentifierOpenQuote)
+        {
+            var quoted = next == '\'' || (next == '"' && dialect.DoubleQuotedStrings) ? QuotedString(s, i + 1, i + 1, dialect.BackslashEscapes) : Delimited(s, i + 1, i + 1, next, next == dialect.IdentifierOpenQuote ? dialect.IdentifierCloseQuote : next);
+            return new Token(TokenKind.ServerVariable, i, quoted.End - i, s[i..quoted.End]) { Unterminated = quoted.Unterminated };
+        }
+
+        var end = Scan(s, i + 1, VariableChar);
+        return end == i + 1 ? Make(TokenKind.Operator, s, i, i + 1) : Make(TokenKind.ServerVariable, s, i, end);
+    }
+
     private static Token BlockComment(string s, int start, bool nested)
     {
         var depth = 0;
@@ -248,9 +350,10 @@ public static class SqlLexer
         return Make(TokenKind.BlockComment, s, start, s.Length) with { Unterminated = true };
     }
 
-    /// <summary>A '…' string starting at <paramref name="start"/> whose opening quote is at <paramref name="quote"/>; '' always escapes a quote.</summary>
+    /// <summary>A '…' (or "…") string starting at <paramref name="start"/> whose opening quote is at <paramref name="quote"/>; a doubled quote always escapes it.</summary>
     private static Token QuotedString(string s, int start, int quote, bool backslash)
     {
+        var mark = s[quote];
         var i = quote + 1;
         while (i < s.Length)
         {
@@ -258,9 +361,9 @@ public static class SqlLexer
             {
                 i += 2;
             }
-            else if (s[i] == '\'')
+            else if (s[i] == mark)
             {
-                if (i + 1 < s.Length && s[i + 1] == '\'')
+                if (i + 1 < s.Length && s[i + 1] == mark)
                 {
                     i += 2;
                 }

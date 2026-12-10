@@ -8,6 +8,7 @@ using Dude.Core.Connections;
 using Dude.Core.Tasks;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Sessions;
 using Dude.Tools.Import;
 using Dude.Tools.Transfer;
 
@@ -46,6 +47,9 @@ public sealed partial class TransferColumn : ObservableObject
 public sealed partial class TransferDocumentViewModel : SourceDocument
 {
     public const string KindName = "transfer";
+
+    /// <summary>Each copy has a tab of its own (copying from another table opens another).</summary>
+    public override string ObjectKey => Id!;
 
     public TransferDocumentViewModel(AppServices services, DataSource source, TableRef table, IEnumerable<string> columns, IEnumerable<string> keys, string? id = null)
         : base(services, source, KindName, id ?? $"{KindName}:{source.Id:N}:{Guid.NewGuid():N}:{table.Schema}.{table.Name}", Loc.Instance.Format("Transfer.Title", table.Name))
@@ -99,6 +103,10 @@ public sealed partial class TransferDocumentViewModel : SourceDocument
     [ObservableProperty]
     public partial bool CommitEachBatch { get; set; }
 
+    /// <summary>Create the target table first (unless it exists), with the source's column types in the target's SQL.</summary>
+    [ObservableProperty]
+    public partial bool CreateTable { get; set; }
+
     /// <summary>A condition the copied rows meet (SQL of the source).</summary>
     [ObservableProperty]
     public partial string Filter { get; set; } = string.Empty;
@@ -150,9 +158,15 @@ public sealed partial class TransferDocumentViewModel : SourceDocument
         var task = Services.Tasks.Run(Title ?? KindName, async (progress, token) =>
         {
             await using var from = await Services.Connections.OpenAsync(Source, Services.DataSources, cancellationToken: token).ConfigureAwait(false);
-            var data = await RowTransfer.ReadAsync(from.Session, Dialect, Table, [.. plan.Columns.Select(c => c.Source)], Filter, token).ConfigureAwait(false);
+            IReadOnlyList<ColumnInfo> types = [];
+            var data = await RowTransfer.ReadAsync(from.Session, Dialect, Table, [.. plan.Columns.Select(c => c.Source)], Filter, token, read => types = read).ConfigureAwait(false);
             await using var to = await Services.Connections.OpenAsync(target, Services.DataSources, cancellationToken: token).ConfigureAwait(false);
             var targetDialect = Services.Drivers.Get(target.DriverId).Dialect;
+            if (CreateTable)
+            {
+                plan = plan with { CreateTableSql = RowTransfer.CreateTable(into, [.. plan.Columns.Select(c => c.Target)], types, Dialect, targetDialect) };
+            }
+
             var rows = new Progress<long>(n =>
             {
                 var share = data.Rows.Count == 0 ? 1 : (double)n / data.Rows.Count;

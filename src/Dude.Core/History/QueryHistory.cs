@@ -98,9 +98,18 @@ public sealed class QueryHistory : IDisposable
     /// <summary>Raised after an entry is added (for the live SQL log).</summary>
     public event EventHandler<HistoryEntry>? Added;
 
+    /// <summary>Statements longer than this many characters are not kept (0 keeps all); read at each <see cref="Add"/>.</summary>
+    public Func<int> MaxStatementLength { get; set; } = () => 0;
+
+    /// <summary>Keeps <paramref name="entry"/>; one longer than <see cref="MaxStatementLength"/> is returned unsaved (Id 0).</summary>
     public HistoryEntry Add(HistoryEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        if (MaxStatementLength() is > 0 and var max && entry.Sql.Length > max)
+        {
+            return entry;
+        }
+
         HistoryEntry saved;
         lock (_lock)
         {

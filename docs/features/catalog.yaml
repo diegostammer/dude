@@ -3565,10 +3565,10 @@
   source_urls:
   - https://dbxio.com/en/docs/driver-management
   variants: []
-  milestone: M2
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: CONN-0199
   key: connectivity|connection url parsing
   title: Connection URL parsing
@@ -3666,10 +3666,10 @@
   source_urls:
   - https://dbxio.com/en/docs/ssh-tunnel
   variants: []
-  milestone: M2
+  milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0205
   key: connectivity|remote sqlite over ssh
   title: Remote SQLite over SSH
@@ -3869,7 +3869,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: equivalent
 - id: CONN-0216
   key: connectivity|ssh tunnel plink openssh
   title: SSH tunnel via plink or OpenSSH
@@ -4425,10 +4425,10 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_http_settings.html
   variants: []
-  milestone: M2
+  milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0249
   key: connectivity|ssh http tunnel mutually exclusive
   title: SSH and HTTP tunnels are mutually exclusive
@@ -6041,7 +6041,7 @@
   source_urls:
   - https://support-public.cfm.quest.com/80563_ToadDataPoint_2025_R2_ReleaseNotes.pdf
   variants: []
-  milestone: M3
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -6696,10 +6696,10 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/data-sources-and-drivers-dialog.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: EXPL-0038
   key: explorer|database tree data source object
   title: Database tree of data sources and objects
@@ -11751,7 +11751,7 @@
   - Query tabs
   - Query versus file tabs
   - SQL query tabs
-  milestone: M3
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -12157,10 +12157,10 @@
   source_urls:
   - https://github.com/t8y2/dbx
   variants: []
-  milestone: M2
+  milestone: M6
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: EDIT-0129
   key: sql-editor|bookmark acros sql tabs
   title: Bookmarks across SQL tabs
@@ -14013,10 +14013,10 @@
   source_urls:
   - https://tabularis.dev/wiki/editor
   variants: []
-  milestone: M2
+  milestone: M6
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: EDIT-0244
   key: sql-editor|text transform list conversion
   title: Text transforms and IN-list conversion
@@ -22560,10 +22560,10 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Working-with-Spatial-GIS-data/
   variants: []
-  milestone: M2
+  milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: GRID-0108
   key: results-grid|curved geometry display
   title: Curved geometry display
@@ -33310,10 +33310,10 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Schema-compare/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: CMPR-0040
   key: compare-sync|schema compare create alter drop toggle
   title: Schema compare create/alter/drop toggles
@@ -34961,7 +34961,7 @@
   source_urls:
   - https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/migrating-third-party-databases.html
   variants: []
-  milestone: M3
+  milestone: M5
   acceptance: null
   tests: []
   status: planned
@@ -36685,10 +36685,10 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/admin/index.html
   variants: []
-  milestone: M2
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: ADMN-0030
   key: admin-security|multiple sign method team premium
   title: Multiple sign-in methods (Team Premium)
@@ -36702,10 +36702,10 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/admin/auth/index.html
   variants: []
-  milestone: M2
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: ADMN-0031
   key: admin-security|fine grained database table permission team premium
   title: Fine-grained database and table permissions (Team Premium)
@@ -36719,10 +36719,10 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/admin/permissions/index.html
   variants: []
-  milestone: M2
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: ADMN-0032
   key: admin-security|environment variable configuration web deployment
   title: Environment-variable configuration for web deployments
@@ -36736,10 +36736,10 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/customization/index.html
   variants: []
-  milestone: M2
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: ADMN-0033
   key: admin-security|export path remote download hardening
   title: Export path and remote download hardening
@@ -36955,10 +36955,10 @@
   source_urls:
   - https://dbxio.com/en/docs/getting-started
   variants: []
-  milestone: M2
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: ADMN-0046
   key: admin-security|table maintenance optimize check analyze repair
   title: Table maintenance (optimize, check, analyze, repair)
@@ -41003,10 +41003,10 @@
   source_urls:
   - https://tablepro.app/features/querying
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: MONI-0121
   key: monitoring-performance|table health check
   title: Table health checks
@@ -53127,7 +53127,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: equivalent
 - id: EXTN-0058
   key: extensibility|rest data service integration
   title: REST Data Services integration

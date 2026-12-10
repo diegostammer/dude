@@ -4,9 +4,15 @@ using Dude.Sdk.Sessions;
 
 namespace Dude.App.ViewModels;
 
-/// <summary>SQL the explorer runs on objects (rename, drop, comment, truncate, call), in PostgreSQL's syntax.</summary>
-public static class ObjectSql
+/// <summary>
+/// SQL the explorer runs on objects (rename, drop, comment, truncate, call), in PostgreSQL's syntax or, for the MySQL
+/// dialect, in MySQL's and MariaDB's (RENAME TABLE, DROP INDEX … ON, ALTER TABLE … COMMENT, routines without argument lists).
+/// </summary>
+public static partial class ObjectSql
 {
+    /// <summary>The dialect is MySQL's (MySQL, MariaDB and the servers that speak their protocol).</summary>
+    public static bool IsMySql(SqlDialect? dialect) => dialect?.Name == "MySQL";
+
     /// <summary>The SQL keyword of an object kind in DDL, or null when the explorer does not change that kind.</summary>
     public static string? Keyword(ObjectKind kind) => kind switch
     {
@@ -38,21 +44,29 @@ public static class ObjectSql
         var name = target.Kind is ObjectKind.Schema or ObjectKind.Extension or ObjectKind.Role or ObjectKind.Database
             ? dialect.QuoteIfNeeded(target.Name)
             : dialect.Qualify([target.Ancestor(ObjectKind.Schema)?.Name, target.Name]);
-        return target.Routine is { } routine ? $"{name}({routine.Arguments})" : name;
+        return target.Routine is { } routine && !IsMySql(dialect) ? $"{name}({routine.Arguments})" : name;
     }
 
     /// <summary>The table a column, key or trigger belongs to.</summary>
     private static string Owner(DbObject target, SqlDialect dialect) => Name(target.Parent!, dialect);
 
-    public static bool CanRename(DbObject target) => Keyword(target.Kind) is not null && target.Kind is not ObjectKind.Extension;
+    public static bool CanRename(DbObject target, SqlDialect? dialect = null) =>
+        IsMySql(dialect) ? MySqlRenames(target) : Keyword(target.Kind) is not null && target.Kind is not ObjectKind.Extension;
 
-    public static bool CanDrop(DbObject target) => Keyword(target.Kind) is not null && target.Kind is not ObjectKind.Column;
+    public static bool CanDrop(DbObject target, SqlDialect? dialect = null) =>
+        IsMySql(dialect) ? MySqlKeyword(target.Kind) is not null && target.Kind is not ObjectKind.Column : Keyword(target.Kind) is not null && target.Kind is not ObjectKind.Column;
 
-    public static bool CanComment(DbObject target) => Keyword(target.Kind) is not null;
+    public static bool CanComment(DbObject target, SqlDialect? dialect = null) =>
+        IsMySql(dialect) ? target.Kind is ObjectKind.Table or ObjectKind.Column or ObjectKind.Function or ObjectKind.Procedure or ObjectKind.Job : Keyword(target.Kind) is not null;
 
     public static string Rename(DbObject target, string newName, SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(target);
+        if (IsMySql(dialect))
+        {
+            return MySqlRename(target, newName, dialect);
+        }
+
         var to = dialect.QuoteIfNeeded(newName);
         return target.Kind switch
         {
@@ -66,6 +80,11 @@ public static class ObjectSql
     public static string Drop(DbObject target, SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(target);
+        if (IsMySql(dialect))
+        {
+            return MySqlDrop(target, dialect);
+        }
+
         return target.Kind switch
         {
             ObjectKind.Trigger => $"DROP TRIGGER {dialect.QuoteIfNeeded(target.Name)} ON {Owner(target, dialect)};",
@@ -78,6 +97,11 @@ public static class ObjectSql
     public static string Comment(DbObject target, string? text, SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(target);
+        if (IsMySql(dialect))
+        {
+            return MySqlComment(target, text, dialect);
+        }
+
         var value = string.IsNullOrEmpty(text) ? "NULL" : dialect.StringLiteral(text);
         return target.Kind switch
         {
@@ -97,7 +121,8 @@ public static class ObjectSql
     {
         ArgumentNullException.ThrowIfNull(routine);
         var name = dialect.Qualify([routine.Ancestor(ObjectKind.Schema)?.Name, routine.Name]);
-        return routine.Kind == ObjectKind.Procedure ? $"CALL {name}({arguments});" : $"SELECT * FROM {name}({arguments});";
+        return routine.Kind == ObjectKind.Procedure ? $"CALL {name}({arguments});"
+            : IsMySql(dialect) ? $"SELECT {name}({arguments});" : $"SELECT * FROM {name}({arguments});";
     }
 
     /// <summary>Runs one statement and returns the rows of its first result; a server error becomes an exception.</summary>

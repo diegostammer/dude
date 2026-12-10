@@ -161,6 +161,8 @@ public sealed class User
             .FirstOrDefault(m => m.IsEffectivelyVisible && m.Header as string == item)
             ?? throw new InvalidOperationException($"The context menu has no visible item \"{item}\".");
         menuItem.IsEffectivelyEnabled.ShouldBeTrue($"menu item \"{item}\" is disabled");
+        menuItem.BringIntoView(); // a menu taller than the window scrolls, as a user would scroll it
+        Harness.Pump();
         Click(menuItem);
     }
 
@@ -295,13 +297,25 @@ public sealed class User
         Harness.Pump();
         var surface = TopLevel.GetTopLevel(control) ?? throw new InvalidOperationException("The control is not on screen.");
         Shown(control).ShouldBeTrue($"{control.GetType().Name} is not visible or not enabled");
-        var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), surface)
-            ?? throw new InvalidOperationException("The control has no position on screen.");
-        if (surface.InputHitTest(point) is Visual hit && hit != control && !hit.GetVisualAncestors().Contains(control) && !control.GetVisualAncestors().Contains(hit))
-        {
-            throw new InvalidOperationException($"{Describe(control)} is covered by {Describe(hit)} at {point}.");
-        }
 
-        return (surface, point);
+        // Hit testing uses the rendered scene, which can lag a scroll by a frame under load: a user clicks once the screen
+        // shows the control, so wait (briefly) for it to be drawn there. A control that stays covered is a real overlap.
+        for (var attempt = 0; ; attempt++)
+        {
+            var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), surface)
+                ?? throw new InvalidOperationException("The control has no position on screen.");
+            if (surface.InputHitTest(point) is not Visual hit || hit == control || hit.GetVisualAncestors().Contains(control) || control.GetVisualAncestors().Contains(hit))
+            {
+                return (surface, point);
+            }
+
+            if (attempt == 50)
+            {
+                throw new InvalidOperationException($"{Describe(control)} is covered by {Describe(hit)} at {point}.");
+            }
+
+            Thread.Sleep(10);
+            Harness.Pump();
+        }
     }
 }

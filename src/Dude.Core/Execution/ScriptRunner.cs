@@ -272,7 +272,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                     RememberedParameters[name] = value;
                 }
 
-                var (bound, parameters) = Parameters.Bind(sql, markers, values, i => "$" + i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                var (bound, parameters) = Parameters.Bind(sql, markers, values, dialect.ParameterPlaceholder);
                 sql = bound;
                 execution = execution with { Parameters = parameters };
             }

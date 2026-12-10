@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Dude.Tools/Dude.Tools.csproj" />
     <ProjectReference Include="../../src/Dude.Drivers.PostgreSql/Dude.Drivers.PostgreSql.csproj" />
+    <ProjectReference Include="../../src/Dude.Drivers.MySql/Dude.Drivers.MySql.csproj" />
     <ProjectReference Include="../Dude.Testing/Dude.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>

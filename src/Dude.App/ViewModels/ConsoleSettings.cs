@@ -56,6 +56,36 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool KeepResultFilter
+    {
+        get => S.Execution.KeepResultFilter;
+        set
+        {
+            S.Execution.KeepResultFilter = value;
+            Save();
+        }
+    }
+
+    public int MaxShownValueLength
+    {
+        get => S.Execution.MaxShownValueLength;
+        set
+        {
+            S.Execution.MaxShownValueLength = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public int MaxHistoryLength
+    {
+        get => S.Execution.MaxHistoryLength;
+        set
+        {
+            S.Execution.MaxHistoryLength = Math.Max(0, value);
+            Save();
+        }
+    }
+
     public bool MergeResults
     {
         get => S.Execution.MergeResults;
@@ -373,6 +403,26 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         set
         {
             S.Execution.SingleBatch = value;
+            Save();
+        }
+    }
+
+    public int ProgressIntervalMs
+    {
+        get => S.Execution.ProgressIntervalMs;
+        set
+        {
+            S.Execution.ProgressIntervalMs = Math.Clamp(value, 0, 60_000);
+            Save();
+        }
+    }
+
+    public bool ChooseStatement
+    {
+        get => S.Execution.ChooseStatement;
+        set
+        {
+            S.Execution.ChooseStatement = value;
             Save();
         }
     }

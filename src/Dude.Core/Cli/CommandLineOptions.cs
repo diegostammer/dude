@@ -110,9 +110,15 @@ public sealed record CommandLineOptions
     /// <summary>Bring the running window to the front.</summary>
     public bool Focus { get; init; }
 
+    /// <summary>A diagram of the model file named among <see cref="Files"/> to show (by name).</summary>
+    public string? Diagram { get; init; }
+
+    /// <summary>Saves the model's diagram (<see cref="Diagram"/>, or its first) as a PNG image to this file.</summary>
+    public string? ExportPng { get; init; }
+
     /// <summary>Asks something of DUDE beyond starting it (a connection, a link, a window action).</summary>
     public bool HasActions => Workspace is not null || Files.Count > 0 || Urls.Count > 0 || Connect is not null || DataSource is not null || Host is not null
-        || CloseTabs || DisconnectAll || Quit || Focus;
+        || CloseTabs || DisconnectAll || Quit || Focus || Diagram is not null || ExportPng is not null;
 
     public const string HelpText = """
         Usage: dude [options] [files...]
@@ -155,6 +161,12 @@ public sealed record CommandLineOptions
           --ssh <[user@]host[:port]> [--ssh-key <file>]
                                   Tunnel through this SSH server.
           --console               Open a query console on the connection.
+
+        Models (also sent to a DUDE that is already running):
+          <model.dudemodel> --diagram <name>
+                                  Open the model and show this diagram.
+          <model.dudemodel> [--diagram <name>] --export-png <file>
+                                  Save the diagram (or the model's first) as a PNG image; add --quit to exit afterwards.
 
         Controlling a running DUDE:
           --focus                 Bring its window to the front.
@@ -329,6 +341,12 @@ public static class CommandLineParser
                     break;
                 case "--focus":
                     options = options with { Focus = true };
+                    break;
+                case "--diagram":
+                    options = options with { Diagram = Value() };
+                    break;
+                case "--export-png":
+                    options = options with { ExportPng = Value() };
                     break;
                 case "--version":
                     options = options with { ShowVersion = true };

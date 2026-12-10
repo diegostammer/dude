@@ -36,6 +36,9 @@ public sealed record DriverProperty(string Name, DriverPropertyType Type, string
 
     /// <summary>Group shown in the driver properties editor (e.g. "Network", "Performance").</summary>
     public string Category { get; init; } = "General";
+
+    /// <summary>Choices that weaken the connection's security: the user confirms them before they are set.</summary>
+    public IReadOnlyList<string> ConfirmChoices { get; init; } = [];
 }
 
 /// <summary>Static facts about a driver, known before connecting.</summary>
@@ -66,6 +69,12 @@ public sealed record DriverInfo
     public bool SupportsSocket { get; init; }
 
     public bool SupportsTls { get; init; } = true;
+
+    /// <summary>
+    /// The engine has one level of namespaces, which it calls databases (MySQL, MariaDB): the inspector returns them as
+    /// the schemas of a single catalog node, and user interfaces call them databases and skip the catalog level.
+    /// </summary>
+    public bool SchemasAreDatabases { get; init; }
 
     public IReadOnlyList<DriverProperty> Properties { get; init; } = [];
 
@@ -101,6 +110,9 @@ public interface IDriver
 
     /// <summary>Forms and statements that create and change objects, or null when the engine has none.</summary>
     Design.IObjectDesigner? Designer => null;
+
+    /// <summary>Forward and reverse engineering of data models, or null when the engine has none.</summary>
+    Modeling.IModelSql? ModelSql => null;
 
     /// <summary>The routine debugger, or null when the engine has none.</summary>
     Debugging.IRoutineDebugger? Debugger => null;

@@ -51,9 +51,10 @@ public sealed partial class TodoToolViewModel : Tool
     {
         Rows.Clear();
         var patterns = _services.Settings.Current.Editor.TodoPatterns.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        foreach (var (tab, title, text) in Tabs?.Invoke() ?? [])
+        foreach (var (tab, title, text) in Tabs is { } tabs ? tabs() : [])
         {
-            foreach (var item in Todos.Find(text, Dude.Drivers.PostgreSql.PostgresDialect.Instance, patterns)
+            var dialect = tab is QueryConsoleViewModel console ? console.Dialect : Dude.Drivers.PostgreSql.PostgresDialect.Instance;
+            foreach (var item in Todos.Find(text, dialect, patterns)
                          .Where(i => Filter.Length == 0 || i.Text.Contains(Filter, StringComparison.OrdinalIgnoreCase)))
             {
                 Rows.Add(new TodoRow(title, item.Line, item.Text, () => Reveal?.Invoke(tab, item.Line)));

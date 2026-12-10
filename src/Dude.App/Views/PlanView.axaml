@@ -27,6 +27,10 @@
     <Border DockPanel.Dock="Top" Padding="8,4" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <ComboBox ItemsSource="{Binding Views}" SelectedItem="{Binding View}" MinWidth="110" AutomationProperties.Name="{l:Tr Plan.View}"
+                    ToolTip.Tip="{l:Tr Plan.View}" />
+          <ComboBox ItemsSource="{Binding EngineFormats}" SelectedItem="{Binding EngineFormat}" MinWidth="120" IsVisible="{Binding HasEngineFormats}"
+                    AutomationProperties.Name="{l:Tr Plan.Format}" ToolTip.Tip="{l:Tr Plan.Format}" PlaceholderText="{l:Tr Plan.Format}" />
           <TextBlock Text="{l:Tr Plan.Threshold}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
           <NumericUpDown Value="{Binding Threshold}" Minimum="1" Maximum="100" Increment="5" FormatString="0" Width="64" ShowButtonSpinner="False"
                          AutomationProperties.Name="{l:Tr Plan.Threshold}" />
@@ -38,7 +42,7 @@
       </DockPanel>
     </Border>
     <Grid ColumnDefinitions="*,4,280">
-      <TabControl Name="PlanTabs" Padding="0">
+      <TabControl Name="PlanTabs" Padding="0" SelectedIndex="{Binding ViewIndex}">
         <TabItem Header="{l:Tr Plan.Tree}">
           <DockPanel>
             <Grid DockPanel.Dock="Top" ColumnDefinitions="*,120,130,100,56" Margin="28,4,8,2">

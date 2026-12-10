@@ -36,22 +36,60 @@
                   ToolTip.Tip="--schema-only / --data-only" AutomationProperties.Name="{l:Tr Backup.Content}" />
         <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Restore.Schemas}" />
         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Schemas}" PlaceholderText="sales, crm" ToolTip.Tip="{Binding Flags[Schemas]}" AutomationProperties.Name="{l:Tr Restore.Schemas}" />
-        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Restore.Tables}" />
-        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Tables}" PlaceholderText="orders, customers" ToolTip.Tip="{Binding Flags[Tables]}" AutomationProperties.Name="{l:Tr Restore.Tables}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Restore.Tables}" IsVisible="{Binding Shows[Tables]}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Tables}" IsVisible="{Binding Shows[Tables]}" PlaceholderText="orders, customers" ToolTip.Tip="{Binding Flags[Tables]}" AutomationProperties.Name="{l:Tr Restore.Tables}" />
         <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Backup.Jobs}" />
         <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding Jobs}" Minimum="1" Maximum="64" Increment="1" FormatString="0" Width="120" HorizontalAlignment="Left"
                        ToolTip.Tip="{Binding Flags[Jobs]}" AutomationProperties.Name="{l:Tr Backup.Jobs}" />
       </Grid>
+      <StackPanel Spacing="6" IsVisible="{Binding HasFolderTables}">
+        <TextBlock Classes="section" Text="{l:Tr Restore.FolderTables}" />
+        <TextBlock Classes="muted" Text="{l:Tr Restore.FolderTablesHint}" />
+        <Border Classes="card" Padding="6" MaxHeight="220">
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding FolderTables}" ToolTip.Tip="{Binding Flags[Tables]}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DumpObjectChoice">
+                  <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Label}">
+                    <TextBlock Text="{Binding Label}" />
+                  </CheckBox>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </StackPanel>
       <WrapPanel Orientation="Horizontal" ItemSpacing="18" LineSpacing="6">
         <CheckBox IsChecked="{Binding Clean}" Content="{l:Tr Backup.Clean}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[Clean]}" AutomationProperties.Name="{l:Tr Backup.Clean}" />
-        <CheckBox IsChecked="{Binding IfExists}" Content="{l:Tr Backup.IfExists}" IsVisible="{Binding IsNative}" IsEnabled="{Binding Clean}" ToolTip.Tip="{Binding Flags[IfExists]}"
-                  AutomationProperties.Name="{l:Tr Backup.IfExists}" />
+        <CheckBox IsChecked="{Binding IfExists}" Content="{l:Tr Backup.IfExists}" IsEnabled="{Binding Clean}" ToolTip.Tip="{Binding Flags[IfExists]}"
+                  AutomationProperties.Name="{l:Tr Backup.IfExists}">
+          <CheckBox.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="IsNative" />
+              <Binding Path="Shows[IfExists]" />
+            </MultiBinding>
+          </CheckBox.IsVisible>
+        </CheckBox>
         <CheckBox IsChecked="{Binding CreateDatabase}" Content="{l:Tr Backup.CreateDatabase}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[CreateDatabase]}"
                   AutomationProperties.Name="{l:Tr Backup.CreateDatabase}" />
-        <CheckBox IsChecked="{Binding NoOwner}" Content="{l:Tr Backup.NoOwner}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[NoOwner]}" AutomationProperties.Name="{l:Tr Backup.NoOwner}" />
-        <CheckBox IsChecked="{Binding NoPrivileges}" Content="{l:Tr Backup.NoPrivileges}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[NoPrivileges]}"
-                  AutomationProperties.Name="{l:Tr Backup.NoPrivileges}" />
-        <CheckBox IsChecked="{Binding SingleTransaction}" Content="{l:Tr Restore.SingleTransaction}" ToolTip.Tip="{Binding Flags[SingleTransaction]}"
+        <CheckBox IsChecked="{Binding NoOwner}" Content="{l:Tr Backup.NoOwner}" ToolTip.Tip="{Binding Flags[NoOwner]}" AutomationProperties.Name="{l:Tr Backup.NoOwner}">
+          <CheckBox.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="IsNative" />
+              <Binding Path="Shows[NoOwner]" />
+            </MultiBinding>
+          </CheckBox.IsVisible>
+        </CheckBox>
+        <CheckBox IsChecked="{Binding NoPrivileges}" Content="{l:Tr Backup.NoPrivileges}" ToolTip.Tip="{Binding Flags[NoPrivileges]}"
+                  AutomationProperties.Name="{l:Tr Backup.NoPrivileges}">
+          <CheckBox.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="IsNative" />
+              <Binding Path="Shows[NoPrivileges]" />
+            </MultiBinding>
+          </CheckBox.IsVisible>
+        </CheckBox>
+        <CheckBox IsChecked="{Binding SingleTransaction}" Content="{l:Tr Restore.SingleTransaction}" ToolTip.Tip="{Binding Flags[SingleTransaction]}" IsVisible="{Binding Shows[SingleTransaction]}"
                   AutomationProperties.Name="{l:Tr Restore.SingleTransaction}" />
         <CheckBox IsChecked="{Binding ExitOnError}" Content="{l:Tr Restore.ExitOnError}" ToolTip.Tip="{Binding Flags[ExitOnError]}" AutomationProperties.Name="{l:Tr Restore.ExitOnError}" />
       </WrapPanel>

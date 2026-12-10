@@ -55,6 +55,7 @@ public sealed partial class TableEditorView : UserControl
         Hook("GroupBy", e => Run(e.GroupByCurrentColumn));
         Hook("HeatmapColumn", e => Run(e.ToggleHeatmapCurrentColumn));
         Hook("PinColumn", e => Run(e.TogglePinCurrentColumn));
+        Hook("WrapColumn", e => Run(e.ToggleWrapCurrentColumn));
         Hook("HideColumn", e => Run(e.HideCurrentColumn));
         Hook("OpenReferenced", e => Run(e.OpenReferencedRow));
         Hook("RevealColumn", e => Run(e.RevealCurrentColumn));
@@ -71,9 +72,11 @@ public sealed partial class TableEditorView : UserControl
         Hook("NewUuid", e => Run(e.SetNewUuids));
         Hook("UpperCase", e => Run(() => e.TransformCells(t => t.ToUpper(CultureInfo.CurrentCulture))));
         Hook("LowerCase", e => Run(() => e.TransformCells(t => t.ToLower(CultureInfo.CurrentCulture))));
+        Hook("CapitalizeCase", e => Run(() => e.TransformCells(TableEditorViewModel.Capitalize)));
         Hook("TrimText", e => Run(() => e.TransformCells(t => t.Trim())));
         Hook("OpenValue", e => e.OpenValueAsync());
         Hook("ShowOnMap", e => Run(e.ShowOnMap));
+        Hook("OpenOnlineMap", e => e.OpenOnlineMapAsync());
         Hook("LoadFull", e => e.LoadFullValueAsync());
         Hook("SaveValue", e => e.SaveValueAsync());
         Hook("SaveText", e => e.SaveSelectionTextAsync());
@@ -94,6 +97,7 @@ public sealed partial class TableEditorView : UserControl
         Hook("CopyInsert", e => e.CopyToClipboardAsync(ExportFormat.SqlInsert));
         Hook("CopyJson", e => e.CopyToClipboardAsync(ExportFormat.Json));
         Hook("PasteRows", e => e.PasteFromClipboardAsync());
+        Hook("LoadCsv", e => e.LoadCsvAsync());
     }
 
     /// <summary>Extends the selection: the cell's row → its whole column (every row) → the whole grid (every column).</summary>
@@ -278,7 +282,8 @@ public sealed partial class TableEditorView : UserControl
         foreach (var column in _editor.VisibleColumns)
         {
             _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer!.IsReadOnly(column.Ordinal), choices: _editor.ChoicesFor(column), look: EditableGrid.LookOf(column, settings),
-                suggestions: settings.SuggestValues && column.ClrType == typeof(string) ? () => _editor.SuggestionsFor(column.Ordinal) : null)); // columns exist once rows were read
+                suggestions: settings.SuggestValues && column.ClrType == typeof(string) ? () => _editor.SuggestionsFor(column.Ordinal) : null, // columns exist once rows were read
+                wrap: _editor.Wraps(column.Ordinal)));
             _grid.Columns[^1].CanUserSort = !_editor.IsVirtual(column.Ordinal); // the server cannot sort by an expanded column
         }
 
@@ -293,6 +298,7 @@ public sealed partial class TableEditorView : UserControl
         }
 
 
+        _grid.RowHeight = EditableGrid.RowHeight(_editor.WrapsAny);
         _grid.FrozenColumnCount = _editor.PinnedCount;
         UpdateHeaders();
     }

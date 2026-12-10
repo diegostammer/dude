@@ -1,0 +1,61 @@
+@keys Console.KeywordsUpper,Console.KeywordsLower,Console.RemoveInvisible,Console.WordWrap,Console.ZoomIn,Console.ZoomOut,Console.ZoomReset
+en	Keywords to upper case	Keywords to lower case	Remove invisible characters	Word wrap	Zoom in this editor	Zoom out this editor	Reset this editor's zoom
+ar	الكلمات المفتاحية بأحرف كبيرة	الكلمات المفتاحية بأحرف صغيرة	إزالة الأحرف غير المرئية	التفاف الأسطر	تكبير هذا المحرر	تصغير هذا المحرر	إعادة تكبير هذا المحرر
+az	Açar sözlər böyük hərflə	Açar sözlər kiçik hərflə	Görünməz simvolları sil	Sətir sarğısı	Bu redaktoru böyüt	Bu redaktoru kiçilt	Bu redaktorun miqyasını sıfırla
+be	Ключавыя словы ў верхні рэгістр	Ключавыя словы ў ніжні рэгістр	Выдаліць нябачныя сімвалы	Перанос радкоў	Павялічыць гэты рэдактар	Паменшыць гэты рэдактар	Скінуць маштаб гэтага рэдактара
+bg	Ключовите думи с главни букви	Ключовите думи с малки букви	Премахване на невидимите знаци	Пренасяне на редове	Увеличаване на този редактор	Намаляване на този редактор	Нулиране на мащаба на този редактор
+bn	কীওয়ার্ড বড় হাতের অক্ষরে	কীওয়ার্ড ছোট হাতের অক্ষরে	অদৃশ্য অক্ষর সরান	লাইন মোড়ানো	এই এডিটর বড় করুন	এই এডিটর ছোট করুন	এই এডিটরের জুম রিসেট করুন
+bs	Ključne riječi velikim slovima	Ključne riječi malim slovima	Ukloni nevidljive znakove	Prelamanje redova	Uvećaj ovaj uređivač	Umanji ovaj uređivač	Vrati uvećanje ovog uređivača
+ca	Paraules clau en majúscules	Paraules clau en minúscules	Elimina els caràcters invisibles	Ajust de línia	Amplia aquest editor	Redueix aquest editor	Restableix el zoom d'aquest editor
+cs	Klíčová slova velkými písmeny	Klíčová slova malými písmeny	Odstranit neviditelné znaky	Zalamování řádků	Přiblížit tento editor	Oddálit tento editor	Obnovit přiblížení tohoto editoru
+cy	Allweddeiriau mewn priflythrennau	Allweddeiriau mewn llythrennau bach	Tynnu nodau anweledig	Lapio geiriau	Chwyddo'r golygydd hwn	Lleihau'r golygydd hwn	Ailosod chwyddo'r golygydd hwn
+da	Nøgleord med store bogstaver	Nøgleord med små bogstaver	Fjern usynlige tegn	Ombrydning af linjer	Zoom ind i denne editor	Zoom ud i denne editor	Nulstil zoom i denne editor
+de	Schlüsselwörter in Großbuchstaben	Schlüsselwörter in Kleinbuchstaben	Unsichtbare Zeichen entfernen	Zeilenumbruch	Diesen Editor vergrößern	Diesen Editor verkleinern	Zoom dieses Editors zurücksetzen
+el	Λέξεις-κλειδιά με κεφαλαία	Λέξεις-κλειδιά με πεζά	Αφαίρεση αόρατων χαρακτήρων	Αναδίπλωση γραμμών	Μεγέθυνση αυτού του επεξεργαστή	Σμίκρυνση αυτού του επεξεργαστή	Επαναφορά ζουμ αυτού του επεξεργαστή
+es	Palabras clave en mayúsculas	Palabras clave en minúsculas	Quitar caracteres invisibles	Ajuste de línea	Ampliar este editor	Reducir este editor	Restablecer el zoom de este editor
+et	Võtmesõnad suurtähtedega	Võtmesõnad väiketähtedega	Eemalda nähtamatud märgid	Reamurdmine	Suurenda seda redaktorit	Vähenda seda redaktorit	Lähtesta selle redaktori suurendus
+eu	Gako-hitzak maiuskulaz	Gako-hitzak minuskulaz	Kendu karaktere ikusezinak	Lerro-doitzea	Handitu editore hau	Txikitu editore hau	Berrezarri editore honen zooma
+fi	Avainsanat isoilla kirjaimilla	Avainsanat pienillä kirjaimilla	Poista näkymättömät merkit	Rivitys	Lähennä tätä editoria	Loitonna tätä editoria	Palauta tämän editorin zoomaus
+fo	Lyklaorð við stórum stavum	Lyklaorð við smáum stavum	Strika ósjónlig tekn	Linjubrot	Stórgera henda ritilin	Smágera henda ritilin	Nullstilla stødd á hesum ritlinum
+fr	Mots-clés en majuscules	Mots-clés en minuscules	Supprimer les caractères invisibles	Retour à la ligne automatique	Agrandir cet éditeur	Réduire cet éditeur	Rétablir le zoom de cet éditeur
+ga	Eochairfhocail i gceannlitreacha	Eochairfhocail i litreacha beaga	Bain carachtair dhofheicthe	Timfhilleadh línte	Zúmáil isteach san eagarthóir seo	Zúmáil amach san eagarthóir seo	Athshocraigh zúm an eagarthóra seo
+gl	Palabras clave en maiúsculas	Palabras clave en minúsculas	Quitar caracteres invisibles	Axuste de liña	Ampliar este editor	Reducir este editor	Restablecer o zoom deste editor
+hi	कीवर्ड बड़े अक्षरों में	कीवर्ड छोटे अक्षरों में	अदृश्य वर्ण हटाएँ	शब्द लपेटें	इस संपादक को बड़ा करें	इस संपादक को छोटा करें	इस संपादक का ज़ूम रीसेट करें
+hr	Ključne riječi velikim slovima	Ključne riječi malim slovima	Ukloni nevidljive znakove	Prelamanje redaka	Povećaj ovaj uređivač	Smanji ovaj uređivač	Vrati povećanje ovog uređivača
+hu	Kulcsszavak nagybetűvel	Kulcsszavak kisbetűvel	Láthatatlan karakterek eltávolítása	Sortörés	Szerkesztő nagyítása	Szerkesztő kicsinyítése	Szerkesztő nagyításának visszaállítása
+hy	Բանալի բառերը մեծատառ	Բանալի բառերը փոքրատառ	Հեռացնել անտեսանելի նիշերը	Տողերի փաթաթում	Մեծացնել այս խմբագրիչը	Փոքրացնել այս խմբագրիչը	Վերակայել այս խմբագրիչի մասշտաբը
+id	Kata kunci huruf besar	Kata kunci huruf kecil	Hapus karakter tak terlihat	Bungkus baris	Perbesar editor ini	Perkecil editor ini	Atur ulang zoom editor ini
+is	Lykilorð í hástöfum	Lykilorð í lágstöfum	Fjarlægja ósýnilega stafi	Línuskipting	Stækka þennan ritil	Minnka þennan ritil	Endurstilla aðdrátt þessa ritils
+it	Parole chiave in maiuscolo	Parole chiave in minuscolo	Rimuovi caratteri invisibili	A capo automatico	Ingrandisci questo editor	Riduci questo editor	Ripristina lo zoom di questo editor
+ja	キーワードを大文字に	キーワードを小文字に	不可視文字を削除	折り返し	このエディターを拡大	このエディターを縮小	このエディターのズームをリセット
+ka	საკვანძო სიტყვები დიდი ასოებით	საკვანძო სიტყვები პატარა ასოებით	უხილავი სიმბოლოების წაშლა	სტრიქონების გადატანა	ამ რედაქტორის გადიდება	ამ რედაქტორის დაპატარავება	ამ რედაქტორის მასშტაბის აღდგენა
+ko	키워드를 대문자로	키워드를 소문자로	보이지 않는 문자 제거	자동 줄 바꿈	이 편집기 확대	이 편집기 축소	이 편집기 확대/축소 초기화
+lb	Schlësselwierder a Groussbuschtawen	Schlësselwierder a Klengbuschtawen	Onsiichtbar Zeeche läschen	Zeilenëmbroch	Dësen Editor vergréisseren	Dësen Editor verklengeren	Zoom vun dësem Editor zrécksetzen
+lt	Raktažodžiai didžiosiomis	Raktažodžiai mažosiomis	Pašalinti nematomus simbolius	Eilučių laužymas	Padidinti šį redaktorių	Sumažinti šį redaktorių	Atkurti šio redaktoriaus mastelį
+lv	Atslēgvārdi ar lielajiem burtiem	Atslēgvārdi ar mazajiem burtiem	Noņemt neredzamās rakstzīmes	Rindu aplaušana	Tuvināt šo redaktoru	Tālināt šo redaktoru	Atiestatīt šī redaktora tālummaiņu
+mk	Клучни зборови со големи букви	Клучни зборови со мали букви	Отстрани невидливи знаци	Прекршување редови	Зголеми го овој уредувач	Намали го овој уредувач	Ресетирај го зумот на овој уредувач
+mr	कीवर्ड मोठ्या अक्षरांत	कीवर्ड लहान अक्षरांत	अदृश्य वर्ण काढा	ओळ गुंडाळा	हा संपादक मोठा करा	हा संपादक लहान करा	या संपादकाचा झूम रीसेट करा
+mt	Kliem ewlieni b'ittri kbar	Kliem ewlieni b'ittri żgħar	Neħħi l-karattri inviżibbli	Tgeżwir tal-linji	Kabbar dan l-editur	Ċekken dan l-editur	Erġa' ssettja z-zoom ta' dan l-editur
+nb	Nøkkelord med store bokstaver	Nøkkelord med små bokstaver	Fjern usynlige tegn	Linjebryting	Zoom inn i denne redigereren	Zoom ut i denne redigereren	Tilbakestill zoom i denne redigereren
+nl	Trefwoorden in hoofdletters	Trefwoorden in kleine letters	Onzichtbare tekens verwijderen	Regelafbreking	Deze editor inzoomen	Deze editor uitzoomen	Zoom van deze editor herstellen
+pcm	Keywords for big letters	Keywords for small letters	Remove characters wey no dey show	Wrap lines	Make dis editor big	Make dis editor small	Reset dis editor zoom
+pl	Słowa kluczowe wielkimi literami	Słowa kluczowe małymi literami	Usuń niewidoczne znaki	Zawijanie wierszy	Powiększ ten edytor	Pomniejsz ten edytor	Przywróć powiększenie tego edytora
+pt-BR	Palavras-chave em maiúsculas	Palavras-chave em minúsculas	Remover caracteres invisíveis	Quebra de linha	Ampliar este editor	Reduzir este editor	Redefinir o zoom deste editor
+pt-PT	Palavras-chave em maiúsculas	Palavras-chave em minúsculas	Remover caracteres invisíveis	Translineação	Ampliar este editor	Reduzir este editor	Repor o zoom deste editor
+rm	Pleds-clav en maiusclas	Pleds-clav en minusclas	Allontanar caracters invisibels	Rumper las lingias	Engrondir quest editur	Empitschnir quest editur	Reinizialisar il zoom da quest editur
+ro	Cuvinte-cheie cu majuscule	Cuvinte-cheie cu minuscule	Elimină caracterele invizibile	Încadrare rânduri	Mărește acest editor	Micșorează acest editor	Resetează zoomul acestui editor
+ru	Ключевые слова в верхний регистр	Ключевые слова в нижний регистр	Удалить невидимые символы	Перенос строк	Увеличить этот редактор	Уменьшить этот редактор	Сбросить масштаб этого редактора
+sk	Kľúčové slová veľkými písmenami	Kľúčové slová malými písmenami	Odstrániť neviditeľné znaky	Zalamovanie riadkov	Priblížiť tento editor	Oddialiť tento editor	Obnoviť priblíženie tohto editora
+sl	Ključne besede z velikimi črkami	Ključne besede z malimi črkami	Odstrani nevidne znake	Prelom vrstic	Povečaj ta urejevalnik	Pomanjšaj ta urejevalnik	Ponastavi povečavo tega urejevalnika
+sq	Fjalët kyçe me shkronja të mëdha	Fjalët kyçe me shkronja të vogla	Hiq karakteret e padukshme	Mbështjellje rreshtash	Zmadho këtë redaktues	Zvogëlo këtë redaktues	Rivendos zmadhimin e këtij redaktuesi
+sr-Cyrl	Кључне речи великим словима	Кључне речи малим словима	Уклони невидљиве знакове	Преламање редова	Увећај овај уређивач	Умањи овај уређивач	Врати увећање овог уређивача
+sr-Latn	Ključne reči velikim slovima	Ključne reči malim slovima	Ukloni nevidljive znakove	Prelamanje redova	Uvećaj ovaj uređivač	Umanji ovaj uređivač	Vrati uvećanje ovog uređivača
+sv	Nyckelord med versaler	Nyckelord med gemener	Ta bort osynliga tecken	Radbrytning	Zooma in denna redigerare	Zooma ut denna redigerare	Återställ zoom för denna redigerare
+ta	முக்கியச் சொற்களைப் பெரிய எழுத்தில்	முக்கியச் சொற்களைச் சிறிய எழுத்தில்	கண்ணுக்குத் தெரியாத எழுத்துகளை நீக்கு	சொல் மடிப்பு	இந்தத் திருத்தியைப் பெரிதாக்கு	இந்தத் திருத்தியைச் சிறிதாக்கு	இந்தத் திருத்தியின் பெரிதாக்கலை மீட்டமை
+te	కీవర్డ్‌లను పెద్ద అక్షరాల్లో	కీవర్డ్‌లను చిన్న అక్షరాల్లో	కనిపించని అక్షరాలను తొలగించు	పంక్తి చుట్టడం	ఈ ఎడిటర్‌ను పెద్దది చేయి	ఈ ఎడిటర్‌ను చిన్నది చేయి	ఈ ఎడిటర్ జూమ్‌ను రీసెట్ చేయి
+tr	Anahtar sözcükleri büyük harfe	Anahtar sözcükleri küçük harfe	Görünmez karakterleri kaldır	Sözcük kaydırma	Bu düzenleyiciyi yakınlaştır	Bu düzenleyiciyi uzaklaştır	Bu düzenleyicinin yakınlaştırmasını sıfırla
+uk	Ключові слова у верхній регістр	Ключові слова в нижній регістр	Вилучити невидимі символи	Перенесення рядків	Збільшити цей редактор	Зменшити цей редактор	Скинути масштаб цього редактора
+ur	کلیدی الفاظ بڑے حروف میں	کلیدی الفاظ چھوٹے حروف میں	غیر مرئی حروف ہٹائیں	سطریں لپیٹیں	اس ایڈیٹر کو بڑا کریں	اس ایڈیٹر کو چھوٹا کریں	اس ایڈیٹر کا زوم ری سیٹ کریں
+vi	Từ khóa viết hoa	Từ khóa viết thường	Xóa ký tự ẩn	Ngắt dòng	Phóng to trình soạn thảo này	Thu nhỏ trình soạn thảo này	Đặt lại thu phóng của trình soạn thảo này
+zh-Hans	关键字转为大写	关键字转为小写	删除不可见字符	自动换行	放大此编辑器	缩小此编辑器	重置此编辑器的缩放
+zh-Hant	關鍵字轉為大寫	關鍵字轉為小寫	移除不可見字元	自動換行	放大此編輯器	縮小此編輯器	重設此編輯器的縮放

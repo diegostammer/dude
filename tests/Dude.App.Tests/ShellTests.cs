@@ -498,6 +498,13 @@ public class KeyRouterTests
         router.Handle(Key.LeftShift, KeyModifiers.Shift).ShouldBeFalse();
         router.Handle(Key.LeftCtrl, KeyModifiers.Control).ShouldBeFalse();
         router.Handle(Key.LeftAlt, KeyModifiers.Alt | KeyModifiers.Shift).ShouldBeFalse();
+
+        // Some platforms report the modifier itself as already released: the double tap still counts.
+        clock.Now += TimeSpan.FromSeconds(2);
+        router.Handle(Key.RightShift, KeyModifiers.None).ShouldBeFalse();
+        clock.Now += TimeSpan.FromMilliseconds(200);
+        router.Handle(Key.RightShift, KeyModifiers.None).ShouldBeTrue();
+        ran.ShouldBe([CommandIds.SearchEverywhere, CommandIds.SearchEverywhere]);
     }
 
     [Theory]
@@ -507,6 +514,7 @@ public class KeyRouterTests
     [InlineData(Key.Return, "Enter")]
     [InlineData(Key.Back, "Backspace")]
     [InlineData(Key.OemPipe, "Backslash")]
+    [InlineData(Key.OemQuestion, "Slash")]
     [InlineData(Key.F5, "F5")]
     public void Keys_are_named_like_the_keymap(Key key, string name) => KeyRouter.KeyName(key).ShouldBe(name);
 

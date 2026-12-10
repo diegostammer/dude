@@ -10,6 +10,7 @@ using Dude.Sdk.Sessions;
 using Dude.Tools.Editing;
 using Dude.Tools.Export;
 using Dude.Tools.Grid;
+using Dude.Tools.Values;
 
 namespace Dude.App.ViewModels;
 
@@ -24,6 +25,7 @@ public enum EditorPanel
     References,
     Map,
     Filters,
+    BulkUpdate,
 }
 
 /// <summary>A saved WHERE condition of a filter group, switched on and off.</summary>
@@ -62,8 +64,8 @@ public sealed partial class FilterRuleGroup(string name, IReadOnlyList<FilterRul
     internal void Refresh() => OnPropertyChanged(nameof(IsEnabled));
 }
 
-/// <summary>How the user set up one column: shown or hidden, pinned to the left, its display format and heatmap.</summary>
-public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSetting, bool> changed) : ObservableObject
+/// <summary>How the user set up one column: shown or hidden, pinned to the left, its display format, heatmap and wrapping.</summary>
+public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSetting, bool> changed, bool wrap = false) : ObservableObject
 {
     public ColumnInfo Column => column;
 
@@ -87,6 +89,12 @@ public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSettin
 
     [ObservableProperty]
     public partial bool Heatmap { get; set; }
+
+    /// <summary>The column's text wraps and rows grow to show it.</summary>
+    [ObservableProperty]
+    public partial bool Wrap { get; set; } = wrap;
+
+    public string WrapLabel => Loc.Instance.Format("Table.WrapColumn", Name);
 
     /// <summary>Text columns: the language their values are highlighted as in the value panel.</summary>
     [ObservableProperty]
@@ -128,6 +136,8 @@ public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSettin
     partial void OnFormatChanged(DisplayFormat value) => changed(this, false);
 
     partial void OnHeatmapChanged(bool value) => changed(this, false);
+
+    partial void OnWrapChanged(bool value) => changed(this, true);
 }
 
 /// <summary>A group of the loaded rows, as the groups panel shows it.</summary>
@@ -236,7 +246,7 @@ public sealed partial class TableEditorViewModel
         ColumnSettings.Clear();
         foreach (var column in Columns)
         {
-            ColumnSettings.Add(new ColumnSetting(column, OnColumnSettingChanged));
+            ColumnSettings.Add(new ColumnSetting(column, OnColumnSettingChanged, Appearance.WrapCellText));
         }
 
         GroupColumn = null;
@@ -337,6 +347,21 @@ public sealed partial class TableEditorViewModel
         }
     }
 
+    /// <summary>Wraps the text of the current cell's column, or stops wrapping it.</summary>
+    public void ToggleWrapCurrentColumn()
+    {
+        if (CurrentColumn is { } ordinal && SettingOf(ordinal) is { } setting)
+        {
+            setting.Wrap = !setting.Wrap;
+        }
+    }
+
+    /// <summary>Some shown column wraps: rows grow to their text.</summary>
+    public bool WrapsAny => ColumnSettings.Any(s => s.Wrap && s.IsVisible);
+
+    /// <summary>Whether the column with this ordinal wraps.</summary>
+    public bool Wraps(int ordinal) => SettingOf(ordinal)?.Wrap == true;
+
     /// <summary>Asks the view to size columns: fit them to the window, or back to their automatic width.</summary>
     public event EventHandler<bool>? FitColumnsRequested;
 
@@ -370,7 +395,7 @@ public sealed partial class TableEditorViewModel
     // ---- Side panel ------------------------------------------------------------------------------
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsValuePanelOpen), nameof(IsRecordOpen), nameof(IsColumnsOpen), nameof(IsGroupsOpen), nameof(IsReferencesOpen), nameof(IsMapOpen), nameof(IsFiltersOpen), nameof(IsPanelOpen))]
+    [NotifyPropertyChangedFor(nameof(IsValuePanelOpen), nameof(IsRecordOpen), nameof(IsColumnsOpen), nameof(IsGroupsOpen), nameof(IsReferencesOpen), nameof(IsMapOpen), nameof(IsFiltersOpen), nameof(IsBulkUpdateOpen), nameof(IsPanelOpen))]
     public partial EditorPanel Panel { get; set; }
 
     public bool IsPanelOpen => Panel != EditorPanel.None;
@@ -979,9 +1004,65 @@ public sealed partial class TableEditorViewModel
             return ["true", "false"];
         }
 
+        if (MemberList(column, "enum") is { } members)
+        {
+            return members;
+        }
+
         var name = column.TypeName.Split('.')[^1].Trim('"');
         var type = _root?.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Type && o.Subtype == "enum" && o.Name == name);
         return type is null ? null : type.Properties["labels"].Split(", ");
+    }
+
+    /// <summary>The members of a MySQL SET column (any of which a value may hold), or null for other columns.</summary>
+    public IReadOnlyList<string>? SetMembersFor(ColumnInfo column)
+    {
+        ArgumentNullException.ThrowIfNull(column);
+        return MemberList(column, "set");
+    }
+
+    /// <summary>The values of a MySQL ENUM or SET column of the table (from its type, e.g. <c>enum('a','b')</c>), or null.</summary>
+    private IReadOnlyList<string>? MemberList(ColumnInfo column, string kind) =>
+        _model?.ChildrenOf(ObjectKind.Column).FirstOrDefault(c => c.Name == (column.Source?.Column ?? column.Name)) is { Column.DataType: var type, Properties: var properties }
+            && type.StartsWith(kind + "(", StringComparison.OrdinalIgnoreCase) && properties.TryGetValue("values", out var values)
+            ? QuotedList(values)
+            : null;
+
+    /// <summary>The strings of a list as MySQL writes it: <c>'a','it''s'</c> becomes a and it's.</summary>
+    internal static IReadOnlyList<string> QuotedList(string list)
+    {
+        var items = new List<string>();
+        var current = new System.Text.StringBuilder();
+        var quoted = false;
+        for (var i = 0; i < list.Length; i++)
+        {
+            var c = list[i];
+            if (!quoted)
+            {
+                quoted = c == '\'';
+            }
+            else if (c == '\\' && i + 1 < list.Length)
+            {
+                current.Append(list[++i]);
+            }
+            else if (c != '\'')
+            {
+                current.Append(c);
+            }
+            else if (i + 1 < list.Length && list[i + 1] == '\'')
+            {
+                current.Append(c);
+                i++;
+            }
+            else
+            {
+                items.Add(current.ToString());
+                current.Clear();
+                quoted = false;
+            }
+        }
+
+        return items;
     }
 
     // ---- Foreign key values -------------------------------------------------------------------
@@ -1027,6 +1108,33 @@ public sealed partial class TableEditorViewModel
         }
 
         return items;
+    }
+
+    /// <summary>The columns of the row the foreign-key column <paramref name="ordinal"/> refers to with <paramref name="value"/>, as text.</summary>
+    internal async Task<IReadOnlyList<ReferencedField>> ReferencedRowAsync(int ordinal, object? value)
+    {
+        if (ForeignKeyOf(ordinal) is not { ReferencedTable: { } table } key || await TryConnectAsync().ConfigureAwait(true) is not { } connection)
+        {
+            return [];
+        }
+
+        var sql = $"SELECT * FROM {new TableRef(key.ReferencedSchema, table).ToSql(Dialect)} WHERE {TableDataSql.In(key.ReferencedColumns[0], [value], Dialect)}";
+        IReadOnlyList<ColumnInfo> columns = [];
+        var fields = new List<ReferencedField>();
+        await foreach (var e in connection.Session.ExecuteAsync(sql, new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+        {
+            switch (e)
+            {
+                case ResultSetStarted started:
+                    columns = started.Columns;
+                    break;
+                case RowsChunk { Rows: [var row, ..] } when fields.Count == 0:
+                    fields.AddRange(columns.Select((c, i) => new ReferencedField(c.Name, row[i] is null ? "NULL" : CellValues.FullText(row[i]!))));
+                    break;
+            }
+        }
+
+        return fields;
     }
 
     // ---- Saved views ----------------------------------------------------------------------------
@@ -1194,6 +1302,9 @@ public sealed partial class TableEditorViewModel
             SetCell(row, column, change((string)row[column]!));
         }
     }
+
+    /// <summary>Each word with a capital first letter and the rest in lower case ("ada LOVELACE" → "Ada Lovelace").</summary>
+    public static string Capitalize(string text) => CultureInfo.CurrentCulture.TextInfo.ToTitleCase(text.ToLower(CultureInfo.CurrentCulture));
 
     /// <summary>Gives the selected cells new random UUIDs.</summary>
     public void SetNewUuids()

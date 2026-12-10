@@ -81,6 +81,39 @@ public sealed partial class ExplorerToolViewModel
         }
     }
 
+    /// <summary>
+    /// Chooses the connection variant (another user, route or TLS setup) the selected data source's new connections
+    /// use. The explorer reconnects with it; open consoles keep their connections.
+    /// </summary>
+    [RelayCommand]
+    public async Task SwitchVariant()
+    {
+        if (SelectedSource is not { } node || Choose is null)
+        {
+            return;
+        }
+
+        var source = node.Source;
+        var loc = Loc.Instance;
+        var answer = await Choose(loc["Explorer.SwitchVariant"],
+            source.Variants.Count == 0 ? loc["Explorer.NoVariants"] : loc.Format("Explorer.ChooseVariant", source.DisplayName, source.ActiveVariant ?? loc["Variants.Default"]),
+            [loc["Variants.Default"], .. source.Variants.Select(v => v.Name), loc["Common.Cancel"]]).ConfigureAwait(true);
+        var chosen = answer == 0 ? null : answer <= source.Variants.Count ? source.Variants[answer - 1].Name : source.ActiveVariant;
+        if (chosen == source.ActiveVariant)
+        {
+            return;
+        }
+
+        foreach (var key in _metadata.Keys.Where(k => k.Source == source.Id).ToList())
+        {
+            _metadata.Remove(key, out var connection);
+            await connection!.DisposeAsync().ConfigureAwait(true);
+        }
+
+        node.MarkDisconnected();
+        Services.DataSources.Update([source.Id], s => s with { ActiveVariant = chosen });
+    }
+
     [RelayCommand]
     public void OpenInNewWindow()
     {

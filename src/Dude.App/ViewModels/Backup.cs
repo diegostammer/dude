@@ -71,6 +71,7 @@ public abstract partial class BackupToolDocument : SourceDocument
         nameof(Progress), nameof(IsIndeterminate), nameof(Title), nameof(IsBusy), nameof(SelectedTask), nameof(IsModified), nameof(CanRun),
         nameof(IsNative), nameof(IsLocal), nameof(IsDocker), nameof(IsWsl), nameof(Source), nameof(Color), nameof(TabColor), nameof(TabIcon),
         nameof(HasTabIcon), nameof(IsActive), nameof(Context), nameof(Owner), nameof(Factory), nameof(HasSelectedTask), nameof(ArgumentsEdited),
+        nameof(Formats), nameof(Shows), nameof(Flags), "Consistencies", "ShowsConsistency", "CronLine", "Checks", "CanRestore", "Step",
     ];
 
     /// <summary>Where the last-used tool location is remembered (shared by backup and restore).</summary>
@@ -113,7 +114,7 @@ public abstract partial class BackupToolDocument : SourceDocument
     public IReadOnlyList<Choice<BackupMethod>> Methods { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNative))]
+    [NotifyPropertyChangedFor(nameof(IsNative), nameof(Shows))]
     public partial Choice<BackupMethod> Method { get; set; }
 
     public bool IsNative => Method.Value == BackupMethod.Native;
@@ -213,10 +214,30 @@ public abstract partial class BackupToolDocument : SourceDocument
         Database = Database,
     };
 
-    protected INativeBackupTools? Tools => Services.Drivers.Get(Source.DriverId).BackupTools;
+    /// <summary>The server's product when known (e.g. "MariaDB"): it picks the product's own client programs.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Formats), nameof(Shows), nameof(Flags))]
+    public partial string? ServerProduct { get; set; }
+
+    partial void OnServerProductChanged(string? value) => ProductChanged();
+
+    /// <summary>A new product may have other tools: a format they lack falls back to the first they have.</summary>
+    protected abstract void ProductChanged();
+
+    protected INativeBackupTools? Tools => Services.Drivers.Get(Source.DriverId).BackupTools?.ForProduct(ServerProduct);
 
     /// <summary>The command-line flag behind each option (by option name), shown when the pointer rests on it.</summary>
     public IReadOnlyDictionary<string, string> Flags => FlagNames.ToDictionary(n => n, n => Tools?.FlagOf(n) ?? string.Empty, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Which options the engine's tools have (by option name): the others are hidden. The built-in method leaves out owners
+    /// whatever the tools have (MySQL's dump drops DEFINER clauses, which mysqldump has no flag for).
+    /// </summary>
+    public IReadOnlyDictionary<string, bool> Shows => FlagNames.ToDictionary(
+        n => n, n => Tools is not { } tools || tools.FlagOf(n) is not null || (!IsNative && n == nameof(DumpOptions.NoOwner)), StringComparer.Ordinal);
+
+    /// <summary>The dump formats the tools write (every format when the engine has no tools).</summary>
+    public IReadOnlyList<Choice<DumpFormat>> Formats => [.. BackupDocumentViewModel.FormatChoices().Where(f => Tools?.Formats.Contains(f.Value) != false)];
 
     private static readonly string[] FlagNames =
     [
@@ -225,6 +246,9 @@ public abstract partial class BackupToolDocument : SourceDocument
         nameof(DumpOptions.CreateDatabase), nameof(DumpOptions.Inserts), nameof(DumpOptions.ColumnInserts), nameof(DumpOptions.NoOwner),
         nameof(DumpOptions.NoPrivileges), nameof(RestoreOptions.SingleTransaction), nameof(RestoreOptions.ExitOnError), nameof(RestoreOptions.Schemas),
         nameof(RestoreOptions.Tables), nameof(GlobalsOptions.RolesOnly), nameof(GlobalsOptions.TablespacesOnly), nameof(GlobalsOptions.NoRolePasswords),
+        nameof(DumpOptions.Routines), nameof(DumpOptions.Events), nameof(DumpOptions.Triggers), nameof(DumpOptions.ExtendedInserts), nameof(DumpOptions.Comments),
+        nameof(DumpOptions.StripDefiners), nameof(DumpOptions.HexBlob), nameof(DumpOptions.Consistency), nameof(DumpOptions.InsertMode),
+        nameof(DumpOptions.Quoting), nameof(DumpOptions.AddLocks),
     ];
 
     /// <summary>Text of the run button ("Back up", "Restore").</summary>
@@ -290,15 +314,18 @@ public abstract partial class BackupToolDocument : SourceDocument
         Refresh();
     }
 
-    /// <summary>Copies the command for a terminal.</summary>
-    [RelayCommand]
-    public void CopyCommand()
+    /// <summary>Puts text on the clipboard.</summary>
+    protected void RaiseCopy(string text)
     {
-        if (CommandText.Length > 0)
+        if (text.Length > 0)
         {
-            CopyRequested?.Invoke(this, CommandText);
+            CopyRequested?.Invoke(this, text);
         }
     }
+
+    /// <summary>Copies the command for a terminal.</summary>
+    [RelayCommand]
+    public void CopyCommand() => RaiseCopy(CommandText);
 
     /// <summary>Picks the file with the platform's file chooser.</summary>
     [RelayCommand]
@@ -503,17 +530,32 @@ public abstract partial class BackupToolDocument : SourceDocument
         var steps = new List<ProcessPlan>();
         steps.AddRange(Before(file));
         steps.Add(main);
-        steps.AddRange(After(file));
+        steps.AddRange(After(file, endpoint.Settings));
         var progress = new NativeProgress(ExpectedTables);
+        string? failure = null;
         await ProcessRunner.RunAllAsync(steps, line =>
         {
             AppendLog(line);
+            if (failure is null && command.FailurePrefix is { } prefix && line.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                failure = line;
+            }
+
             if (progress.Observe(line) is { } value)
             {
                 report(value);
             }
         }, token).ConfigureAwait(false);
+        if (failure is not null)
+        {
+            throw new InvalidOperationException(failure);
+        }
+
+        await FinishNativeAsync(file, token).ConfigureAwait(false);
     }
+
+    /// <summary>Work on the result after the tools ran (on this computer).</summary>
+    protected virtual Task FinishNativeAsync(string file, CancellationToken token) => Task.CompletedTask;
 
     /// <summary>The command with the file name expanded (placeholders replaced).</summary>
     protected abstract NativeCommand? BuildCommand(ConnectionSettings settings, string file);
@@ -524,6 +566,23 @@ public abstract partial class BackupToolDocument : SourceDocument
     /// <summary>Steps after the tool ran (copying the file out of a container).</summary>
     protected virtual IEnumerable<ProcessPlan> After(string file) => [];
 
+    /// <summary>Steps after the tool ran, which may connect with the data source's resolved settings.</summary>
+    protected virtual IEnumerable<ProcessPlan> After(string file, ConnectionSettings settings) => After(file);
+
+    /// <summary>Runs another command of the tools where they run (listing an image), into the log; returns its lines.</summary>
+    protected async Task<IReadOnlyList<string>> RunToolAsync(NativeCommand command, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var lines = new List<string>();
+        AppendLog("$ " + NativeTools.Render(command, Location, Windows));
+        var code = await ProcessRunner.RunAsync(NativeTools.Plan(command, Location, Windows), line =>
+        {
+            lines.Add(line);
+            AppendLog(line);
+        }, token).ConfigureAwait(true);
+        return code == 0 ? lines : throw new InvalidOperationException(Loc.Instance.Format("Backup.ToolFailed", command.Tool, code));
+    }
+
     /// <summary>Tables the run goes through, for progress (0: unknown).</summary>
     protected virtual int ExpectedTables => 0;
 
@@ -533,7 +592,7 @@ public abstract partial class BackupToolDocument : SourceDocument
     protected string ExpandFile() => Expand(FilePath.Trim());
 
     /// <summary>Replaces {database}, {source}, {date} and {time} in a file name or an argument.</summary>
-    private string Expand(string text)
+    protected string Expand(string text)
     {
         var now = DateTime.Now;
         return text
@@ -577,6 +636,10 @@ public abstract partial class BackupToolDocument : SourceDocument
     {
         _ready = true;
         Apply(Services.SavedTasks.Defaults(ToolsKey));
+        if ((Source.DriverId == "mysql" ? Services.Settings.Current.DatabaseTools.MySqlFolder.Trim() : string.Empty) is var folder && folder.Length > 0)
+        {
+            ToolsFolder = folder; // the folder set in the settings wins over the one used last
+        }
     }
 
     public override Dictionary<string, string> CaptureState()
@@ -640,23 +703,22 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
     public BackupDocumentViewModel(AppServices services, DataSource source, Func<DbObject?>? model = null, DumpObject? preselect = null, string? id = null)
         : base(services, source, KindName, id ?? $"{KindName}:{source.Id:N}:{Guid.NewGuid():N}", Loc.Instance.Format("Backup.Title", source.Name))
     {
-        Scopes =
-        [
-            new(BackupScope.Database, Loc.Instance["Backup.Scope.Database"]), new(BackupScope.Globals, Loc.Instance["Backup.Scope.Globals"]),
-            new(BackupScope.Roles, Loc.Instance["Backup.Scope.Roles"]), new(BackupScope.Tablespaces, Loc.Instance["Backup.Scope.Tablespaces"]),
-        ];
-        Formats = FormatChoices();
+        // Server-wide scopes only where the engine's tools can dump them on their own.
+        Scopes = Tools?.DumpsGlobals == false
+            ? [new(BackupScope.Database, Loc.Instance["Backup.Scope.Database"])]
+            :
+            [
+                new(BackupScope.Database, Loc.Instance["Backup.Scope.Database"]), new(BackupScope.Globals, Loc.Instance["Backup.Scope.Globals"]),
+                new(BackupScope.Roles, Loc.Instance["Backup.Scope.Roles"]), new(BackupScope.Tablespaces, Loc.Instance["Backup.Scope.Tablespaces"]),
+            ];
         Contents = ContentChoices();
-        Consistencies =
-        [
-            new(DumpConsistency.SingleTransaction, Loc.Instance["Backup.Consistency.Snapshot"]), new(DumpConsistency.LockTables, Loc.Instance["Backup.Consistency.Lock"]),
-            new(DumpConsistency.None, Loc.Instance["Backup.Consistency.None"]),
-        ];
         Scope = Scopes[0];
-        Format = Formats[1];
+        Format = Formats.FirstOrDefault(f => f.Value == DumpFormat.Custom) ?? Formats[0];
         Content = Contents[0];
         Consistency = Consistencies[0];
-        FilePath = Path.Combine(services.Platform.HomeDirectory, "{database}-{date}.dump");
+        InsertMode = InsertModes[0];
+        Quoting = Quotings[0];
+        FilePath = Path.Combine(services.Settings.Current.DatabaseTools.BackupFolder.Trim() is { Length: > 0 } folder ? folder : services.Platform.HomeDirectory, "{database}-{date}.dump");
         LoadObjects(model?.Invoke(), preselect);
         Initialize();
     }
@@ -680,14 +742,12 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
     public IReadOnlyList<Choice<BackupScope>> Scopes { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDatabase), nameof(IsGlobals))]
+    [NotifyPropertyChangedFor(nameof(IsDatabase), nameof(IsGlobals), nameof(ShowsRowOptions))]
     public partial Choice<BackupScope> Scope { get; set; }
 
     public bool IsDatabase => Scope.Value == BackupScope.Database;
 
     public bool IsGlobals => !IsDatabase;
-
-    public IReadOnlyList<Choice<DumpFormat>> Formats { get; }
 
     [ObservableProperty]
     public partial Choice<DumpFormat> Format { get; set; }
@@ -697,7 +757,84 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
     [ObservableProperty]
     public partial Choice<DumpContent> Content { get; set; }
 
-    public IReadOnlyList<Choice<DumpConsistency>> Consistencies { get; }
+    /// <summary>How tables stay consistent: the built-in dump's ways, and the native tools' when they have a choice (all tables locked too).</summary>
+    public IReadOnlyList<Choice<DumpConsistency>> Consistencies =>
+    [
+        new(DumpConsistency.SingleTransaction, Loc.Instance["Backup.Consistency.Snapshot"]), new(DumpConsistency.LockTables, Loc.Instance["Backup.Consistency.Lock"]),
+        .. IsNative && Shows[nameof(DumpOptions.Consistency)] ? [new Choice<DumpConsistency>(DumpConsistency.LockAll, Loc.Instance["Backup.Consistency.LockAll"])] : Array.Empty<Choice<DumpConsistency>>(),
+        new(DumpConsistency.None, Loc.Instance["Backup.Consistency.None"]),
+    ];
+
+    /// <summary>The consistency choice shows for the built-in dump, and for native tools that have one.</summary>
+    public bool ShowsConsistency => !IsNative || (Tools is { } tools && tools.FlagOf(nameof(DumpOptions.Consistency)) is not null);
+
+    /// <summary>Include stored functions and procedures.</summary>
+    [ObservableProperty]
+    public partial bool Routines { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool Events { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool Triggers { get; set; } = true;
+
+    /// <summary>Many rows per INSERT.</summary>
+    [ObservableProperty]
+    public partial bool ExtendedInserts { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool Comments { get; set; } = true;
+
+    /// <summary>Leave out DEFINER clauses (removed from the file after the tool wrote it).</summary>
+    [ObservableProperty]
+    public partial bool StripDefiners { get; set; }
+
+    [ObservableProperty]
+    public partial bool HexBlob { get; set; }
+
+    /// <summary>The engine's dumps (its tool's and the built-in one) choose how rows are written and names quoted (MySQL, MariaDB).</summary>
+    public bool ShowsRowOptions => IsDatabase && Tools?.FlagOf(nameof(DumpOptions.InsertMode)) is not null;
+
+    public IReadOnlyList<Choice<DumpInsertMode>> InsertModes { get; } =
+    [
+        new(DumpInsertMode.Insert, "INSERT"), new(DumpInsertMode.Replace, "REPLACE"), new(DumpInsertMode.Ignore, "INSERT IGNORE"),
+    ];
+
+    [ObservableProperty]
+    public partial Choice<DumpInsertMode> InsertMode { get; set; }
+
+    public IReadOnlyList<Choice<DumpQuoting>> Quotings { get; } =
+    [
+        new(DumpQuoting.Default, Loc.Instance["Backup.Quoting.Default"]), new(DumpQuoting.All, Loc.Instance["Backup.Quoting.All"]),
+        new(DumpQuoting.Minimal, Loc.Instance["Backup.Quoting.Minimal"]),
+    ];
+
+    [ObservableProperty]
+    public partial Choice<DumpQuoting> Quoting { get; set; }
+
+    /// <summary>Each table's rows between LOCK TABLES and UNLOCK TABLES in the dump.</summary>
+    [ObservableProperty]
+    public partial bool AddLocks { get; set; } = true;
+
+    protected override void ProductChanged()
+    {
+        if (!Formats.Contains(Format))
+        {
+            Format = Formats[0];
+        }
+    }
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(Method) or nameof(ServerProduct))
+        {
+            var kept = Consistency;
+            OnPropertyChanged(nameof(Consistencies));
+            OnPropertyChanged(nameof(ShowsConsistency));
+            Consistency = Consistencies.FirstOrDefault(c => c == kept) ?? Consistencies[0];
+        }
+    }
 
     [ObservableProperty]
     public partial Choice<DumpConsistency> Consistency { get; set; }
@@ -812,6 +949,16 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
         NoPrivileges = NoPrivileges,
         Comment = Comment,
         Consistency = Consistency.Value,
+        Routines = Routines,
+        Events = Events,
+        Triggers = Triggers,
+        ExtendedInserts = ExtendedInserts,
+        Comments = Comments,
+        StripDefiners = StripDefiners,
+        HexBlob = HexBlob,
+        InsertMode = InsertMode.Value,
+        Quoting = Quoting.Value,
+        AddLocks = AddLocks,
     };
 
     private GlobalsOptions Globals(string file) => new()
@@ -838,6 +985,16 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
     protected override IEnumerable<ProcessPlan> After(string file) =>
         IsDocker && CopyPath.Trim().Length > 0 ? [NativeTools.DockerCopy($"{Container.Trim()}:{file}", CopyPath.Trim())] : [];
 
+    /// <summary>Strips DEFINER clauses from a plain dump on this computer (the copy out of a container).</summary>
+    protected override async Task FinishNativeAsync(string file, CancellationToken token)
+    {
+        var local = IsDocker ? CopyPath.Trim() : IsWsl ? string.Empty : file;
+        if (StripDefiners && Shows[nameof(DumpOptions.StripDefiners)] && Format.Value == DumpFormat.Plain && local.Length > 0)
+        {
+            AppendLog(Loc.Instance.Format("Backup.DefinersStripped", await DefinerStripper.StripFileAsync(local, token).ConfigureAwait(false)));
+        }
+    }
+
     protected override async Task RunBuiltInAsync(string file, Action<double> report, Action<string> log, CancellationToken token)
     {
         await using var connection = await Services.Connections.OpenAsync(Source, Services.DataSources, cancellationToken: token).ConfigureAwait(false);
@@ -853,6 +1010,16 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
         state["format"] = Format.Value.ToString();
         state["content"] = Content.Value.ToString();
         state["consistency"] = Consistency.Value.ToString();
+        state["routines"] = Text(Routines);
+        state["events"] = Text(Events);
+        state["triggers"] = Text(Triggers);
+        state["extendedInserts"] = Text(ExtendedInserts);
+        state["comments"] = Text(Comments);
+        state["stripDefiners"] = Text(StripDefiners);
+        state["hexBlob"] = Text(HexBlob);
+        state["insertMode"] = InsertMode.Value.ToString();
+        state["quoting"] = Quoting.Value.ToString();
+        state["addLocks"] = Text(AddLocks);
         state["compression"] = Compression?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         state["jobs"] = Jobs.ToString(CultureInfo.InvariantCulture);
         state["encoding"] = Encoding;
@@ -875,6 +1042,16 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
         Format = Pick(Formats, state, "format", Format);
         Content = Pick(Contents, state, "content", Content);
         Consistency = Pick(Consistencies, state, "consistency", Consistency);
+        Routines = Flag(state, "routines", Routines);
+        Events = Flag(state, "events", Events);
+        Triggers = Flag(state, "triggers", Triggers);
+        ExtendedInserts = Flag(state, "extendedInserts", ExtendedInserts);
+        Comments = Flag(state, "comments", Comments);
+        StripDefiners = Flag(state, "stripDefiners", StripDefiners);
+        HexBlob = Flag(state, "hexBlob", HexBlob);
+        InsertMode = Pick(InsertModes, state, "insertMode", InsertMode);
+        Quoting = Pick(Quotings, state, "quoting", Quoting);
+        AddLocks = Flag(state, "addLocks", AddLocks);
         if (state.TryGetValue("compression", out var compression))
         {
             Compression = decimal.TryParse(compression, NumberStyles.Number, CultureInfo.InvariantCulture, out var level) ? level : null;
@@ -911,9 +1088,8 @@ public sealed partial class RestoreDocumentViewModel : BackupToolDocument
     public RestoreDocumentViewModel(AppServices services, DataSource source, string? id = null)
         : base(services, source, KindName, id ?? $"{KindName}:{source.Id:N}:{Guid.NewGuid():N}", Loc.Instance.Format("Restore.Title", source.Name))
     {
-        Formats = BackupDocumentViewModel.FormatChoices();
         Contents = BackupDocumentViewModel.ContentChoices();
-        Format = Formats[1];
+        Format = Formats.FirstOrDefault(f => f.Value == DumpFormat.Custom) ?? Formats[0];
         Content = Contents[0];
         TargetDatabase = source.Database ?? string.Empty;
         Initialize();
@@ -925,7 +1101,13 @@ public sealed partial class RestoreDocumentViewModel : BackupToolDocument
 
     protected override string? Database => string.IsNullOrWhiteSpace(TargetDatabase) ? Source.Database : TargetDatabase.Trim();
 
-    public IReadOnlyList<Choice<DumpFormat>> Formats { get; }
+    protected override void ProductChanged()
+    {
+        if (!Formats.Contains(Format))
+        {
+            Format = Formats[0];
+        }
+    }
 
     [ObservableProperty]
     public partial Choice<DumpFormat> Format { get; set; }
@@ -970,18 +1152,48 @@ public sealed partial class RestoreDocumentViewModel : BackupToolDocument
     [ObservableProperty]
     public partial string Tables { get; set; } = string.Empty;
 
+    /// <summary>The tables of a dump folder (MySQL Shell's): the checked ones are restored, all when none is.</summary>
+    public ObservableCollection<DumpObjectChoice> FolderTables { get; } = [];
+
+    public bool HasFolderTables => FolderTables.Count > 0;
+
+    /// <summary>The tables a MySQL Shell dump folder holds: one "schema@table.json" file each (names percent-encoded).</summary>
+    public static IReadOnlyList<DumpObject> DumpFolderTables(string folder) =>
+        !System.IO.Directory.Exists(folder)
+            ? []
+            : [.. System.IO.Directory.EnumerateFiles(folder, "*@*.json")
+                .Select(f => Path.GetFileNameWithoutExtension(f).Split('@'))
+                .Where(p => p is [{ Length: > 0 }, { Length: > 0 }])
+                .Select(p => new DumpObject(Uri.UnescapeDataString(p[0]), Uri.UnescapeDataString(p[1])))
+                .OrderBy(o => o.ToString(), StringComparer.Ordinal)];
+
+    private void LoadFolderTables(string folder)
+    {
+        FolderTables.Clear();
+        foreach (var table in Format.Value == DumpFormat.Directory ? DumpFolderTables(folder) : [])
+        {
+            var choice = new DumpObjectChoice(table.Schema, table.Table);
+            choice.PropertyChanged += (_, _) => Refresh();
+            FolderTables.Add(choice);
+        }
+
+        OnPropertyChanged(nameof(HasFolderTables));
+    }
+
     public override string RunLabel => Loc.Instance["Restore.Run"];
 
     public override string CopyLabel => Loc.Instance["Restore.CopyIn"];
 
-    /// <summary>A newly chosen file sets the format from its content.</summary>
+    /// <summary>A newly chosen file sets the format from its content (plain SQL for the built-in restore of an engine without native tools).</summary>
     protected override void FilePathChanged(string value)
     {
         var local = IsDocker && CopyPath.Trim().Length > 0 ? CopyPath.Trim() : value.Trim();
-        if (local.Length > 0 && Tools?.DetectFormat(local) is { } format)
+        if (local.Length > 0 && (Tools is null ? IsNative ? null : DumpFormat.Plain : Tools.DetectFormat(local)) is { } format)
         {
             Format = Formats.First(f => f.Value == format);
         }
+
+        LoadFolderTables(local);
     }
 
     public RestoreOptions Options(string file) => new()
@@ -990,7 +1202,7 @@ public sealed partial class RestoreDocumentViewModel : BackupToolDocument
         Format = Format.Value,
         Content = Content.Value,
         Schemas = Items(Schemas),
-        Tables = Items(Tables),
+        Tables = [.. Items(Tables), .. FolderTables.Where(t => t.IsChecked).Select(t => t.Label)],
         Clean = Clean,
         IfExists = IfExists,
         CreateDatabase = CreateDatabase,

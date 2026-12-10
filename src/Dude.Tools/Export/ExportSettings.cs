@@ -83,6 +83,7 @@ public static partial class ExportSettings
         ExportFormat.Xml => ".xml",
         ExportFormat.SqlInsert => ".sql",
         ExportFormat.Xlsx => ".xlsx",
+        ExportFormat.Dude => TableDataFile.Extension,
         _ => ".csv",
     };
 

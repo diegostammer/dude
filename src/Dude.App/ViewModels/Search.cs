@@ -265,7 +265,13 @@ public sealed partial class FindInDataViewModel : SourceDocument
     /// <summary>What is searched: the data source, a schema or a table.</summary>
     public string Target => Table is not null ? $"{Schema}.{Table}" : Schema ?? Source.Name;
 
-    public static IReadOnlyList<MatchMode> Modes { get; } = [MatchMode.Contains, MatchMode.Exact, MatchMode.StartsWith, MatchMode.EndsWith, MatchMode.Pattern];
+    public static IReadOnlyList<MatchMode> Modes { get; } = [MatchMode.Contains, MatchMode.Exact, MatchMode.StartsWith, MatchMode.EndsWith, MatchMode.Pattern, MatchMode.Regex];
+
+    /// <summary>The server of the data source once the explorer has connected (its product and version shape the SQL).</summary>
+    public Func<Sdk.Servers.ServerProfile?>? Server { get; set; }
+
+    /// <summary>The dialect of the server searched (the driver's until it is known).</summary>
+    private Sdk.Dialects.SqlDialect SearchDialect => Server?.Invoke() is { } server ? Dialect.ForServer(server) : Dialect;
 
     public static IReadOnlyList<string> ColumnScopes { get; } = [Loc.Instance["Search.TextColumns"], Loc.Instance["Search.NumberColumns"], Loc.Instance["Search.AllColumns"]];
 
@@ -306,7 +312,7 @@ public sealed partial class FindInDataViewModel : SourceDocument
 
     private static readonly string[] NumberTypes = ["int", "numeric", "decimal", "real", "double", "float", "serial", "money"];
 
-    private static readonly string[] TextTypes = ["char", "text", "name", "citext", "uuid", "json", "xml"];
+    private static readonly string[] TextTypes = ["char", "text", "name", "citext", "uuid", "json", "xml", "enum(", "set("];
 
     private int LimitValue => int.TryParse(Limit, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : 100;
 
@@ -328,7 +334,7 @@ public sealed partial class FindInDataViewModel : SourceDocument
                 foreach (var column in table.ChildrenOf(ObjectKind.Column))
                 {
                     var type = column.Column?.DataType ?? string.Empty;
-                    var numeric = NumberTypes.Any(t => type.Contains(t, StringComparison.OrdinalIgnoreCase));
+                    var numeric = IsNumber(type);
                     var textual = TextTypes.Any(t => type.Contains(t, StringComparison.OrdinalIgnoreCase));
                     if (all || (number ? numeric && isNumber : textual))
                     {
@@ -342,34 +348,74 @@ public sealed partial class FindInDataViewModel : SourceDocument
     /// <summary>The condition a column's values must meet.</summary>
     internal string Condition(DbObject column)
     {
-        var dialect = Dialect;
+        var dialect = SearchDialect;
+        var mySql = ObjectSql.IsMySql(dialect);
         var name = dialect.QuoteIfNeeded(column.Name);
         var type = column.Column?.DataType ?? string.Empty;
-        if (ColumnScope == ColumnScopes[1] && NumberTypes.Any(t => type.Contains(t, StringComparison.OrdinalIgnoreCase)))
+        if (ColumnScope == ColumnScopes[1] && IsNumber(type))
         {
             return $"{name} = {decimal.Parse(Text, NumberStyles.Number, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)}";
         }
 
-        var value = TextTypes.Any(t => type.Contains(t, StringComparison.OrdinalIgnoreCase)) && !type.Contains("json", StringComparison.OrdinalIgnoreCase) ? name : $"{name}::text";
+        var value = TextTypes.Any(t => type.Contains(t, StringComparison.OrdinalIgnoreCase)) && !type.Contains("json", StringComparison.OrdinalIgnoreCase) ? name
+            : mySql ? $"CAST({name} AS CHAR)" : $"{name}::text";
+        var literal = dialect.StringLiteral(Text);
         static string Escape(string s) => s.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
         var pattern = Mode switch
         {
-            MatchMode.Exact => null,
+            MatchMode.Exact or MatchMode.Regex => null,
             MatchMode.StartsWith => Escape(Text) + "%",
             MatchMode.EndsWith => "%" + Escape(Text),
             MatchMode.Pattern => Text,
             _ => "%" + Escape(Text) + "%",
         };
+        if (Mode == MatchMode.Regex)
+        {
+            return RegexCondition(value, literal, dialect);
+        }
+
+        if (mySql)
+        {
+            // MySQL compares by the column's collation (mostly case-insensitive): bytes compare case-sensitively.
+            var compared = pattern is null ? literal : dialect.StringLiteral(pattern);
+            var op = pattern is null ? "=" : "LIKE";
+            return CaseSensitive ? $"CAST({value} AS BINARY) {op} CAST({compared} AS BINARY)" : $"LOWER({value}) {op} LOWER({compared})";
+        }
+
         if (pattern is null)
         {
-            return CaseSensitive ? $"{value} = {dialect.StringLiteral(Text)}" : $"lower({value}) = lower({dialect.StringLiteral(Text)})";
+            return CaseSensitive ? $"{value} = {literal}" : $"lower({value}) = lower({literal})";
         }
 
         return $"{value} {(CaseSensitive ? "LIKE" : "ILIKE")} {dialect.StringLiteral(pattern)}";
     }
 
+    /// <summary>A regular expression match: PostgreSQL's ~ and ~*; REGEXP_LIKE on MySQL 8, REGEXP with inline flags on MariaDB, REGEXP BINARY or REGEXP in a case-insensitive collation on MySQL 5.</summary>
+    private string RegexCondition(string value, string literal, Sdk.Dialects.SqlDialect dialect)
+    {
+        if (!ObjectSql.IsMySql(dialect))
+        {
+            return $"{value} {(CaseSensitive ? "~" : "~*")} {literal}";
+        }
+
+        if (dialect.Product == "MariaDB")
+        {
+            return $"{value} REGEXP {dialect.StringLiteral((CaseSensitive ? "(?-i)" : "(?i)") + Text)}";
+        }
+
+        return dialect.ServerVersion is { Major: >= 8 }
+            ? $"REGEXP_LIKE({value}, {literal}, '{(CaseSensitive ? 'c' : 'i')}')"
+            : CaseSensitive ? $"{value} REGEXP BINARY {literal}"
+            : $"CONVERT({value} USING utf8mb4) COLLATE utf8mb4_general_ci REGEXP {literal}"; // case ignored whatever the column's collation
+    }
+
+    /// <summary>A number type (not a geometric point or an interval, whose names hold "int").</summary>
+    private static bool IsNumber(string type) =>
+        NumberTypes.Any(t => type.Contains(t, StringComparison.OrdinalIgnoreCase))
+        && !type.Contains("point", StringComparison.OrdinalIgnoreCase) && !type.Contains("interval", StringComparison.OrdinalIgnoreCase);
+
     private string Query(string schema, string table, DbObject column) =>
-        $"SELECT count(*) FROM (SELECT 1 FROM {Dialect.Qualify(schema, table)} WHERE {Condition(column)} LIMIT {LimitValue}) AS found";
+        $"SELECT count(*) FROM (SELECT 1 FROM {SearchDialect.Qualify(schema, table)} WHERE {Condition(column)} LIMIT {LimitValue}) AS found";
 
     /// <summary>The queries the search runs, shown before running them.</summary>
     public string Preview

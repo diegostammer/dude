@@ -261,6 +261,37 @@ public class PlanTests
         plan.ExecutionMs.ShouldBe(10);
         var options = new ExplainOptions { Analyze = true, Buffers = true, Verbose = true, Settings = true };
         (options.Analyze && options.Buffers && options.Verbose && options.Settings).ShouldBeTrue();
+        options.Format.ShouldBeNull("null picks the richest format the server has");
+        (options with { Format = "tree" }).Format.ShouldBe("tree");
+    }
+}
+
+public class MonitorContractTests
+{
+    private sealed class Minimal : IServerMonitor
+    {
+        public Task<IReadOnlyList<ServerSession>> ListSessionsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<ServerLock>> ListLocksAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<ServerMetric>> ReadMetricsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<bool> CancelQueryAsync(string sessionId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<bool> TerminateAsync(string sessionId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task Monitors_without_variables_list_none()
+    {
+        IServerMonitor monitor = new Minimal();
+        (await monitor.ListVariablesAsync(VariableKind.Settings, TestContext.Current.CancellationToken)).ShouldBeEmpty();
+        (await monitor.ListVariablesAsync(VariableKind.Status, TestContext.Current.CancellationToken)).ShouldBeEmpty();
+        var variable = new ServerVariable("max_connections", "151") { Description = "Most clients at once", Category = "Connections" };
+        variable.Scope.ShouldBe("global");
+        (variable with { Scope = "session" }).Scope.ShouldBe("session");
+        variable.Description.ShouldBe("Most clients at once");
+        variable.Category.ShouldBe("Connections");
     }
 }
 
@@ -502,8 +533,28 @@ public class DriverContractTests
         driver.Dialect.RowIdSelect.ShouldBeNull();
         driver.BackupTools.ShouldBeNull("drivers without native dump tools have none");
         driver.Designer.ShouldBeNull("drivers without an object designer have none");
+        driver.ModelSql.ShouldBeNull("drivers without model engineering have none");
         driver.Debugger.ShouldBeNull("drivers without a routine debugger have none");
         driver.RoutineCaller.ShouldBeNull("drivers without a routine caller have none");
+    }
+
+    [Fact]
+    public void Schemas_are_databases_only_where_the_driver_says_so()
+    {
+        new DriverInfo { Id = "postgresql", Name = "PostgreSQL" }.SchemasAreDatabases.ShouldBeFalse();
+        new DriverInfo { Id = "mysql", Name = "MySQL", SchemasAreDatabases = true }.SchemasAreDatabases.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Expired_passwords_have_their_own_exception_and_a_replacement_setting()
+    {
+        new PasswordExpiredException().Message.ShouldBe("The password has expired and must be changed.");
+        new PasswordExpiredException("expired").Message.ShouldBe("expired");
+        var inner = new InvalidOperationException("1820");
+        new PasswordExpiredException("expired", inner).InnerException.ShouldBeSameAs(inner);
+        var settings = new ConnectionSettings { DriverId = "mysql", Password = "old", NewPassword = "new" };
+        settings.NewPassword.ShouldBe("new");
+        settings.ToString().ShouldNotContain("new");
     }
 }
 
@@ -525,6 +576,32 @@ public class BackupContractTests
         Backup.NativeCommand.SplitPath("/tmp/a=b").ShouldBe((string.Empty, "/tmp/a=b"));
         Backup.NativeCommand.SplitPath("--verbose").ShouldBe((string.Empty, "--verbose"));
         Should.Throw<ArgumentNullException>(() => Backup.NativeCommand.SplitPath(null!));
+    }
+
+    [Fact]
+    public void Tools_serve_every_product_with_the_four_dump_formats_unless_they_say_otherwise()
+    {
+        Backup.INativeBackupTools tools = new MinimalTools();
+        tools.ForProduct("MariaDB").ShouldBeSameAs(tools);
+        tools.DumpsGlobals.ShouldBeTrue();
+        tools.Formats.ShouldBe([Backup.DumpFormat.Plain, Backup.DumpFormat.Custom, Backup.DumpFormat.Directory, Backup.DumpFormat.Tar]);
+        var command = new Backup.NativeCommand("mysql", []) { Input = "secret", FailurePrefix = "ERROR " };
+        (command.Input, command.FailurePrefix).ShouldBe(("secret", "ERROR "));
+    }
+
+    private sealed class MinimalTools : Backup.INativeBackupTools
+    {
+        public IReadOnlyList<string> ToolNames => [];
+
+        public Backup.NativeCommand Dump(ConnectionSettings settings, Backup.DumpOptions options) => throw new NotSupportedException();
+
+        public Backup.NativeCommand Restore(ConnectionSettings settings, Backup.RestoreOptions options) => throw new NotSupportedException();
+
+        public Backup.NativeCommand DumpGlobals(ConnectionSettings settings, Backup.GlobalsOptions options) => throw new NotSupportedException();
+
+        public string? FlagOf(string option) => null;
+
+        public Backup.DumpFormat? DetectFormat(string path) => null;
     }
 }
 

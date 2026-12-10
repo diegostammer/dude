@@ -8,6 +8,8 @@
     <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="4">
       <TextBox Text="{Binding Query}" Width="260" PlaceholderText="{l:Tr Files.FindText}" AutomationProperties.Name="{l:Tr Files.FindText}" />
       <TextBox Text="{Binding Mask}" Width="140" PlaceholderText="{l:Tr Files.Mask}" AutomationProperties.Name="{l:Tr Files.Mask}" />
+      <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding SelectedScope}" MinWidth="200" PlaceholderText="{l:Tr Files.ScopeAll}"
+                ToolTip.Tip="{l:Tr Files.Scope}" AutomationProperties.Name="{l:Tr Files.Scope}" />
       <CheckBox IsChecked="{Binding MatchCase}" AutomationProperties.Name="{l:Tr Files.MatchCase}">
         <TextBlock Text="{l:Tr Files.MatchCase}" />
       </CheckBox>
@@ -16,6 +18,9 @@
       </CheckBox>
       <Button Classes="accent" Content="{l:Tr Files.Search}" Command="{Binding SearchCommand}" IsDefault="True" AutomationProperties.Name="{l:Tr Files.Search}" />
       <Button Content="{l:Tr Files.Open}" Command="{Binding OpenMatchCommand}" AutomationProperties.Name="{l:Tr Files.Open}" />
+      <TextBox Text="{Binding Replacement}" Width="260" PlaceholderText="{l:Tr Files.ReplaceWith}" AutomationProperties.Name="{l:Tr Files.ReplaceWith}" />
+      <Button Content="{l:Tr Files.Replace}" Command="{Binding ReplaceCommand}" AutomationProperties.Name="{l:Tr Files.Replace}" />
+      <Button Content="{l:Tr Files.ReplaceAll}" Command="{Binding ReplaceAllCommand}" AutomationProperties.Name="{l:Tr Files.ReplaceAll}" />
       <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" />
     </WrapPanel>
     <!-- The selected match's file, edited in place -->

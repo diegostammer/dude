@@ -68,7 +68,15 @@ public sealed class CompletionEngine(SqlDialect dialect)
         var tokens = SqlLexer.Tokenize(text, dialect);
 
         // The word being typed (possibly quoted) and the qualifier before it ("alias." / "schema.table.").
-        var prefixToken = tokens.LastOrDefault(t => t.Start < local && t.End >= local && t.Kind is TokenKind.Identifier or TokenKind.Keyword or TokenKind.QuotedIdentifier);
+        var prefixToken = tokens.LastOrDefault(t => t.Start < local && t.End >= local && t.Kind is TokenKind.Identifier or TokenKind.Keyword or TokenKind.QuotedIdentifier or TokenKind.ServerVariable);
+        if (prefixToken.Kind == TokenKind.ServerVariable)
+        {
+            // @@[scope.]system_variable or @user_variable (those set elsewhere in the script).
+            var typed = text[prefixToken.Start..local];
+            var variables = typed.StartsWith("@@", StringComparison.Ordinal) ? SystemVariables(typed) : UserVariables(script, prefixToken.Start + start);
+            return new CompletionResult(Filter(variables, typed), start + prefixToken.Start, caret - start - prefixToken.Start);
+        }
+
         var prefix = prefixToken.Text is null ? string.Empty : text[prefixToken.Start..local];
         var replaceStart = prefixToken.Text is null ? caret : start + prefixToken.Start;
         var before = tokens.Where(t => t.End <= (prefixToken.Text is null ? local : prefixToken.Start) && !t.IsTrivia).ToList();
@@ -87,7 +95,11 @@ public sealed class CompletionEngine(SqlDialect dialect)
             var context = LastKeyword(before);
             if (before.Count == 0)
             {
-                items.AddRange(StatementStarts.Select(k => Keyword(k, 0)));
+                items.AddRange((_mySql ? MySqlLanguage.StatementStarts(dialect) : StatementStarts).Select(k => Keyword(k, 0)));
+            }
+            else if (_mySql && MySqlContext(before, schemas, currentSchema) is { } special)
+            {
+                items.AddRange(special);
             }
             else if (before.Count > 1 && before[^1].IsSymbol("(") && (before[^2].Is("from") || before[^2].Is("join") || before[^2].Is("in") || before[^2].Is("exists") || before[^2].Is("as")))
             {
@@ -122,7 +134,7 @@ public sealed class CompletionEngine(SqlDialect dialect)
                 AddColumns(items, references, created, schemas, qualify: references.Count > 1);
                 items.AddRange(references.Where(r => r.Alias is not null).Select(r => new CompletionItem(r.Alias!, CompletionKind.Alias) { InsertText = r.Alias! + ".", Detail = r.Name, Rank = 2 }));
                 AddFunctions(items, schemas);
-                items.AddRange(ExpressionKeywords.Concat(ClauseKeywords).Select(k => Keyword(k, 6)));
+                items.AddRange((_mySql ? MySqlLanguage.Available(MySqlLanguage.Expressions.Concat(MySqlLanguage.Clauses), dialect) : ExpressionKeywords.Concat(ClauseKeywords)).Select(k => Keyword(k, 6)));
             }
         }
 
@@ -130,7 +142,113 @@ public sealed class CompletionEngine(SqlDialect dialect)
         return new CompletionResult(filtered, replaceStart, caret - replaceStart);
     }
 
+    private readonly bool _mySql = MySqlLanguage.Applies(dialect);
+
+    private static readonly HashSet<string> SetScopes = new(StringComparer.OrdinalIgnoreCase) { "global", "session", "local", "persist", "persist_only" };
+
     private CompletionItem Keyword(string keyword, int rank) => new(keyword, CompletionKind.Keyword) { InsertText = keyword, Rank = rank };
+
+    /// <summary>System variables after "@@" or "@@global." (the scope typed is kept).</summary>
+    private List<CompletionItem> SystemVariables(string typed)
+    {
+        var dot = typed.IndexOf('.', StringComparison.Ordinal);
+        var scope = dot > 0 && SetScopes.Contains(typed[2..dot]) ? typed[..(dot + 1)] : "@@";
+        return [.. MySqlLanguage.Variables(dialect).Select(v => new CompletionItem(scope + v, CompletionKind.Keyword) { InsertText = scope + v, Detail = "system variable", Rank = 0 })];
+    }
+
+    /// <summary>User variables (@name) written elsewhere in the script.</summary>
+    private List<CompletionItem> UserVariables(string script, int at) =>
+        [.. SqlLexer.Tokenize(script, dialect)
+            .Where(t => t.Kind == TokenKind.ServerVariable && t.Start != at && !t.Text.StartsWith("@@", StringComparison.Ordinal))
+            .Select(t => new CompletionItem(t.Text, CompletionKind.Keyword) { InsertText = t.Text, Detail = "user variable", Rank = 0 })];
+
+    /// <summary>MySQL contexts: USE, CALL, SHOW, SET and data types; null elsewhere.</summary>
+    private List<CompletionItem>? MySqlContext(List<Token> before, List<DbObject> schemas, string? currentSchema)
+    {
+        var last = before[^1];
+        if (before.Count == 1 && last.Is("use"))
+        {
+            return [.. schemas.Where(s => !s.IsSystem).Select(s => new CompletionItem(s.Name, CompletionKind.Schema) { InsertText = Name(s.Name), Rank = 0 })];
+        }
+
+        if (before.Count == 1 && last.Is("call"))
+        {
+            var routines = schemas.Where(s => !s.IsSystem)
+                .SelectMany(s => s.Children.Where(c => c.Kind == ObjectKind.Procedure)
+                    .Select(p => new CompletionItem(p.Name, CompletionKind.Function)
+                    {
+                        InsertText = (string.Equals(s.Name, currentSchema, StringComparison.Ordinal) ? string.Empty : Name(s.Name) + ".") + Name(p.Name) + "(",
+                        Detail = s.Name,
+                        Rank = string.Equals(s.Name, currentSchema, StringComparison.Ordinal) ? 0 : 1,
+                    }));
+            return [.. routines, .. schemas.Where(s => !s.IsSystem).Select(s => new CompletionItem(s.Name, CompletionKind.Schema) { InsertText = Name(s.Name) + ".", Rank = 3 })];
+        }
+
+        // INSERT INTO t … ON DUPLICATE KEY UPDATE: the target's columns.
+        var duplicate = before.FindIndex(t => t.Is("duplicate"));
+        if (duplicate > 0 && duplicate + 2 < before.Count && before[duplicate + 2].Is("update") && before.FindIndex(t => t.Is("into")) is var into and >= 0
+            && ParseName(before, into + 1).Reference is { } target)
+        {
+            var columns = new List<CompletionItem>();
+            AddColumns(columns, [target], new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase), schemas, qualify: false);
+            return columns;
+        }
+
+        if (before.Count == 1 && last.Is("show"))
+        {
+            return [.. MySqlLanguage.Available(MySqlLanguage.ShowTargets, dialect).Select(k => Keyword(k, 0))];
+        }
+
+        if (before[0].Is("set") && (before.Count == 1 || (before.Count == 2 && SetScopes.Contains(last.Text))))
+        {
+            var words = before.Count == 1 ? MySqlLanguage.Available(MySqlLanguage.SetWords, dialect).Select(k => Keyword(k, 1)) : [];
+            return [.. MySqlLanguage.Variables(dialect).Select(v => new CompletionItem(v, CompletionKind.Keyword) { InsertText = v, Detail = "system variable", Rank = 0 }), .. words];
+        }
+
+        return TypePosition(before) ? [.. MySqlLanguage.DataTypes(dialect).Select(t => new CompletionItem(t.ToUpperInvariant(), CompletionKind.Type) { InsertText = t.ToUpperInvariant(), Rank = 0 })] : null;
+    }
+
+    /// <summary>
+    /// The caret is where a data type goes: after a column name in CREATE TABLE ( … ) or ALTER TABLE … ADD / MODIFY /
+    /// CHANGE, after CAST( … AS, after RETURNS, or after a DECLAREd name.
+    /// </summary>
+    private static bool TypePosition(List<Token> before)
+    {
+        var last = before[^1];
+        var previous = before.Count > 1 ? before[^2] : default;
+        if (last.Is("as") && before.FindLastIndex(t => t.Is("cast")) is var cast and >= 0 && before.Skip(cast).Count(t => t.IsSymbol("(")) > before.Skip(cast).Count(t => t.IsSymbol(")")))
+        {
+            return true;
+        }
+
+        if (last.Is("returns"))
+        {
+            return true;
+        }
+
+        if (last.Kind is not (TokenKind.Identifier or TokenKind.QuotedIdentifier or TokenKind.Keyword) || NotColumns.Contains(last.Text))
+        {
+            return false;
+        }
+
+        // A name right after "(" or "," of CREATE TABLE's column list, after ADD [COLUMN] / MODIFY [COLUMN] / CHANGE [COLUMN] old,
+        // after DECLARE.
+        var third = before.Count > 2 ? before[^3] : default;
+        var fourth = before.Count > 3 ? before[^4] : default;
+        var inList = before[0].Is("create") && before.Any(t => t.Is("table")) && (previous.IsSymbol("(") || previous.IsSymbol(",")) && Depth(before) == 1;
+        var altering = before[0].Is("alter")
+            && (previous.Is("add") || previous.Is("modify") || (previous.Is("column") && (third.Is("add") || third.Is("modify")))
+                || third.Is("change") || (third.Is("column") && fourth.Is("change")));
+        return inList || altering || previous.Is("declare");
+    }
+
+    /// <summary>Words after "(" / "," / ADD that start something other than a column.</summary>
+    private static readonly HashSet<string> NotColumns = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "index", "key", "constraint", "primary", "unique", "foreign", "fulltext", "spatial", "column", "partition", "check",
+    };
+
+    private static int Depth(List<Token> tokens) => tokens.Count(t => t.IsSymbol("(")) - tokens.Count(t => t.IsSymbol(")"));
 
     private string Name(string name) => dialect.QuoteIfNeeded(name);
 
@@ -274,7 +392,7 @@ public sealed class CompletionEngine(SqlDialect dialect)
     private void AddFunctions(List<CompletionItem> items, List<DbObject> schemas)
     {
         items.AddRange(schemas.Where(s => !s.IsSystem).SelectMany(s => s.Children.Where(c => c.Kind is ObjectKind.Function or ObjectKind.Aggregate)).Select(Function));
-        items.AddRange(dialect.Functions.Select(f => new CompletionItem(f, CompletionKind.Function) { InsertText = f + "(", Detail = "built-in", Rank = 5 }));
+        items.AddRange((_mySql ? MySqlLanguage.Functions(dialect) : dialect.Functions).Select(f => new CompletionItem(f, CompletionKind.Function) { InsertText = f + "(", Detail = "built-in", Rank = 5 }));
     }
 
     /// <summary>Join conditions from foreign keys between the table just joined and the tables already in scope.</summary>

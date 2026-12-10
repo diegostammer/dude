@@ -96,6 +96,9 @@ public sealed class EditorSettings
 
     /// <summary>Title of console tabs: {datasource}, {database} and {n} (the console number) are replaced.</summary>
     public string ConsoleTitle { get; set; } = "{datasource}";
+
+    /// <summary>The context help panel follows the caret; off, it changes only when asked (Shift+F1 or its button).</summary>
+    public bool ContextHelpFollowsCaret { get; set; } = true;
 }
 
 /// <summary>Defaults of how consoles run SQL; each console can change them for itself.</summary>
@@ -128,6 +131,15 @@ public sealed class ExecutionSettings
 
     /// <summary>After a run with several result sets, write them all as one text into the output.</summary>
     public bool MergeResults { get; set; }
+
+    /// <summary>A result's row filter stays when its statement runs again.</summary>
+    public bool KeepResultFilter { get; set; }
+
+    /// <summary>Characters of a value shown in a result cell (the rest is cut off, the value itself is kept); 0 shows all.</summary>
+    public int MaxShownValueLength { get; set; }
+
+    /// <summary>Statements longer than this (characters) are not kept in the query history; 0 keeps all.</summary>
+    public int MaxHistoryLength { get; set; }
 
     /// <summary>Rows read per result set (the rest are counted, not kept); 0 reads all.</summary>
     public long MaxRows { get; set; } = 500;
@@ -188,6 +200,12 @@ public sealed class ExecutionSettings
 
     /// <summary>Comma-separated parts of column names that count as sensitive.</summary>
     public string SensitiveColumns { get; set; } = Connections.ColumnMasking.DefaultPatterns;
+
+    /// <summary>Running at the caret asks which to run when there is a choice: a subquery, the statement or all statements.</summary>
+    public bool ChooseStatement { get; set; }
+
+    /// <summary>Milliseconds between updates of a running console's progress (statement, time, rows); 0 shows none.</summary>
+    public int ProgressIntervalMs { get; set; } = 500;
 }
 
 /// <summary>Where a data source's colour shows in its consoles.</summary>

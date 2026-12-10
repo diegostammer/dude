@@ -34,7 +34,7 @@ record "PowerShell test tools" pass
 step "Tests with coverage (100% line and branch gate on every assembly)"
 rm -rf artifacts/e2e   # the end-to-end coverage record is rebuilt by this run
 export MSBUILDDISABLENODEREUSE=1 DOTNET_gcServer=0   # keep memory low on 16 GB machines
-scripts/coverage.sh --all
+DUDE_TEST_BATCHES=${DUDE_TEST_BATCHES:-4} scripts/coverage.sh --all
 record "Tests + coverage gate (all assemblies)" pass
 
 step "End-to-end coverage (every control, command and setting operated by a user-level test)"
@@ -44,6 +44,8 @@ record "E2E coverage gate" pass
 step "PostgreSQL version matrix"
 if [[ $FULL_MATRIX == 1 ]]; then scripts/pg-matrix.sh; else scripts/pg-matrix.sh 9.1 13 18; fi
 record "PostgreSQL matrix ($([[ $FULL_MATRIX == 1 ]] && echo '9.1-18, all' || echo '9.1, 13, 18'))" pass
+if [[ $FULL_MATRIX == 1 ]]; then scripts/mysql-matrix.sh; else scripts/mysql-matrix.sh mysql:5.5 mysql:8.4 mariadb:5.5 mariadb:11; fi
+record "MySQL/MariaDB matrix ($([[ $FULL_MATRIX == 1 ]] && echo 'MySQL 5.5-9, MariaDB 5.5-11, all' || echo 'MySQL 5.5, 8.4, MariaDB 5.5, 11'))" pass
 
 step "Translations: Serbian Latin is in sync with Serbian Cyrillic"
 python3 -I scripts/i18n/sr_latn.py >/dev/null
@@ -77,7 +79,8 @@ fi
 step "Feature traceability gate (M1, M2)"
 python3 scripts/catalog/feature_report.py --milestone M1 --enforce
 python3 scripts/catalog/feature_report.py --milestone M2 --enforce
-record "Feature gates M1 + M2" pass
+python3 scripts/catalog/feature_report.py --milestone M3 --enforce
+record "Feature gates M1 + M2 + M3" pass
 
 printf '\n| Check | Result |\n|---|---|\n'
 for r in "${results[@]}"; do printf '| %s | %s |\n' "${r%%|*}" "${r##*|}"; done

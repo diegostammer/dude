@@ -90,6 +90,22 @@ public enum TabPlacement
     Right,
 }
 
+/// <summary>The colours SQL is shown in: keywords, strings, numbers, comments and names/variables.</summary>
+public enum SyntaxScheme
+{
+    /// <summary>DUDE's own colours.</summary>
+    Default,
+
+    /// <summary>Stronger, more saturated colours.</summary>
+    Vivid,
+
+    /// <summary>Softer, pastel colours.</summary>
+    Soft,
+
+    /// <summary>Shades of grey only.</summary>
+    Monochrome,
+}
+
 public sealed class AppearanceSettings
 {
     public ThemeMode Theme { get; set; } = ThemeMode.System;
@@ -111,6 +127,14 @@ public sealed class AppearanceSettings
     public string GridFontFamily { get; set; } = "Inter";
 
     public double GridFontSize { get; set; } = 12;
+
+    /// <summary>Font of the terminal (the shell tool window).</summary>
+    public string ShellFontFamily { get; set; } = "Cascadia Mono, JetBrains Mono, Consolas, Menlo, monospace";
+
+    public double ShellFontSize { get; set; } = 13;
+
+    /// <summary>The colours of SQL in editors (a custom theme can still set each one).</summary>
+    public SyntaxScheme SyntaxScheme { get; set; } = SyntaxScheme.Default;
 
     /// <summary>Fonts tried, in order, for characters the main fonts lack (CJK, Arabic, emoji...).</summary>
     public string FallbackFontFamilies { get; set; } = "Noto Sans CJK SC, Microsoft YaHei, PingFang SC, Noto Sans, Segoe UI Emoji, Noto Color Emoji";
@@ -185,7 +209,7 @@ public sealed class TextSettings
     /// <summary>Format SQL files when saving them.</summary>
     public bool FormatSqlOnSave { get; set; }
 
-    /// <summary>The SQL dialect of files not attached to a data source ("postgresql" or "sql").</summary>
+    /// <summary>The SQL dialect of files not attached to a data source ("postgresql", "mysql" or "sql").</summary>
     public string OfflineDialect { get; set; } = "postgresql";
 }
 
@@ -209,6 +233,25 @@ public sealed class TerminalSettings
     public List<TerminalProfile> Profiles { get; set; } = [];
 }
 
+/// <summary>The database engines' own programs DUDE starts (MySQL's clients and dump tools) and where dumps go.</summary>
+public sealed class DatabaseToolSettings
+{
+    /// <summary>The folder of mysqldump, mysql and mysqlsh (mariadb-dump, mariadb); empty: the PATH.</summary>
+    public string MySqlFolder { get; set; } = string.Empty;
+
+    /// <summary>The mysql client (a name or a full path); empty: "mysql" in <see cref="MySqlFolder"/>.</summary>
+    public string MySqlClient { get; set; } = string.Empty;
+
+    /// <summary>MySQL Shell (a name or a full path); empty: "mysqlsh" in <see cref="MySqlFolder"/>.</summary>
+    public string MySqlShell { get; set; } = string.Empty;
+
+    /// <summary>Where new backups are written; empty: the home folder.</summary>
+    public string BackupFolder { get; set; } = string.Empty;
+
+    /// <summary>A program in the MySQL folder (or on the PATH when no folder is set).</summary>
+    public string MySqlProgram(string name) => MySqlFolder.Trim() is { Length: > 0 } folder ? System.IO.Path.Combine(folder, name) : name;
+}
+
 /// <summary>The PowerShell editor: where PowerShell 7 and PowerShell Editor Services are.</summary>
 public sealed class PowerShellSettings
 {
@@ -217,6 +260,68 @@ public sealed class PowerShellSettings
 
     /// <summary>The unzipped PowerShell Editor Services release (it holds PowerShellEditorServices/Start-EditorServices.ps1).</summary>
     public string EditorServices { get; set; } = string.Empty;
+}
+
+/// <summary>Data modelling and the table designer.</summary>
+public sealed class ModelingSettings
+{
+    /// <summary>How many model changes undo keeps.</summary>
+    public int UndoSteps { get; set; } = 100;
+
+    /// <summary>Seconds between automatic saves of a changed model; 0 turns auto-save off.</summary>
+    public int AutoSaveSeconds { get; set; } = 60;
+
+    /// <summary>The ALGORITHM clause the table designer's ALTER TABLE uses by default (DEFAULT leaves it out).</summary>
+    public string AlterAlgorithm { get; set; } = "DEFAULT";
+
+    /// <summary>The LOCK clause the table designer's ALTER TABLE uses by default (DEFAULT leaves it out).</summary>
+    public string AlterLock { get; set; } = "DEFAULT";
+
+    /// <summary>Table templates: new tables can start from one (one column per line: name TYPE [PK NN UQ AI UN ZF B DEFAULT x]).</summary>
+    public List<TableTemplate> TableTemplates { get; set; } = [new() { Name = "audit", Columns = "id BIGINT PK AI UN\ncreated_at TIMESTAMP NN DEFAULT CURRENT_TIMESTAMP\nupdated_at TIMESTAMP" }];
+}
+
+/// <summary>A model file opened lately: when, and the data source it was last engineered or synchronised with.</summary>
+public sealed class RecentModel
+{
+    /// <summary>How many models the list keeps.</summary>
+    public const int Limit = 15;
+
+    public string Path { get; set; } = string.Empty;
+
+    public DateTimeOffset Opened { get; set; }
+
+    /// <summary>The name of the data source, or null when none was used yet.</summary>
+    public string? DataSource { get; set; }
+
+    /// <summary>
+    /// Puts <paramref name="path"/> first in <paramref name="list"/> (opened at <paramref name="now"/>), keeping the data
+    /// source it had unless <paramref name="dataSource"/> names another, and drops the oldest beyond <see cref="Limit"/>.
+    /// </summary>
+    public static RecentModel Remember(List<RecentModel> list, string path, DateTimeOffset now, string? dataSource = null)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        var full = System.IO.Path.GetFullPath(path);
+        var entry = list.Find(m => string.Equals(m.Path, full, StringComparison.Ordinal)) ?? new RecentModel { Path = full };
+        list.Remove(entry);
+        entry.Opened = now;
+        entry.DataSource = dataSource ?? entry.DataSource;
+        list.Insert(0, entry);
+        if (list.Count > Limit)
+        {
+            list.RemoveRange(Limit, list.Count - Limit);
+        }
+
+        return entry;
+    }
+}
+
+/// <summary>A reusable set of columns for new tables.</summary>
+public sealed class TableTemplate
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string Columns { get; set; } = string.Empty;
 }
 
 /// <summary>.NET runtime options applied at launch (DUDE's counterpart of JVM options).</summary>
@@ -376,6 +481,11 @@ public sealed class AppSettings
 
     public PowerShellSettings PowerShell { get; set; } = new();
 
+    public DatabaseToolSettings DatabaseTools { get; set; } = new();
+
+    /// <summary>Data modelling and the table designer.</summary>
+    public ModelingSettings Modeling { get; set; } = new();
+
     public RuntimeSettings Runtime { get; set; } = new();
 
     public EditorSettings Editor { get; set; } = new();
@@ -413,6 +523,12 @@ public sealed class AppSettings
     public List<QuickList> QuickLists { get; set; } = [];
 
     public List<string> RecentWorkspaces { get; set; } = [];
+
+    /// <summary>Script files opened or saved lately, the last one first.</summary>
+    public List<string> RecentScripts { get; set; } = [];
+
+    /// <summary>Model files opened lately, newest first, with when and the data source last used with each.</summary>
+    public List<RecentModel> RecentModels { get; set; } = [];
 
     /// <summary>Favourite objects, files and tool windows (links), opened from the Favorites menu or with Ctrl+1…9.</summary>
     public List<Favorite> Favorites { get; set; } = [];

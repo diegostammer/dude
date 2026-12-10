@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.ServerVariablesView"
+             x:DataType="vm:ServerVariablesViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <StackPanel Orientation="Horizontal" Spacing="4" Margin="6,3">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding VariableKind}" Height="26" MinWidth="150"
+                  AutomationProperties.Name="{l:Tr Variables.Kind}" ToolTip.Tip="{l:Tr Variables.Kind}" />
+        <TextBox Text="{Binding Filter}" Width="220" Height="26" PlaceholderText="{l:Tr Variables.Filter}" AutomationProperties.Name="{l:Tr Variables.Filter}" />
+        <Button Height="26" Padding="8,0" Command="{Binding CopySelectedCommand}" IsEnabled="{Binding HasSelection}" Content="{l:Tr Variables.CopySelected}"
+                AutomationProperties.Name="{l:Tr Variables.CopySelected}" />
+        <Button Height="26" Padding="8,0" Command="{Binding CopyAllCommand}" Content="{l:Tr Variables.CopyAll}" AutomationProperties.Name="{l:Tr Variables.CopyAll}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" />
+      </StackPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DudeBorderBrush}" IsVisible="{Binding IsSystem}">
+      <WrapPanel Margin="6,4" ItemSpacing="6" LineSpacing="4">
+        <TextBlock Text="{Binding Selected.Name, FallbackValue=''}" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="120" />
+        <TextBox x:Name="NewValueBox" Text="{Binding NewValue}" Width="240" Height="26" IsEnabled="{Binding HasSelection}" AutomationProperties.Name="{l:Tr Variables.NewValue}"
+                 PlaceholderText="{l:Tr Variables.NewValue}" />
+        <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}" Height="26" MinWidth="170" AutomationProperties.Name="{l:Tr Variables.Scope}"
+                  ToolTip.Tip="{l:Tr Variables.Scope}" />
+        <Button Height="26" Padding="8,0" Command="{Binding ApplyCommand}" IsEnabled="{Binding HasSelection}" Content="{l:Tr Variables.Apply}"
+                AutomationProperties.Name="{l:Tr Variables.Apply}" />
+        <Button Height="26" Padding="8,0" Command="{Binding ResetPersistedCommand}" IsEnabled="{Binding HasSelection}" IsVisible="{Binding CanPersist}"
+                Content="{l:Tr Variables.ResetPersisted}" AutomationProperties.Name="{l:Tr Variables.ResetPersisted}" />
+      </WrapPanel>
+    </Border>
+    <Grid ColumnDefinitions="220,*">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="4" Margin="4">
+          <Button Height="26" Padding="6,0" Command="{Binding AddToGroupCommand}" IsEnabled="{Binding HasSelection}" Content="{l:Tr Variables.AddToGroup}"
+                  AutomationProperties.Name="{l:Tr Variables.AddToGroup}" />
+          <Button Height="26" Padding="6,0" Command="{Binding RemoveFromGroupCommand}" IsEnabled="{Binding IsCustomGroup}" Content="{l:Tr Variables.RemoveFromGroup}"
+                  AutomationProperties.Name="{l:Tr Variables.RemoveFromGroup}" />
+          <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding DeleteGroupCommand}" IsEnabled="{Binding IsCustomGroup}"
+                  ToolTip.Tip="{l:Tr Variables.DeleteGroup}" AutomationProperties.Name="{l:Tr Variables.DeleteGroup}">
+            <c:Icon Kind="Trash2" />
+          </Button>
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Groups}" SelectedItem="{Binding Group}" AutomationProperties.Name="{l:Tr Variables.Groups}" />
+      </DockPanel>
+      <DataGrid Grid.Column="1" x:Name="VariablesGrid" ItemsSource="{Binding Variables}" SelectedItem="{Binding Selected}" IsReadOnly="True" AutoGenerateColumns="False"
+                GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Variables.List}">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="{l:Tr Monitor.Metric}" Binding="{Binding Name}" x:DataType="vm:ServerVariableRow" />
+          <DataGridTextColumn Header="{l:Tr Monitor.Value}" Binding="{Binding Value}" x:DataType="vm:ServerVariableRow" Width="*" />
+          <DataGridTextColumn Header="{l:Tr Variables.Persisted}" Binding="{Binding PersistedText}" x:DataType="vm:ServerVariableRow" />
+          <DataGridTextColumn Header="{l:Tr Monitor.Group}" Binding="{Binding Category}" x:DataType="vm:ServerVariableRow" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -70,23 +70,62 @@
         <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Backup.Exclude}" IsVisible="{Binding IsDatabase}" />
         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ExcludeTables}" PlaceholderText="sales.log, sales.audit" IsVisible="{Binding IsDatabase}"
                  ToolTip.Tip="{Binding Flags[ExcludeTables]}" AutomationProperties.Name="{l:Tr Backup.Exclude}" />
-        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Backup.Consistency}" IsVisible="{Binding !IsNative}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Backup.Consistency}" IsVisible="{Binding ShowsConsistency}" />
         <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Consistencies}" SelectedItem="{Binding Consistency}" HorizontalAlignment="Stretch"
-                  IsVisible="{Binding !IsNative}" AutomationProperties.Name="{l:Tr Backup.Consistency}" />
+                  IsVisible="{Binding ShowsConsistency}" ToolTip.Tip="{Binding Flags[Consistency]}" AutomationProperties.Name="{l:Tr Backup.Consistency}" />
       </Grid>
       <WrapPanel Orientation="Horizontal" ItemSpacing="18" LineSpacing="6">
         <CheckBox IsChecked="{Binding Clean}" Content="{l:Tr Backup.Clean}" ToolTip.Tip="{Binding Flags[Clean]}" AutomationProperties.Name="{l:Tr Backup.Clean}" />
-        <CheckBox IsChecked="{Binding IfExists}" Content="{l:Tr Backup.IfExists}" IsEnabled="{Binding Clean}" ToolTip.Tip="{Binding Flags[IfExists]}" AutomationProperties.Name="{l:Tr Backup.IfExists}" />
+        <CheckBox IsChecked="{Binding IfExists}" Content="{l:Tr Backup.IfExists}" IsEnabled="{Binding Clean}" IsVisible="{Binding Shows[IfExists]}" ToolTip.Tip="{Binding Flags[IfExists]}"
+                  AutomationProperties.Name="{l:Tr Backup.IfExists}" />
         <CheckBox IsChecked="{Binding CreateDatabase}" Content="{l:Tr Backup.CreateDatabase}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[CreateDatabase]}"
                   AutomationProperties.Name="{l:Tr Backup.CreateDatabase}" />
-        <CheckBox IsChecked="{Binding Inserts}" Content="{l:Tr Backup.Inserts}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[Inserts]}" AutomationProperties.Name="{l:Tr Backup.Inserts}" />
+        <CheckBox IsChecked="{Binding Inserts}" Content="{l:Tr Backup.Inserts}" ToolTip.Tip="{Binding Flags[Inserts]}" AutomationProperties.Name="{l:Tr Backup.Inserts}">
+          <CheckBox.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="IsNative" />
+              <Binding Path="Shows[Inserts]" />
+            </MultiBinding>
+          </CheckBox.IsVisible>
+        </CheckBox>
         <CheckBox IsChecked="{Binding ColumnInserts}" Content="{l:Tr Backup.ColumnInserts}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[ColumnInserts]}"
                   AutomationProperties.Name="{l:Tr Backup.ColumnInserts}" />
-        <CheckBox IsChecked="{Binding NoOwner}" Content="{l:Tr Backup.NoOwner}" ToolTip.Tip="{Binding Flags[NoOwner]}" AutomationProperties.Name="{l:Tr Backup.NoOwner}" />
-        <CheckBox IsChecked="{Binding NoPrivileges}" Content="{l:Tr Backup.NoPrivileges}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[NoPrivileges]}"
-                  AutomationProperties.Name="{l:Tr Backup.NoPrivileges}" />
+        <CheckBox IsChecked="{Binding NoOwner}" Content="{l:Tr Backup.NoOwner}" IsVisible="{Binding Shows[NoOwner]}" ToolTip.Tip="{Binding Flags[NoOwner]}" AutomationProperties.Name="{l:Tr Backup.NoOwner}" />
+        <CheckBox IsChecked="{Binding NoPrivileges}" Content="{l:Tr Backup.NoPrivileges}" ToolTip.Tip="{Binding Flags[NoPrivileges]}"
+                  AutomationProperties.Name="{l:Tr Backup.NoPrivileges}">
+          <CheckBox.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="IsNative" />
+              <Binding Path="Shows[NoPrivileges]" />
+            </MultiBinding>
+          </CheckBox.IsVisible>
+        </CheckBox>
         <CheckBox IsChecked="{Binding NoRolePasswords}" Content="{l:Tr Backup.NoRolePasswords}" IsVisible="{Binding IsGlobals}" ToolTip.Tip="{Binding Flags[NoRolePasswords]}"
                   AutomationProperties.Name="{l:Tr Backup.NoRolePasswords}" />
+      </WrapPanel>
+      <WrapPanel Orientation="Horizontal" ItemSpacing="18" LineSpacing="6">
+        <WrapPanel.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="IsNative" />
+            <Binding Path="Shows[Routines]" />
+          </MultiBinding>
+        </WrapPanel.IsVisible>
+        <CheckBox IsChecked="{Binding Routines}" Content="{l:Tr Backup.Routines}" ToolTip.Tip="{Binding Flags[Routines]}" AutomationProperties.Name="{l:Tr Backup.Routines}" />
+        <CheckBox IsChecked="{Binding Events}" Content="{l:Tr Backup.Events}" ToolTip.Tip="{Binding Flags[Events]}" AutomationProperties.Name="{l:Tr Backup.Events}" />
+        <CheckBox IsChecked="{Binding Triggers}" Content="{l:Tr Backup.Triggers}" ToolTip.Tip="{Binding Flags[Triggers]}" AutomationProperties.Name="{l:Tr Backup.Triggers}" />
+        <CheckBox IsChecked="{Binding ExtendedInserts}" Content="{l:Tr Backup.ExtendedInserts}" ToolTip.Tip="{Binding Flags[ExtendedInserts]}" AutomationProperties.Name="{l:Tr Backup.ExtendedInserts}" />
+        <CheckBox IsChecked="{Binding Comments}" Content="{l:Tr Backup.Comments}" ToolTip.Tip="{Binding Flags[Comments]}" AutomationProperties.Name="{l:Tr Backup.Comments}" />
+        <CheckBox IsChecked="{Binding StripDefiners}" Content="{l:Tr Backup.StripDefiners}" ToolTip.Tip="{Binding Flags[StripDefiners]}" AutomationProperties.Name="{l:Tr Backup.StripDefiners}" />
+        <CheckBox IsChecked="{Binding HexBlob}" Content="{l:Tr Backup.HexBlob}" ToolTip.Tip="{Binding Flags[HexBlob]}" AutomationProperties.Name="{l:Tr Backup.HexBlob}" />
+      </WrapPanel>
+      <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="6" IsVisible="{Binding ShowsRowOptions}">
+        <TextBlock Classes="label" Text="{l:Tr Backup.InsertMode}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding InsertModes}" SelectedItem="{Binding InsertMode}" MinWidth="150" ToolTip.Tip="{Binding Flags[InsertMode]}"
+                  AutomationProperties.Name="{l:Tr Backup.InsertMode}" />
+        <TextBlock Classes="label" Text="{l:Tr Backup.Quoting}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding Quotings}" SelectedItem="{Binding Quoting}" MinWidth="180" ToolTip.Tip="{Binding Flags[Quoting]}"
+                  AutomationProperties.Name="{l:Tr Backup.Quoting}" />
+        <CheckBox IsChecked="{Binding AddLocks}" Content="{l:Tr Backup.AddLocks}" ToolTip.Tip="{Binding Flags[AddLocks]}" AutomationProperties.Name="{l:Tr Backup.AddLocks}" />
       </WrapPanel>
       <Grid ColumnDefinitions="180,*" IsVisible="{Binding !IsNative}" Margin="0,6,0,0">
         <TextBlock Classes="label" Text="{l:Tr Backup.Comment}" />

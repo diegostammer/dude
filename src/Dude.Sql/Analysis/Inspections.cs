@@ -9,7 +9,7 @@ namespace Dude.Sql.Analysis;
 public sealed record SqlInspection(string Id, int Start, int Length, string Subject, string? Fix);
 
 /// <summary>Checks a script against the database's metadata for mistakes the server would reject.</summary>
-public static class SqlInspections
+public static partial class SqlInspections
 {
     /// <summary>SELECT of a procedure: PostgreSQL calls procedures only with CALL.</summary>
     public const string SelectProcedure = "select-procedure";
@@ -20,15 +20,15 @@ public static class SqlInspections
         ArgumentNullException.ThrowIfNull(dialect);
         var found = new List<SqlInspection>();
         var procedures = database?.Descendants().Where(o => o.Kind == ObjectKind.Procedure).ToList() ?? [];
-        if (procedures.Count == 0)
-        {
-            return found;
-        }
-
         foreach (var statement in ScriptSplitter.Split(script, dialect).Where(s => !s.IsClientCommand))
         {
             var tokens = SqlLexer.Significant(statement.Text, dialect);
-            if (tokens.Count < 4 || !tokens[0].Is("select"))
+            if (dialect.ExecutableComments)
+            {
+                InspectMySql(statement, tokens, dialect, found);
+            }
+
+            if (procedures.Count == 0 || tokens.Count < 4 || !tokens[0].Is("select"))
             {
                 continue;
             }

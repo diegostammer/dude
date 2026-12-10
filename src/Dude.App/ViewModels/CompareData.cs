@@ -12,6 +12,33 @@ using Dude.Tools.Values;
 
 namespace Dude.App.ViewModels;
 
+/// <summary>A column of the first table and the column of the second it is compared with (empty: not compared), and whether it is part of the key.</summary>
+public sealed partial class CompareColumn : ObservableObject
+{
+    public CompareColumn(string left, IReadOnlyList<string> rightColumns, string? right, bool key)
+    {
+        Left = left;
+        RightColumns = [string.Empty, .. rightColumns];
+        Right = right ?? string.Empty;
+        IsKey = key;
+    }
+
+    public string Left { get; }
+
+    /// <summary>The second table's columns, after an empty entry for "not compared".</summary>
+    public IReadOnlyList<string> RightColumns { get; }
+
+    [ObservableProperty]
+    public partial string Right { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsKey { get; set; }
+
+    public string RightName => Loc.Instance.Format("Compare.MapRightOf", Left);
+
+    public string KeyName => Loc.Instance.Format("Compare.MapKeyOf", Left);
+}
+
 /// <summary>A difference as the compare tab lists it.</summary>
 public sealed record DifferenceLine(string Kind, string Key, string Columns);
 
@@ -60,6 +87,87 @@ public sealed partial class CompareDataViewModel : DudeDocument
 
     public ObservableCollection<DifferenceLine> Differences { get; } = [];
 
+    /// <summary>A SQL condition limiting the first table's rows (empty: all).</summary>
+    [ObservableProperty]
+    public partial string LeftWhere { get; set; } = string.Empty;
+
+    /// <summary>A SQL condition limiting the second table's rows (empty: all).</summary>
+    [ObservableProperty]
+    public partial string RightWhere { get; set; } = string.Empty;
+
+    /// <summary>Which columns are compared with which, and the key; empty compares the columns of the same name.</summary>
+    public ObservableCollection<CompareColumn> Mappings { get; } = [];
+
+    public bool HasMappings => Mappings.Count > 0;
+
+    /// <summary>The synchronization script deletes rows only the second table has.</summary>
+    [ObservableProperty]
+    public partial bool DeleteExtra { get; set; }
+
+    partial void OnDeleteExtraChanged(bool value) => WriteSyncScript();
+
+    /// <summary>The statements that make the second table's rows like the first's (after a comparison).</summary>
+    [ObservableProperty]
+    public partial string SyncScript { get; private set; } = string.Empty;
+
+    /// <summary>Puts text on the clipboard.</summary>
+    public Action<string>? Copy { get; set; }
+
+    /// <summary>Opens a console on the data source holding a script.</summary>
+    public Action<DataSource, string>? OpenConsole { get; set; }
+
+    private Func<bool, IReadOnlyList<string>>? _sync;
+
+    private void WriteSyncScript() => SyncScript = _sync is null ? string.Empty : string.Join("\n", _sync(DeleteExtra));
+
+    [RelayCommand]
+    public void CopySyncScript() => Copy?.Invoke(SyncScript);
+
+    [RelayCommand]
+    public void OpenSyncScript() => OpenConsole?.Invoke(DataSource, SyncScript);
+
+    /// <summary>Reads both tables' columns and pairs them automatically (by name, case and underscores aside); the key starts as the first table's primary key.</summary>
+    [RelayCommand]
+    public async Task MapColumnsAsync()
+    {
+        IsBusy = true;
+        SummaryIsError = false;
+        try
+        {
+            await using var connection = await _services.Connections.OpenAsync(DataSource, _services.DataSources).ConfigureAwait(true);
+            var (left, _) = await ReadAsync(connection.Session, Left, "1 = 0").ConfigureAwait(true);
+            var (right, _) = await ReadAsync(connection.Session, Right, "1 = 0").ConfigureAwait(true);
+            var key = KeyList() is { Count: > 0 } typed ? typed : await PrimaryKeyAsync(connection.Session, Left).ConfigureAwait(true);
+            Mappings.Clear();
+            foreach (var (l, r) in DataCompare.MapColumns(left, right))
+            {
+                Mappings.Add(new CompareColumn(l, right, r, key.Contains(l, StringComparer.Ordinal)));
+            }
+
+            Summary = Loc.Instance.Format("Compare.Mapped", Mappings.Count(m => m.Right.Length > 0), Mappings.Count);
+        }
+        catch (Exception e) when (TableEditorViewModel.Recoverable(e))
+        {
+            Summary = e.Message;
+            SummaryIsError = true;
+        }
+        finally
+        {
+            IsBusy = false;
+            OnPropertyChanged(nameof(HasMappings));
+        }
+    }
+
+    /// <summary>Forgets the mapping: columns of the same name are compared again.</summary>
+    [RelayCommand]
+    public void ClearMapping()
+    {
+        Mappings.Clear();
+        OnPropertyChanged(nameof(HasMappings));
+    }
+
+    private List<string> KeyList() => [.. KeyColumns.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
     [ObservableProperty]
     public partial string? Summary { get; private set; }
 
@@ -77,16 +185,21 @@ public sealed partial class CompareDataViewModel : DudeDocument
 
         IsBusy = true;
         Differences.Clear();
+        _sync = null;
+        SyncScript = string.Empty;
         SummaryIsError = false;
         Summary = Loc.Instance["Compare.Running"];
         try
         {
             await using var connection = await _services.Connections.OpenAsync(DataSource, _services.DataSources).ConfigureAwait(true);
-            var (columns, left) = await ReadAsync(connection.Session, Left).ConfigureAwait(true);
-            var (rightColumns, right) = await ReadAsync(connection.Session, Right).ConfigureAwait(true);
-            var shared = columns.Intersect(rightColumns, StringComparer.Ordinal).ToList();
-            var key = KeyColumns.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-            if (key.Count == 0)
+            var (columns, left) = await ReadAsync(connection.Session, Left, LeftWhere).ConfigureAwait(true);
+            var (rightColumns, right) = await ReadAsync(connection.Session, Right, RightWhere).ConfigureAwait(true);
+            var pairs = Mappings.Count > 0
+                ? Mappings.Where(m => m.Right.Length > 0).Select(m => (Left: m.Left, Right: m.Right)).ToList()
+                : columns.Intersect(rightColumns, StringComparer.Ordinal).Select(c => (Left: c, Right: c)).ToList();
+            var shared = pairs.Select(p => p.Left).ToList();
+            var key = Mappings.Count > 0 ? Mappings.Where(m => m.IsKey && m.Right.Length > 0).Select(m => m.Left).ToList() : KeyList();
+            if (key.Count == 0 && Mappings.Count == 0)
             {
                 key = [.. await PrimaryKeyAsync(connection.Session, Left).ConfigureAwait(true)];
                 KeyColumns = string.Join(", ", key);
@@ -97,8 +210,9 @@ public sealed partial class CompareDataViewModel : DudeDocument
                 throw new InvalidOperationException(Loc.Instance["Compare.NoKey"]);
             }
 
-            IReadOnlyList<object?> Pick(IReadOnlyList<string> names, object?[] row) => [.. shared.Select(c => row[names.ToList().IndexOf(c)])];
-            var (differences, same) = DataCompare.Compare(shared, left.Select(r => Pick(columns, r)), right.Select(r => Pick(rightColumns, r)), key);
+            IReadOnlyList<object?> Pick(IReadOnlyList<string> names, IEnumerable<string> wanted, object?[] row) => [.. wanted.Select(c => row[names.ToList().IndexOf(c)])];
+            var leftRows = left.Select(r => Pick(columns, shared, r)).ToList();
+            var (differences, same) = DataCompare.Compare(shared, leftRows, right.Select(r => Pick(rightColumns, pairs.Select(p => p.Right), r)), key);
             foreach (var difference in differences)
             {
                 Differences.Add(new DifferenceLine(
@@ -107,6 +221,10 @@ public sealed partial class CompareDataViewModel : DudeDocument
                     string.Join(", ", difference.Columns)));
             }
 
+            var dialect = _services.Drivers.Get(DataSource.DriverId).Dialect;
+            var targets = pairs.Select(p => p.Right).ToList();
+            _sync = deleteExtra => DataCompare.SyncStatements(dialect, Right, shared, targets, key, differences, leftRows, deleteExtra);
+            WriteSyncScript();
             Summary = Loc.Instance.Format("Compare.Summary", same, differences.Count(d => d.Kind == DifferenceKind.Changed), differences.Count(d => d.Kind == DifferenceKind.Removed), differences.Count(d => d.Kind == DifferenceKind.Added));
         }
         catch (Exception e) when (TableEditorViewModel.Recoverable(e))
@@ -120,11 +238,12 @@ public sealed partial class CompareDataViewModel : DudeDocument
         }
     }
 
-    private static async Task<(IReadOnlyList<string> Columns, List<object?[]> Rows)> ReadAsync(IDbSession session, string table)
+    private static async Task<(IReadOnlyList<string> Columns, List<object?[]> Rows)> ReadAsync(IDbSession session, string table, string where)
     {
         IReadOnlyList<string> columns = [];
         var rows = new List<object?[]>();
-        await foreach (var e in session.ExecuteAsync($"SELECT * FROM {table}", new ExecutionOptions { MaxRows = RowLimit }).ConfigureAwait(true))
+        var filter = string.IsNullOrWhiteSpace(where) ? string.Empty : $" WHERE {where.Trim()}";
+        await foreach (var e in session.ExecuteAsync($"SELECT * FROM {table}{filter}", new ExecutionOptions { MaxRows = RowLimit }).ConfigureAwait(true))
         {
             switch (e)
             {

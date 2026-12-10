@@ -26,6 +26,9 @@ public sealed record ColumnInfo
     /// <summary>Generated or computed by the server; edits skip it.</summary>
     public bool IsGenerated { get; init; }
 
+    /// <summary>Numbered by the server (AUTO_INCREMENT, identity): a duplicated row leaves it for the server to fill.</summary>
+    public bool IsAutoIncrement { get; init; }
+
     public int? Length { get; init; }
 
     public int? Precision { get; init; }

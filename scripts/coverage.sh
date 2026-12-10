@@ -2,6 +2,7 @@
 # Runs every test project with code coverage, merges the reports and enforces the coverage gate:
 # 100% line and branch coverage for the gated assemblies (Dude.Sdk, Dude.Core, Dude.Sql, Dude.Tools).
 #   scripts/coverage.sh [--no-gate | --all] [project-filter]
+# DUDE_TEST_BATCHES=N runs Dude.App.Tests as N test processes (contiguous runs of the sorted classes, cut between areas) to keep memory low.
 # --all gates every assembly under src/ that the tests load (App, drivers, plugins, desktop too) and prints each one's
 # numbers; it is not yet part of scripts/ci-local.sh.
 set -euo pipefail
@@ -20,9 +21,50 @@ for project in tests/*.Tests/; do
   [[ -f "$project/$name.csproj" ]] || continue
   [[ -n "$FILTER" && "$name" != *"$FILTER"* ]] && continue
   echo "==> $name"
-  dotnet test --project "$project" --coverage --coverage-output-format cobertura \
-    --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name.cobertura.xml" \
-    --report-trx --report-trx-filename "$name.trx" --results-directory "$PWD/$OUT/trx" --no-progress
+  batches=${DUDE_TEST_BATCHES:-1}
+  [[ $name == Dude.App.Tests ]] || batches=1
+  if [[ $batches -le 1 ]]; then
+    dotnet test --project "$project" --coverage --coverage-output-format cobertura \
+      --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name.cobertura.xml" \
+      --report-trx --report-trx-filename "$name.trx" --results-directory "$PWD/$OUT/trx" --no-progress
+    continue
+  fi
+  # A large UI suite runs as several test processes, each with a share of the classes, so the peak memory stays low;
+  # their coverage reports are merged below like any other project's, and every class is run exactly once.
+  dotnet build "$project" -m:2 -v q -nologo > /dev/null
+  exe="$project/bin/Debug/net10.0/$name"
+  mapfile -t classes < <("$exe" -list classes 2>/dev/null | grep -E '^Dude\.' | sort)
+  [[ ${#classes[@]} -gt 0 ]] || { echo "No test classes found in $name"; exit 1; }
+  # Each batch holds whole areas (the first word of the class name: Explorer…, QueryConsole…, MySql… with MariaDb…),
+  # balanced by class count, so an area's UI and unit test classes share a process. Cobertura has no identity for a
+  # line's branches: two halves of a line covered in different processes would merge as half covered.
+  mapfile -t plan < <(python3 - "$batches" "${classes[@]}" <<'PY'
+import re, sys
+count, classes = int(sys.argv[1]), sys.argv[2:]
+aliases = {"Maria": "My"}  # MariaDB's tests run the MySQL code
+def area(c):
+    word = re.findall(r"[A-Z][a-z0-9]*", c.rsplit(".", 1)[-1])[0]
+    return aliases.get(word, word)
+areas = {}
+for c in classes:
+    areas.setdefault(area(c), []).append(c)
+sizes = [0] * count
+for group in sorted(areas.values(), key=len, reverse=True):  # largest areas first, each to the smallest batch so far
+    batch = sizes.index(min(sizes))
+    sizes[batch] += len(group)
+    for c in group:
+        print(batch, c)
+PY
+)
+  for ((b = 0; b < batches; b++)); do
+    args=()
+    for line in "${plan[@]}"; do if [[ ${line%% *} == "$b" ]]; then args+=(--filter-class "${line#* }"); fi; done
+    [[ ${#args[@]} -gt 0 ]] || continue
+    echo "  batch $((b + 1))/$batches: $(( ${#args[@]} / 2 )) classes"
+    dotnet test --project "$project" --no-build "${args[@]}" --coverage --coverage-output-format cobertura \
+      --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name-$b.cobertura.xml" \
+      --report-trx --report-trx-filename "$name-$b.trx" --results-directory "$PWD/$OUT/trx" --no-progress
+  done
 done
 
 dotnet tool run reportgenerator -reports:"$OUT/raw/*.cobertura.xml" -targetdir:"$OUT" \

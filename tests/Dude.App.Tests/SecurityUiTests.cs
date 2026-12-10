@@ -94,6 +94,8 @@ public class SecurityUiTests
         h.Services.Secrets.Set(ConnectionManager.ProxySecretKey(shop), "proxy-secret");
         h.Services.Secrets.Set(ConnectionManager.TlsKeySecretKey(shop), "tls-secret");
         h.Services.Secrets.Set("custom:key", "other");
+        var old = h.Services.DataSources.Save(new DataSource { Name = "Old", Host = "db" });
+        h.Services.Secrets.Set($"{old.SecretPrefix}:ssh", "old-ssh-secret"); // saved without a hop number: the first hop
 
         u.OpenSettingsPage(T("Settings.Page.Network"));
         u.Pick(T("Settings.Proxy"), "Manual");
@@ -104,13 +106,14 @@ public class SecurityUiTests
         [
             "custom:key", Loc.Instance.Format("Settings.SecretPassword", "Shop"), Loc.Instance.Format("Settings.SecretProxy", "Shop"),
             Loc.Instance.Format("Settings.SecretSsh", "Shop", 1), Loc.Instance.Format("Settings.SecretOther", "Shop", "tls-key"), T("Settings.ProxyPassword"),
+            Loc.Instance.Format("Settings.SecretSsh", "Old", 1),
         ], ignoreOrder: true);
         h.Screenshot("71-saved-passwords");
 
         // On disk the passwords are encrypted: the vault holds none of them in clear text.
         File.Exists(h.Services.Paths.VaultFile).ShouldBeTrue();
         var vault = File.ReadAllText(h.Services.Paths.VaultFile);
-        foreach (var secret in new[] { "shop-secret", "ssh-secret", "proxy-secret", "global-secret" })
+        foreach (var secret in new[] { "shop-secret", "ssh-secret", "proxy-secret", "global-secret", "old-ssh-secret" })
         {
             vault.ShouldNotContain(secret);
         }

@@ -44,6 +44,8 @@ public class SettingsUiTests
         app.RequestedThemeVariant.ShouldBe(ThemeVariant.Dark);
         u.Pick(T("Settings.Theme"), "HighContrastLight");
         app.RequestedThemeVariant.ShouldBe(ThemeService.HighContrastLight);
+        u.Pick(T("Settings.Theme"), "HighContrastDark");
+        app.RequestedThemeVariant.ShouldBe(ThemeService.HighContrastDark);
         u.Pick(T("Settings.Theme"), "Light");
         app.RequestedThemeVariant.ShouldBe(ThemeVariant.Light);
 
@@ -489,7 +491,7 @@ public class SettingsUiTests
         u.Fill(T("Settings.Filter"), "proxy");
         u.Find<ListBox>(T("Settings.Tab")).Items.Cast<SettingsPage>().Select(p => p.Id).ShouldBe(["network"]);
         u.Fill(T("Settings.Filter"), string.Empty);
-        u.Find<ListBox>(T("Settings.Tab")).Items.Count.ShouldBe(21);
+        u.Find<ListBox>(T("Settings.Tab")).Items.Count.ShouldBe(22); // Modeling joined the pages in M3
     }
 
     [AvaloniaFact]

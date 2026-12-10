@@ -1,0 +1,6 @@
+[mariadb]
+plugin_load_add = auth_pam
+pam_use_cleartext_plugin = ON
+plugin_load_add = auth_gssapi
+gssapi_keytab_path = /keytab/mariadb.keytab
+gssapi_principal_name = mariadb/localhost@DUDE.TEST

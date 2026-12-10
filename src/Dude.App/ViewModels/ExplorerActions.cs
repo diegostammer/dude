@@ -326,11 +326,14 @@ public sealed partial class ExplorerToolViewModel
 
     public bool IsSchemaSelected => SelectedObjectNode?.Model.Kind == ObjectKind.Schema;
 
-    public bool CanRenameObject => SelectedObjectNode is { IsVirtual: false } node && ObjectSql.CanRename(node.Model);
+    public bool CanRenameObject => SelectedObjectNode is { IsVirtual: false } node && ObjectSql.CanRename(node.Model, DialectOf(node));
 
-    public bool CanDropObject => SelectedObjectNode is { IsVirtual: false } node && ObjectSql.CanDrop(node.Model);
+    public bool CanDropObject => SelectedObjectNode is { IsVirtual: false } node && ObjectSql.CanDrop(node.Model, DialectOf(node));
 
-    public bool CanEditComment => SelectedObjectNode is { IsVirtual: false } node && ObjectSql.CanComment(node.Model);
+    public bool CanEditComment => SelectedObjectNode is { IsVirtual: false } node && ObjectSql.CanComment(node.Model, DialectOf(node));
+
+    /// <summary>The Change menu has something to offer (MySQL cannot comment on every object it can rename or drop).</summary>
+    public bool HasChangeMenu => CanEditComment || CanRenameObject || CanDropObject;
 
     /// <summary>Runs a function or procedure in a new console, asking for its arguments first (in a form when the driver builds calls).</summary>
     [RelayCommand]
@@ -375,7 +378,8 @@ public sealed partial class ExplorerToolViewModel
         if (SelectedObjectNode is { } node && CanRenameObject
             && await Ask(Loc.Instance["Explorer.Rename"], node.Model.Name).ConfigureAwait(true) is { Length: > 0 } name && name != node.Model.Name)
         {
-            await ChangeAsync(node, "Explorer.Rename", ObjectSql.Rename(node.Model, name.Trim(), DialectOf(node)), ask: false).ConfigureAwait(true);
+            var sql = await ColumnChangeAsync(node, newName: name.Trim()).ConfigureAwait(true) ?? ObjectSql.Rename(node.Model, name.Trim(), DialectOf(node));
+            await ChangeAsync(node, "Explorer.Rename", sql, ask: false).ConfigureAwait(true);
         }
     }
 
@@ -394,8 +398,22 @@ public sealed partial class ExplorerToolViewModel
         if (SelectedObjectNode is { } node && CanEditComment
             && await Ask(Loc.Instance["Explorer.EditComment"], node.Model.Comment ?? string.Empty).ConfigureAwait(true) is { } text)
         {
-            await ChangeAsync(node, "Explorer.EditComment", ObjectSql.Comment(node.Model, text.Trim(), DialectOf(node)), ask: false).ConfigureAwait(true);
+            var sql = await ColumnChangeAsync(node, comment: text.Trim()).ConfigureAwait(true) ?? ObjectSql.Comment(node.Model, text.Trim(), DialectOf(node));
+            await ChangeAsync(node, "Explorer.EditComment", sql, ask: false).ConfigureAwait(true);
         }
+    }
+
+    /// <summary>
+    /// A MySQL column renamed or given a comment: the statement repeats the column's definition, read from its table's
+    /// DDL. Null for other columns and servers (and when the definition is not found, so the plain statement reports why).
+    /// </summary>
+    private async Task<string?> ColumnChangeAsync(ObjectNode node, string? newName = null, string? comment = null)
+    {
+        var dialect = DialectOf(node);
+        return node.Model is { Kind: ObjectKind.Column, Parent: { } table } && ObjectSql.IsMySql(dialect)
+            && await DefinitionAsync((node.Source, node.Database, table)).ConfigureAwait(true) is { } ddl
+            ? ObjectSql.MySqlColumnChange(node.Model, ddl, dialect, newName, comment)
+            : null;
     }
 
     /// <summary>Counts the selected table's rows exactly (the tree shows the server's estimate).</summary>
@@ -433,7 +451,7 @@ public sealed partial class ExplorerToolViewModel
         var dialect = DialectOf(node);
         var copy = dialect.Qualify(node.Model.Ancestor(ObjectKind.Schema)?.Name, name.Trim());
         var withRows = Confirm is null || await Confirm(Loc.Instance["Explorer.DuplicateTable"], Loc.Instance["Explorer.CopyRowsToo"]).ConfigureAwait(true);
-        var sql = $"CREATE TABLE {copy} (LIKE {ObjectSql.Name(node.Model, dialect)} INCLUDING ALL);" + (withRows ? $" INSERT INTO {copy} SELECT * FROM {ObjectSql.Name(node.Model, dialect)};" : string.Empty);
+        var sql = (ObjectSql.IsMySql(dialect) ? $"CREATE TABLE {copy} LIKE {ObjectSql.Name(node.Model, dialect)};" : $"CREATE TABLE {copy} (LIKE {ObjectSql.Name(node.Model, dialect)} INCLUDING ALL);") + (withRows ? $" INSERT INTO {copy} SELECT * FROM {ObjectSql.Name(node.Model, dialect)};" : string.Empty);
         await ChangeAsync(node, "Explorer.DuplicateTable", sql, ask: false).ConfigureAwait(true);
     }
 

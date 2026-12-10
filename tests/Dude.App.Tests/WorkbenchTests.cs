@@ -21,6 +21,46 @@ namespace Dude.App.Tests;
 
 public class TabTests
 {
+    /// <summary>Tab operations in a window whose tabs are all closed, then on a lone tab without a document creator; returns the window's factory.</summary>
+    internal static DockFactory OperateWithoutTabsOrADocumentCreator(Harness h)
+    {
+        var f = new DockFactory(h.Services);
+        f.InitLayout(f.CreateLayout());
+        h.Services.Settings.Current.Tabs.ClosedTabHistory = 0; // closed tabs are not remembered
+        f.CloseAllTabs();
+        f.ActiveDocument.ShouldBeNull();
+        f.CloseTab();
+        f.CloseOtherTabs();
+        f.CloseTabsToRight();
+        f.ReopenClosedTab().ShouldBeNull();
+        h.Services.Settings.Current.Tabs.ClosedTabHistory = 20;
+        f.TogglePin();
+        f.DuplicateTab().ShouldBeNull();
+        f.RenameTab("x");
+        f.CycleTab(1);
+        f.MoveTab(1);
+        f.Split(DockOperation.Right);
+        f.Float();
+
+        // Without a document creator nothing can be duplicated or restored; a lone tab cannot be split.
+        f.Show(f.Welcome);
+        f.DuplicateTab(f.Welcome).ShouldBeNull();
+        f.Split(DockOperation.Right, f.Welcome);
+        f.DocumentGroups.Count(g => g.VisibleDockables!.Count > 0).ShouldBe(1);
+        f.RenameTab("   ", f.Welcome);
+        f.Welcome.CustomTitle.ShouldBeNull();
+        f.RestoreSession(new WindowSession { Documents = [new DocumentSession { Kind = "console", Id = "console:x" }, new DocumentSession { Kind = WelcomeDocumentViewModel.KindName, Id = "welcome" }] });
+        f.OpenDocuments.ShouldBe([f.Welcome]);
+        return f;
+    }
+
+    [AvaloniaFact]
+    public void Tab_operations_without_tabs_or_a_document_creator_do_nothing()
+    {
+        using var h = new Harness();
+        OperateWithoutTabsOrADocumentCreator(h);
+    }
+
     [AvaloniaFact]
     [Feature("UIUX-0011", "UIUX-0068")]
     public void Session_restores_tabs_groups_titles_and_pages()
@@ -476,6 +516,18 @@ public class AppearanceTests
 {
     [AvaloniaFact]
     [Feature("UIUX-0065")]
+    public void A_new_theme_starts_from_the_dark_or_light_colours_of_its_base()
+    {
+        foreach (var mode in Enum.GetValues<ThemeMode>())
+        {
+            var dark = mode is ThemeMode.Dark or ThemeMode.HighContrastDark;
+            var theme = Dude.App.Services.ThemeService.StarterTheme("t", mode);
+            (theme.Base, theme.Colors["surface"]).ShouldBe(dark ? ("dark", "#1D1F21") : ("light", "#FFFFFF"), mode.ToString());
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("UIUX-0065")]
     public void Json_themes_are_created_edited_applied_renamed_and_deleted()
     {
         using var h = new Harness();
@@ -683,15 +735,63 @@ public class FileTests
 public class SettingsPagesTests
 {
     [AvaloniaFact]
+    public async Task Theme_fields_without_a_value_questions_without_settings_and_a_report_before_any_window_change_nothing()
+    {
+        using var h = new Harness();
+        var s = h.ViewModel.Settings;
+        s.NewThemeName = "Edges";
+        s.CreateTheme();
+        var themeBase = s.ThemeBase;
+        s.ThemeBase = null!; // no base chosen: the theme keeps its own
+        s.ThemeBase.ShouldBe(themeBase);
+        s.ThemeAuthor = "Ada";
+        s.ThemeAuthor = "  "; // a blank author is none
+        s.ThemeAuthor.ShouldBeEmpty();
+        s.CustomThemeFile = null;
+        s.ThemeBase = "dark"; // no theme being edited: nothing to change
+        s.ThemeBase.ShouldBe("light");
+
+        // Duplicating or renaming needs a theme and a name; a theme created without a name gets the default one.
+        s.NewThemeName = "Edges Copy";
+        s.DuplicateTheme(); // no theme: nothing
+        s.RenameTheme();
+        s.NewThemeName = "  ";
+        s.CreateTheme();
+        s.SelectedCustomTheme.Name.ShouldBe(Dude.App.Localization.Loc.Instance["Settings.MyTheme"]);
+        s.DuplicateTheme(); // no name: nothing
+        s.RenameTheme();
+        s.NewThemeName = "Edges Copy";
+        s.DuplicateTheme();
+        s.NewThemeName = "Edges Renamed";
+        s.RenameTheme();
+        s.CustomThemes.Select(t => t.Name).ShouldContain("Edges Renamed");
+        s.CustomThemes.Select(t => t.Name).ShouldNotContain("Edges Copy", "the copy was renamed");
+
+        // A question that may be turned off, asked without settings to remember it in, is asked.
+        var confirm = new ConfirmViewModel();
+        var answer = confirm.AskAsync("t", "m", "some.question");
+        confirm.IsOpen.ShouldBeTrue();
+        confirm.CanSuppress.ShouldBeFalse();
+        confirm.Yes();
+        (await answer).ShouldBeTrue();
+
+        new Dude.App.Services.PerformanceMonitor().Report("1").ShouldContain("Startup to first window (s): not shown yet");
+    }
+
+    [AvaloniaFact]
     [Feature("UIUX-0075")]
     public void One_settings_tab_covers_every_area_and_is_searchable()
     {
         using var h = new Harness();
         h.ViewModel.Settings.Pages.Select(p => p.Id).ShouldBe(["appearance", "language", "keymap", "tabs", "accessibility", "notifications",
-            "passwords", "network", "connections", "startup", "presentation", "advanced", "privacy", "diagnostics", "editor", "execution", "codestyle", "templates", "runconfigs", "terminal", "permissions"]);
+            "passwords", "network", "connections", "startup", "presentation", "advanced", "privacy", "diagnostics", "editor", "execution", "codestyle", "templates", "runconfigs", "terminal", "permissions", "modeling"]);
         h.ViewModel.Settings.Filter = "encoding";
         h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldBe(["language"]);
+        h.ViewModel.Settings.RestoreState(new Dictionary<string, string> { ["page"] = "keymap" });
+        h.ViewModel.Settings.SelectedPage.Id.ShouldBe("keymap");
         h.ViewModel.Settings.RestoreState(new Dictionary<string, string> { ["page"] = "nope" });
+        h.ViewModel.Settings.RestoreState(new Dictionary<string, string>());
+        h.ViewModel.Settings.SelectedPage.Id.ShouldBe("keymap", "an unknown page or none keeps the page shown");
         h.ViewModel.Settings.IsLocked("appearance.theme").ShouldBeFalse();
     }
 

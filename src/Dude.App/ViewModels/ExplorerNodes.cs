@@ -19,11 +19,58 @@ public sealed partial class DataSourceNode : ExplorerNode
         Owner = owner;
         Source = source;
         Invalidate();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IsLoading) && !IsLoading && Model is not null && !_restored)
+            {
+                _restored = true;
+                RestoreExpanded();
+            }
+        };
+    }
+
+    /// <summary>The nodes open in the last session were opened again after the first load since connecting.</summary>
+    private bool _restored;
+
+    private bool _restoring;
+
+    /// <summary>Saves which nodes under the data source are open (and shown), for the next session.</summary>
+    internal void RememberExpanded()
+    {
+        if (!_restoring && Model is not null)
+        {
+            Owner.ExpandedNodes.Save(Source.Id, [.. SelfAndDescendants().Where(n => n != this && IsShownOpen(n)).Select(n => n.PathBelow(this))]);
+        }
+    }
+
+    /// <summary>Open, and every node above it up to the data source open too.</summary>
+    private bool IsShownOpen(ExplorerNode node)
+    {
+        for (var n = node; n != this; n = n.Parent!)
+        {
+            if (!n.IsExpanded)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Opens the nodes that were open when the data source was last used (in this session or an earlier one).</summary>
+    private void RestoreExpanded()
+    {
+        _restoring = true;
+        Reopen(Owner.ExpandedNodes.Paths(Source.Id).ToHashSet(StringComparer.Ordinal));
+        _restoring = false;
     }
 
     internal ExplorerToolViewModel Owner { get; }
 
     public DataSource Source { get; private set; }
+
+    /// <summary>The server's databases are its schemas (MySQL, MariaDB): known once connected.</summary>
+    public bool SchemasAreDatabases { get; private set; }
 
     public override string Label => Source.DisplayName;
 
@@ -34,13 +81,19 @@ public sealed partial class DataSourceNode : ExplorerNode
     public override string Icon => Source.Icon ?? Type.Icon ?? "Database";
 
     /// <summary>Where it connects; nothing in privacy mode.</summary>
-    public override string? Detail => Owner.Options.HideHosts ? null : Source.Database is null ? Source.Host : $"{Source.Database}@{Source.Host}";
+    public override string? Detail => Owner.Options.HideHosts ? null : Source.WithActiveVariant() is var shown && shown.Database is null ? shown.Host : $"{shown.Database}@{shown.Host}";
+
+    /// <summary>The connection variant new connections use, or null for the data source's own settings.</summary>
+    public string? Variant => Source.ActiveVariant;
+
+    public bool HasVariant => Variant is not null;
 
     /// <summary>The connection type (Development, Production, a custom one…).</summary>
     public ConnectionType Type => ConnectionTypes.Find(Source.ConnectionType, Owner.Services.DataSources.ConnectionTypes);
 
     /// <summary>Tooltip: where it connects and its connection type.</summary>
-    public string ToolTip => (Detail is null ? string.Empty : Detail + "\n") + $"{Loc.Instance["DataSource.Type"]}: {Type.Name}";
+    public string ToolTip => (Detail is null ? string.Empty : Detail + "\n") + $"{Loc.Instance["DataSource.Type"]}: {Type.Name}"
+        + (Variant is null ? string.Empty : "\n" + Loc.Instance.Format("Variants.Active", Variant));
 
     /// <summary>Accent colour of the data source (its own or its connection type's).</summary>
     public string Color => ConnectionTypes.ColorOf(Source, Owner.Services.DataSources.ConnectionTypes);
@@ -80,6 +133,8 @@ public sealed partial class DataSourceNode : ExplorerNode
         OnPropertyChanged(nameof(Label));
         OnPropertyChanged(nameof(TagChips));
         OnPropertyChanged(nameof(Detail));
+        OnPropertyChanged(nameof(Variant));
+        OnPropertyChanged(nameof(HasVariant));
         OnPropertyChanged(nameof(Color));
         OnPropertyChanged(nameof(Icon));
         OnPropertyChanged(nameof(Type));
@@ -94,9 +149,11 @@ public sealed partial class DataSourceNode : ExplorerNode
         var connection = await Owner.MetadataConnectionAsync(Source).ConfigureAwait(true);
         IsConnected = true;
         Server = connection.Session.Server;
+        SchemasAreDatabases = Owner.Services.Drivers.Get(Source.DriverId).Info.SchemasAreDatabases;
         var inspector = (ISchemaInspector)connection.Session;
         Model = await Owner.InspectAsync(inspector, Source).ConfigureAwait(true);
-        Tokens = await ExplorerToolViewModel.TokensAsync(connection.Session, Model).ConfigureAwait(true);
+        // The change tokens read PostgreSQL's catalog; other servers reload everything on Refresh.
+        Tokens = Source.DriverId == "mysql" ? null : await ExplorerToolViewModel.TokensAsync(connection.Session, Model).ConfigureAwait(true);
         Owner.ApplyVirtual(this);
         LoadedDatabases.Clear();
         _databases = Source.SingleDatabase ? [] : await inspector.ListDatabasesAsync().ConfigureAwait(true);
@@ -128,7 +185,8 @@ public sealed partial class DataSourceNode : ExplorerNode
             result.Add(queries);
         }
 
-        if (Source.SingleDatabase)
+        // One database, or a server whose databases are the schemas (MySQL): the schemas sit right under the data source.
+        if (Source.SingleDatabase || SchemasAreDatabases)
         {
             result.AddRange(ObjectNode.Groups(this, null, model, ObjectLevel.All));
             return result;
@@ -177,7 +235,7 @@ public sealed partial class DataSourceNode : ExplorerNode
 
     private void Reopen(HashSet<string> expanded)
     {
-        foreach (var node in SelfAndDescendants().Where(n => n != this && expanded.Contains(n.PathBelow(this))))
+        foreach (var node in SelfAndDescendants().Where(n => n != this && expanded.Contains(n.PathBelow(this))).ToList())
         {
             node.IsExpanded = true;
         }
@@ -185,6 +243,7 @@ public sealed partial class DataSourceNode : ExplorerNode
 
     public void MarkDisconnected()
     {
+        _restored = false;
         IsConnected = false;
         Model = null;
         Server = null;
@@ -337,6 +396,7 @@ public sealed partial class ObjectNode : ExplorerNode
         (ObjectKind.Trigger, "Explorer.Triggers", "Zap"),
         (ObjectKind.Rule, "Explorer.Rules", "Shapes"),
         (ObjectKind.Policy, "Explorer.Policies", "Shield"),
+        (ObjectKind.Other, "Explorer.Other", "Shapes"),
     ];
 
     public ObjectNode(DataSourceNode source, string? database, DbObject model)
@@ -391,6 +451,8 @@ public sealed partial class ObjectNode : ExplorerNode
         ObjectKind.Index or ObjectKind.Sequence => "ListOrdered",
         ObjectKind.Function or ObjectKind.Procedure or ObjectKind.Aggregate => "SquareFunction",
         ObjectKind.Trigger or ObjectKind.EventTrigger => "Zap",
+        ObjectKind.Job when model.Subtype == "event" => "Timer",
+        ObjectKind.Other when model.Subtype == "partition" => "Columns2",
         _ => GroupOrder.FirstOrDefault(g => g.Kind == model.Kind).Icon ?? "Shapes",
     };
 
@@ -501,17 +563,24 @@ public sealed partial class ObjectNode : ExplorerNode
         {
             var kinds = group.Select(g => g.Kind).ToHashSet();
             var kindItems = items.Where(c => kinds.Contains(c.Kind));
-            var members = (order == GroupOrder ? Sort(kindItems, options) : kindItems).Select(c => (ExplorerNode)new ObjectNode(source, database, c)).ToList();
-            if (members.Count == 1 && options.CompactFolders)
+            foreach (var folder in (order == GroupOrder ? Sort(kindItems, options) : kindItems).GroupBy(c => FolderOf(source, c, group.Key, group.First().Icon)))
             {
-                yield return members[0];
-            }
-            else if (members.Count > 0)
-            {
-                yield return new GroupNode(Loc.Instance[group.Key], group.First().Icon, PrefixFolders(source.Owner.VirtualFolders(source, string.Join('.', container.Path), members), options)).Fill();
+                var members = folder.Select(c => (ExplorerNode)new ObjectNode(source, database, c)).ToList();
+                yield return members.Count == 1 && options.CompactFolders
+                    ? members[0]
+                    : new GroupNode(Loc.Instance[folder.Key.Key], folder.Key.Icon, PrefixFolders(source.Owner.VirtualFolders(source, string.Join('.', container.Path), members), options)).Fill();
             }
         }
     }
+
+    /// <summary>The folder of an object: its kind's, or one named the engine's way (MySQL's events, partitions and users).</summary>
+    internal static (string Key, string Icon) FolderOf(DataSourceNode source, DbObject item, string key, string icon) => item switch
+    {
+        { Kind: ObjectKind.Job, Subtype: "event" } => ("Explorer.Events", "Timer"),
+        { Kind: ObjectKind.Other, Subtype: "partition" } => ("Explorer.Partitions", "Columns2"),
+        { Kind: ObjectKind.Role } when source.SchemasAreDatabases => ("Explorer.Users", "Users"),
+        _ => (key, icon),
+    };
 
     /// <summary>With "group by prefix", objects whose names share the part before "_" (two or more) go in a folder of their own.</summary>
     internal static IReadOnlyList<ExplorerNode> PrefixFolders(IReadOnlyList<ExplorerNode> nodes, ExplorerSettings options)

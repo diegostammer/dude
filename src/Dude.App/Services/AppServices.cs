@@ -9,6 +9,7 @@ using Dude.Core.Secrets;
 using Dude.Core.Settings;
 using Dude.Core.Tasks;
 using Dude.Core.Workspaces;
+using Dude.Drivers.MySql;
 using Dude.Drivers.PostgreSql;
 using Microsoft.Extensions.Logging;
 
@@ -48,7 +49,7 @@ public sealed class AppServices : IDisposable
             Core.Notifications.NotificationSeverity.Warning,
             "policy");
         Cloud = new Core.Connections.Cloud.CloudTokens(platform, new ShellCommandRunner(platform));
-        History = new QueryHistory(Path.Combine(paths.Data, "history.db"));
+        History = new QueryHistory(Path.Combine(paths.Data, "history.db")) { MaxStatementLength = () => Settings.Current.Execution.MaxHistoryLength };
         SavedTasks = new SavedTaskStore(Path.Combine(paths.Config, "tasks.json"));
         Commands_ = new ShellCommandRunner(platform);
         TrustedCommands = new TrustedCommands(Path.Combine(paths.Config, "trusted-commands.txt"));
@@ -182,7 +183,7 @@ public sealed class AppServices : IDisposable
     public ISecretStore SessionSecrets { get; } = new SessionSecretStore();
 
     /// <summary>Database drivers; PostgreSQL is built in.</summary>
-    public DriverRegistry Drivers { get; } = new DriverRegistry().Register(PostgresDriver.Instance);
+    public DriverRegistry Drivers { get; } = new DriverRegistry().Register(PostgresDriver.Instance).Register(MySqlDriver.Instance);
 
     /// <summary>The user's saved data sources.</summary>
     public DataSourceStore DataSources { get; }
@@ -224,12 +225,23 @@ public sealed class AppServices : IDisposable
     public string SqlBookmarksFolder => Path.Combine(Paths.Data, "sql-bookmarks");
 
     /// <summary>The SQL dialect of files that are not attached to a data source (Settings → Editor).</summary>
-    public Sdk.Dialects.SqlDialect OfflineDialect => Settings.Current.Text.OfflineDialect == StandardSql.Name ? StandardSql.Dialect : Drivers.Get("postgresql").Dialect;
+    public Sdk.Dialects.SqlDialect OfflineDialect => Settings.Current.Text.OfflineDialect == StandardSql.Name ? StandardSql.Dialect
+        : Drivers.Get(Settings.Current.Text.OfflineDialect == "mysql" ? "mysql" : "postgresql").Dialect;
 
     /// <summary>The last console script of each data source.</summary>
     public RecentScripts RecentScripts => _recentScripts ??= new RecentScripts(Path.Combine(Paths.Data, "recent-scripts.json"));
 
     private RecentScripts? _recentScripts;
+
+    /// <summary>The reference help of MySQL and MariaDB servers, kept per version.</summary>
+    public ServerHelp ServerHelp => _serverHelp ??= new ServerHelp(this);
+
+    private ServerHelp? _serverHelp;
+
+    /// <summary>Snippets shared through MySQL and MariaDB servers.</summary>
+    public ServerSnippets ServerSnippets => _serverSnippets ??= new ServerSnippets(this);
+
+    private ServerSnippets? _serverSnippets;
 
     /// <summary>Text copied or cut in SQL editors, newest first (Ctrl+Shift+V pastes from it).</summary>
     public List<string> ClipboardStack { get; } = [];
@@ -373,6 +385,25 @@ public sealed class AppServices : IDisposable
 
     /// <summary>PowerShell 7 and PowerShell Editor Services for the PowerShell editor.</summary>
     public PowerShellLanguage PowerShell { get; }
+
+    /// <summary>Raised after the recent models changed (a model opened, engineered or synchronised, or one removed).</summary>
+    public event EventHandler? RecentModelsChanged;
+
+    /// <summary>Puts a model first among the recent ones, with the data source it was just used with (if any).</summary>
+    public void RememberModel(string path, string? dataSource = null)
+    {
+        Core.Settings.RecentModel.Remember(Settings.Current.RecentModels, path, DateTimeOffset.Now, dataSource);
+        Settings.Save();
+        RecentModelsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Takes a model off the recent ones (its file stays).</summary>
+    public void ForgetModel(string path)
+    {
+        Settings.Current.RecentModels.RemoveAll(m => string.Equals(m.Path, path, StringComparison.Ordinal));
+        Settings.Save();
+        RecentModelsChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     public void Dispose()
     {

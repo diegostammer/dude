@@ -248,6 +248,8 @@ public class AdminSecurityUiTests
         ScriptCommand.Text(new Nameless()).ShouldBeEmpty();
         ScriptCommand.Text(1.5m).ShouldBe("1.5");
         ScriptCommand.Text("text").ShouldBe("text");
+        ScriptCommand.Text(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)).ShouldBe("2026-01-02T03:04:05.0000000Z");
+        ScriptCommand.Text(new byte[] { 0xAB, 0x01 }).ShouldBe("\\xab01");
 
         using var h = new Harness();
         var source = new DataSource { Name = "Mine", Restrictions = new ConnectionRestrictions { NoImport = true } };

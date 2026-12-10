@@ -297,10 +297,13 @@ public sealed class DataSourceStore
         var copy = original.Duplicate(name ?? UniqueName($"{original.Name} (copy)"));
         if (secrets is not null)
         {
-            CopySecret(secrets, original.SecretKey, copy.SecretKey);
-            for (var i = 0; i < original.Ssh.Hops.Count; i++)
+            foreach (var (from, to) in original.SelfAndVariants().Zip(copy.SelfAndVariants()))
             {
-                CopySecret(secrets, original.SshSecretKey(i), copy.SshSecretKey(i));
+                CopySecret(secrets, from.SecretKey, to.SecretKey);
+                for (var i = 0; i < from.Ssh.Hops.Count; i++)
+                {
+                    CopySecret(secrets, from.SshSecretKey(i), to.SshSecretKey(i));
+                }
             }
         }
 
@@ -720,7 +723,7 @@ public sealed class DataSourceStore
         var saved = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var source in sources)
         {
-            foreach (var key in new[] { source.SecretKey }.Concat(source.Ssh.Hops.Select((_, i) => source.SshSecretKey(i))))
+            foreach (var key in source.SelfAndVariants().SelectMany(v => new[] { v.SecretKey }.Concat(v.Ssh.Hops.Select((_, i) => v.SshSecretKey(i)))))
             {
                 if (secrets.Get(key) is { } secret)
                 {
@@ -808,10 +811,13 @@ public sealed class DataSourceStore
             };
             if (secrets is not null && saved is not null)
             {
-                RestoreSecret(secrets, saved, source.SecretKey, copy.SecretKey);
-                for (var i = 0; i < source.Ssh.Hops.Count; i++)
+                foreach (var (from, to) in source.SelfAndVariants().Zip(copy.SelfAndVariants()))
                 {
-                    RestoreSecret(secrets, saved, source.SshSecretKey(i), copy.SshSecretKey(i));
+                    RestoreSecret(secrets, saved, from.SecretKey, to.SecretKey);
+                    for (var i = 0; i < from.Ssh.Hops.Count; i++)
+                    {
+                        RestoreSecret(secrets, saved, from.SshSecretKey(i), to.SshSecretKey(i));
+                    }
                 }
             }
 
@@ -839,10 +845,13 @@ public sealed class DataSourceStore
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(secrets);
-        secrets.Delete(source.SecretKey);
-        for (var i = 0; i < source.Ssh.Hops.Count; i++)
+        foreach (var each in source.SelfAndVariants())
         {
-            secrets.Delete(source.SshSecretKey(i));
+            secrets.Delete(each.SecretKey);
+            for (var i = 0; i < each.Ssh.Hops.Count; i++)
+            {
+                secrets.Delete(each.SshSecretKey(i));
+            }
         }
     }
 

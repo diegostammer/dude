@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             xmlns:core="using:Dude.Core.Tasks"
+             x:Class="Dude.App.Views.MySqlMaintenanceView"
+             x:DataType="vm:MySqlMaintenanceViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="4" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <ComboBox ItemsSource="{Binding Databases}" SelectedItem="{Binding Database}" Height="26" MinWidth="180"
+                  AutomationProperties.Name="{l:Tr DataSource.Database}" ToolTip.Tip="{l:Tr DataSource.Database}" />
+        <Button Height="26" Padding="8,0" Command="{Binding RunCommand}" CommandParameter="{x:Static vm:MaintenanceOperation.Optimize}"
+                Content="OPTIMIZE" AutomationProperties.Name="OPTIMIZE" ToolTip.Tip="{l:Tr Maintenance.Optimize}" />
+        <Button Height="26" Padding="8,0" Command="{Binding RunCommand}" CommandParameter="{x:Static vm:MaintenanceOperation.Analyze}"
+                Content="ANALYZE" AutomationProperties.Name="ANALYZE" ToolTip.Tip="{l:Tr Maintenance.Analyze}" />
+        <Button Height="26" Padding="8,0" Command="{Binding RunCommand}" CommandParameter="{x:Static vm:MaintenanceOperation.Check}"
+                Content="CHECK" AutomationProperties.Name="CHECK" ToolTip.Tip="{l:Tr Maintenance.Check}" />
+        <ComboBox ItemsSource="{Binding CheckModes}" SelectedItem="{Binding CheckMode}" Height="26" MinWidth="110"
+                  AutomationProperties.Name="{l:Tr Maintenance.CheckMode}" ToolTip.Tip="{l:Tr Maintenance.CheckMode}" />
+        <Button Height="26" Padding="8,0" Command="{Binding RunCommand}" CommandParameter="{x:Static vm:MaintenanceOperation.Repair}"
+                Content="REPAIR" AutomationProperties.Name="REPAIR" ToolTip.Tip="{l:Tr Maintenance.Repair}" />
+        <CheckBox IsChecked="{Binding ExtendedRepair}" Content="{l:Tr Maintenance.Extended}" AutomationProperties.Name="{l:Tr Maintenance.Extended}" />
+        <Button Height="26" Padding="8,0" Command="{Binding RunCommand}" CommandParameter="{x:Static vm:MaintenanceOperation.Checksum}"
+                Content="CHECKSUM" AutomationProperties.Name="CHECKSUM" ToolTip.Tip="{l:Tr Maintenance.Checksum}" />
+        <CheckBox IsChecked="{Binding Local}" Content="{l:Tr Maintenance.Local}" AutomationProperties.Name="{l:Tr Maintenance.Local}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </WrapPanel>
+    </Border>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="4" LineSpacing="4">
+        <TextBlock Text="{l:Tr Maintenance.Tasks}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding SavedTasks}" SelectedItem="{Binding SelectedTask}" Height="26" MinWidth="200"
+                  AutomationProperties.Name="{l:Tr Maintenance.Tasks}" ToolTip.Tip="{l:Tr Maintenance.Tasks}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:SavedTask">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Height="26" Padding="8,0" Command="{Binding RunTaskCommand}" Content="{l:Tr Maintenance.RunTask}" AutomationProperties.Name="{l:Tr Maintenance.RunTask}" />
+        <Button Height="26" Padding="8,0" Command="{Binding SaveTaskCommand}" Content="{l:Tr Maintenance.SaveTask}" AutomationProperties.Name="{l:Tr Maintenance.SaveTask}" />
+        <Button Height="26" Padding="8,0" Command="{Binding DeleteTaskCommand}" Content="{l:Tr Maintenance.DeleteTask}" AutomationProperties.Name="{l:Tr Maintenance.DeleteTask}" />
+      </WrapPanel>
+    </Border>
+    <Grid ColumnDefinitions="240,*">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="4">
+          <TextBlock Classes="section" Text="{l:Tr Maintenance.Triggers}" />
+          <ScrollViewer MaxHeight="160">
+            <ItemsControl ItemsSource="{Binding Triggers}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TriggerChoice">
+                  <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Label}" AutomationProperties.Name="{Binding Label}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <WrapPanel ItemSpacing="4" LineSpacing="4">
+            <Button Command="{Binding DisableTriggersCommand}" Content="{l:Tr Maintenance.DisableTriggers}" AutomationProperties.Name="{l:Tr Maintenance.DisableTriggers}" />
+            <Button Command="{Binding EnableTriggersCommand}" Content="{l:Tr Maintenance.EnableTriggers}" AutomationProperties.Name="{l:Tr Maintenance.EnableTriggers}" />
+          </WrapPanel>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="4" Margin="4">
+          <Button Command="{Binding SelectAllCommand}" Content="{l:Tr Maintenance.All}" AutomationProperties.Name="{l:Tr Maintenance.All}" />
+          <Button Command="{Binding SelectNoneCommand}" Content="{l:Tr Maintenance.None}" AutomationProperties.Name="{l:Tr Maintenance.None}" />
+        </StackPanel>
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Tables}" Margin="6">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GrantChoice">
+                <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+      <c:TextTableGrid Grid.Column="1" Table="{Binding Results}" Margin="6" AutomationProperties.Name="{l:Tr Maintenance.Results}" />
+    </Grid>
+  </DockPanel>
+</UserControl>

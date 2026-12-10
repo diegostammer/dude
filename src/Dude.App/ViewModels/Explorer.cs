@@ -57,6 +57,15 @@ public abstract partial class ExplorerNode : ObservableObject
             _loaded = true;
             _ = LoadAsync();
         }
+
+        for (var node = Parent; node is not null; node = node.Parent)
+        {
+            if (node is DataSourceNode source)
+            {
+                source.RememberExpanded(); // the data source keeps its open nodes for the next session
+                return;
+            }
+        }
     }
 
     /// <summary>Loads (or reloads) the children.</summary>
@@ -267,14 +276,14 @@ public sealed partial class ExplorerToolViewModel : Tool
     {
         foreach (var name in new[]
         {
-            nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(IsSourceSelected), nameof(IsObjectSelected), nameof(CanTag),
+            nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(ShowsTreeCommands), nameof(IsSourceSelected), nameof(IsMySqlSource), nameof(IsNotMySqlSource), nameof(IsObjectSelected), nameof(CanTag),
             nameof(CanChangeAppearance), nameof(CanMove), nameof(IsSingleDataSourceSelected), nameof(HasDefinition), nameof(IsStarredSelected),
             nameof(SelectedSourceNodes), nameof(CanCopyName), nameof(CanStar),
             nameof(IsPinnedSelected), nameof(CanPinObject), nameof(CanLocate), nameof(IsHiddenSelected), nameof(CanHide),
             nameof(HasObjectFilters), nameof(CanEditPrivileges), nameof(IsColumnSelected), nameof(CanListObjects),
-            nameof(IsFileSelected), nameof(HasDatabaseFile), nameof(CanOpenCli), nameof(CanAddVirtual), nameof(HasVirtualMenu), nameof(CanAddVirtualView), nameof(IsVirtualSelected), nameof(HasVirtualColumns), nameof(CanGoToReferenced),
-            nameof(CanFilterHere), nameof(HasLabel), nameof(CanGroup), nameof(IsVirtualFolderSelected),
-            nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment),
+            nameof(IsFileSelected), nameof(HasDatabaseFile), nameof(CanOpenCli), nameof(CanOpenMySqlCli), nameof(CanAddVirtual), nameof(HasVirtualMenu), nameof(CanAddVirtualView), nameof(IsVirtualSelected), nameof(HasVirtualColumns), nameof(CanGoToReferenced),
+            nameof(CanFilterHere), nameof(CanInspect), nameof(CanCompareSchemas), nameof(CanImportShapefile), nameof(HasLabel), nameof(CanGroup), nameof(IsVirtualFolderSelected),
+            nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment), nameof(HasChangeMenu),
         })
         {
             OnPropertyChanged(name);
@@ -304,6 +313,12 @@ public sealed partial class ExplorerToolViewModel : Tool
     public bool IsSourceSelected => SelectedSource is not null;
 
     public bool IsObjectSelected => Selected is ObjectNode;
+
+    /// <summary>
+    /// The tree's own commands (new connection or folder, import and export, connection types) show on folders, data
+    /// sources and empty space, not on what is inside a data source, so object menus stay short enough to fit.
+    /// </summary>
+    public bool ShowsTreeCommands => Selected is null or FolderNode or DataSourceNode;
 
     /// <summary>An object or a database: it may have DDL.</summary>
     public bool HasDefinition => Selected is ObjectNode or DatabaseNode;

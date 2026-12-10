@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -170,6 +171,13 @@ public sealed partial class QueryConsoleView : UserControl
 
     private EditorSettings EditorOptions => _console?.Services.Settings.Current.Editor ?? new EditorSettings();
 
+    /// <summary>Shown again (another tab was in front): paint with the syntax colours in use now.</summary>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _editor.TextArea.TextView.Redraw();
+    }
+
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
@@ -187,6 +195,7 @@ public sealed partial class QueryConsoleView : UserControl
             _console.Services.Settings.Changed -= OnSettingsChanged;
             _console.DetachRequested -= OnDetachRequested;
             _console.FocusResultsRequested -= OnFocusResults;
+            _console.SnippetInsertRequested -= OnSnippetInsert;
         }
 
         _console = DataContext as QueryConsoleViewModel;
@@ -212,16 +221,28 @@ public sealed partial class QueryConsoleView : UserControl
         _console.Services.Settings.Changed += OnSettingsChanged;
         _console.DetachRequested += OnDetachRequested;
         _console.FocusResultsRequested += OnFocusResults;
+        _console.SnippetInsertRequested += OnSnippetInsert;
         ApplyEditorSettings();
+        ApplyEditorView();
         ApplyLayout();
         RebuildResultTabs();
         UpdateFoldings();
+    }
+
+    /// <summary>Word wrap and zoom of this console's editor: its font size follows Settings times its own zoom.</summary>
+    private void ApplyEditorView()
+    {
+        var console = _console!;
+        _editor.WordWrap = console.WordWrap;
+        var zoom = console.EditorZoom;
+        _editor.Bind(TextEditor.FontSizeProperty, _editor.GetResourceObservable("DudeEditorFontSize", size => size is double points ? points * zoom : 13 * zoom));
     }
 
     private void OnSettingsChanged(object? sender, AppSettings settings) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
     {
         ApplyEditorSettings();
         _console?.RefreshLook();
+        _editor.TextArea.TextView.Redraw(); // the syntax colours may have changed
     });
 
     /// <summary>Whitespace, column guide and tab options from Settings > Editor.</summary>
@@ -248,9 +269,20 @@ public sealed partial class QueryConsoleView : UserControl
                 _syncing = false;
                 UpdateFoldings();
                 break;
-            case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Misspellings) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement):
+            case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Misspellings) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement)
+                or nameof(QueryConsoleViewModel.Problems):
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
+                break;
+            case nameof(QueryConsoleViewModel.WordWrap) or nameof(QueryConsoleViewModel.EditorZoom):
+                ApplyEditorView();
+                break;
+            case nameof(QueryConsoleViewModel.Dialect):
+                // Connected (or disconnected): the server's version and sql_mode change how the text reads.
+                _editor.TextArea.TextView.LineTransformers.Clear();
+                _editor.TextArea.TextView.LineTransformers.Add(new SqlColorizer(_console!.Dialect));
+                _editor.TextArea.TextView.Redraw();
+                UpdateFoldings();
                 break;
             case nameof(QueryConsoleViewModel.ShowInsertEditor) when _console!.ShowInsertEditor:
                 this.FindControl<ContentControl>("InsertGridHost")!.Content = InsertGrid(_console);
@@ -328,6 +360,13 @@ public sealed partial class QueryConsoleView : UserControl
     }
 
     private void OnOutputRequested(object? sender, EventArgs e) => _tabs.SelectedItem = _fixedTabs[0];
+
+    /// <summary>A snippet picked in the snippet panel: expanded in place of the selection, its fields ready for Tab.</summary>
+    private void OnSnippetInsert(object? sender, SqlTemplate template)
+    {
+        _editor.Focus();
+        ExpandTemplate(template, _editor.SelectionStart, _editor.SelectionLength, _editor.SelectedText);
+    }
 
     private void OnEditorAction(object? sender, EditorAction action)
     {
@@ -725,9 +764,10 @@ public sealed partial class QueryConsoleView : UserControl
 
         result.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title))
+            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title) or nameof(ResultTabViewModel.ShowFieldTypes)
+                or nameof(ResultTabViewModel.WrapText) or nameof(ResultTabViewModel.WrappedColumns))
             {
-                Refresh(result, content: e.PropertyName == nameof(ResultTabViewModel.Buffer));
+                Refresh(result, content: e.PropertyName is not (nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title)));
             }
         };
         result.MaskChanged += (_, _) => Refresh(result, content: true);
@@ -894,6 +934,10 @@ public sealed partial class QueryConsoleView : UserControl
             };
             body = view;
         }
+        else if (result.ShowFieldTypes)
+        {
+            body = FieldTypesGrid(result);
+        }
         else
         {
             body = result.Buffer is null ? BuildGrid(result) : BuildEditableGrid(result);
@@ -933,6 +977,18 @@ public sealed partial class QueryConsoleView : UserControl
         };
         if (result.Plan is null)
         {
+            var filter = new TextBox { Width = 160, FontSize = 12, Padding = new Thickness(6, 1), PlaceholderText = Loc.Instance["Console.FilterRows"] };
+            filter.Bind(TextBox.TextProperty, new Binding(nameof(ResultTabViewModel.Filter)) { Source = result, Mode = BindingMode.TwoWay });
+            AutomationProperties.SetName(filter, Loc.Instance["Console.FilterRows"]);
+            var types = new ToggleButton { Content = Loc.Instance["Console.FieldTypes"], Padding = new Thickness(8, 1), FontSize = 12 };
+            types.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(ResultTabViewModel.ShowFieldTypes)) { Source = result, Mode = BindingMode.TwoWay });
+            AutomationProperties.SetName(types, Loc.Instance["Console.FieldTypes"]);
+            var wrap = new ToggleButton { Content = Loc.Instance["Console.WrapText"], Padding = new Thickness(8, 1), FontSize = 12 };
+            wrap.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(ResultTabViewModel.WrapText)) { Source = result, Mode = BindingMode.TwoWay });
+            AutomationProperties.SetName(wrap, Loc.Instance["Console.WrapText"]);
+            bar.Children.Insert(1, filter);
+            bar.Children.Insert(2, wrap);
+            bar.Children.Insert(2, types);
             bar.Children.Insert(2, BarButton("Console.Export", console.ExportResultTabCommand, result));
             bar.Children.Insert(3, BarButton("Console.PrintResult", console.PrintResultCommand, result));
             bar.Children.Add(summary);
@@ -952,10 +1008,39 @@ public sealed partial class QueryConsoleView : UserControl
             return item;
         }
 
+        MenuItem Value(string key, bool quoted)
+        {
+            var item = new MenuItem { Header = Loc.Instance[key] };
+            AutomationProperties.SetName(item, Loc.Instance[key]);
+            item.Click += (_, _) =>
+            {
+                if (grid.SelectedItem is { } selected && grid.CurrentColumn is { } column && grid.Columns.IndexOf(column) is var index and >= 0)
+                {
+                    var values = row(selected);
+                    var ordinal = result.Buffer is { } buffer ? buffer.Columns[index].Ordinal : index;
+                    _console?.CopyValue(result.IsHidden(values, ordinal) ? Dude.Core.Connections.ColumnMasking.Mask : values[ordinal], quoted);
+                }
+            };
+            return item;
+        }
+
+        var wrap = new MenuItem { Header = Loc.Instance["Console.WrapColumn"] };
+        AutomationProperties.SetName(wrap, Loc.Instance["Console.WrapColumn"]);
+        wrap.Click += (_, _) =>
+        {
+            if (grid.CurrentColumn is { } column && grid.Columns.IndexOf(column) is var index and >= 0)
+            {
+                result.ToggleWrap(result.Buffer is { } buffer ? buffer.Columns[index].Ordinal : index);
+            }
+        };
+
         return new ContextMenu
         {
             Items =
             {
+                wrap,
+                Value("Console.CopyValue", quoted: false),
+                Value("Console.CopyValueQuoted", quoted: true),
                 Item("Table.Copy", ExportFormat.Tsv),
                 Item("Console.CopyCsv", ExportFormat.Csv),
                 Item("Table.CopyJson", ExportFormat.Json),
@@ -978,20 +1063,22 @@ public sealed partial class QueryConsoleView : UserControl
         var buffer = result.Buffer!;
         var grid = new DataGrid
         {
-            ItemsSource = result.GridRows,
             CanUserReorderColumns = true,
             CanUserResizeColumns = true,
             CanUserSortColumns = false,
             SelectionMode = DataGridSelectionMode.Extended,
             GridLinesVisibility = DataGridGridLinesVisibility.All,
             HeadersVisibility = DataGridHeadersVisibility.All,
-            RowHeight = 24,
+            RowHeight = EditableGrid.RowHeight(result.WrapsAny),
         };
-        grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeEditorFontFamily"));
+        ShowFiltered(grid, result, result.GridRows, r => ((GridRow)r).Row.Values);
+        grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeGridFontFamily"));
+        grid.Bind(TemplatedControl.FontSizeProperty, grid.GetResourceObservable("DudeGridFontSize"));
         grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         foreach (var column in buffer.Columns)
         {
-            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name);
+            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name, maxLength: _console!.MaxShownValueLength,
+                wrap: result.Wraps(column.Ordinal));
             if (result.Masked.Contains(column.Ordinal))
             {
                 // A sensitive column shows a mask (editing still shows the real value).
@@ -1050,18 +1137,58 @@ public sealed partial class QueryConsoleView : UserControl
 
     private DataGrid BuildGrid(ResultTabViewModel result)
     {
-        var grid = ReadOnlyGrid(result);
+        var grid = ReadOnlyGrid(result, _console!.MaxShownValueLength);
         grid.ContextMenu = CopyMenu(result, grid, r => (object?[])r);
         AddRevealItems(result, grid, r => (object?[])r, c => grid.Columns.IndexOf(c));
         return grid;
     }
 
-    /// <summary>The rows of a result, read-only; masked columns show the mask unless revealed.</summary>
-    private static DataGrid ReadOnlyGrid(ResultTabViewModel result)
+    /// <summary>
+    /// Shows the rows of a result that pass its filter, following the filter as it is typed. Without a filter the grid
+    /// shows the rows themselves (editing works on them as it always has).
+    /// </summary>
+    private static void ShowFiltered(DataGrid grid, ResultTabViewModel result, System.Collections.IEnumerable rows, Func<object, object?[]> values)
+    {
+        void Apply() => grid.ItemsSource = result.Filter.Length == 0 ? rows : new DataGridCollectionView(rows) { Filter = r => result.Matches(values(r)) };
+        Apply();
+        result.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ResultTabViewModel.Filter))
+            {
+                Apply();
+            }
+        };
+    }
+
+    /// <summary>The field types view: one row per column of the result.</summary>
+    private static DataGrid FieldTypesGrid(ResultTabViewModel result)
     {
         var grid = new DataGrid
         {
-            ItemsSource = result.Rows,
+            ItemsSource = result.FieldTypes,
+            IsReadOnly = true,
+            CanUserSortColumns = false,
+            GridLinesVisibility = DataGridGridLinesVisibility.All,
+            HeadersVisibility = DataGridHeadersVisibility.Column,
+        };
+        AutomationProperties.SetName(grid, Loc.Instance["Console.FieldTypes"]);
+        foreach (var (key, path) in new[]
+        {
+            ("Console.FieldName", nameof(FieldTypeRow.Name)), ("Console.FieldType", nameof(FieldTypeRow.Type)), ("Console.FieldSize", nameof(FieldTypeRow.Size)),
+            ("Console.FieldNullable", nameof(FieldTypeRow.Nullable)), ("Console.FieldSource", nameof(FieldTypeRow.Source)),
+        })
+        {
+            grid.Columns.Add(new DataGridTextColumn { Header = Loc.Instance[key], Binding = new Binding(path) { Mode = BindingMode.OneWay } });
+        }
+
+        return grid;
+    }
+
+    /// <summary>The rows of a result, read-only; masked columns show the mask unless revealed.</summary>
+    private static DataGrid ReadOnlyGrid(ResultTabViewModel result, int maxLength = 0)
+    {
+        var grid = new DataGrid
+        {
             IsReadOnly = true,
             CanUserReorderColumns = true,
             CanUserResizeColumns = true,
@@ -1069,9 +1196,11 @@ public sealed partial class QueryConsoleView : UserControl
             SelectionMode = DataGridSelectionMode.Extended,
             GridLinesVisibility = DataGridGridLinesVisibility.All,
             HeadersVisibility = DataGridHeadersVisibility.All,
-            RowHeight = 24,
+            RowHeight = EditableGrid.RowHeight(result.WrapsAny),
         };
-        grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeEditorFontFamily"));
+        ShowFiltered(grid, result, result.Rows, r => (object?[])r);
+        grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeGridFontFamily"));
+        grid.Bind(TemplatedControl.FontSizeProperty, grid.GetResourceObservable("DudeGridFontSize"));
         grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         for (var i = 0; i < result.Columns.Count; i++)
         {
@@ -1090,13 +1219,28 @@ public sealed partial class QueryConsoleView : UserControl
                 continue;
             }
 
-            grid.Columns.Add(new DataGridTextColumn
+            var binding = result.Masked.Contains(i)
+                ? new Binding(".") { Converter = new FuncValueConverter<object?[], string>(r => r is not null && !result.IsHidden(r, ordinal) ? CellText.Text(r[ordinal]) : Dude.Core.Connections.ColumnMasking.Mask), Mode = BindingMode.OneWay }
+                : new Binding($"[{i}]") { Converter = maxLength > 0 ? new CellText { MaxLength = maxLength } : CellText.Instance, Mode = BindingMode.OneWay };
+            if (result.Wraps(i))
             {
-                Header = column.Name,
-                Binding = result.Masked.Contains(i)
-                    ? new Binding(".") { Converter = new FuncValueConverter<object?[], string>(r => r is not null && !result.IsHidden(r, ordinal) ? CellText.Text(r[ordinal]) : Dude.Core.Connections.ColumnMasking.Mask), Mode = BindingMode.OneWay }
-                    : new Binding($"[{i}]") { Converter = CellText.Instance, Mode = BindingMode.OneWay },
-            });
+                // Wrapped text: the column stops growing at a readable width and the row grows instead.
+                grid.Columns.Add(new DataGridTemplateColumn
+                {
+                    Header = column.Name,
+                    MaxWidth = 400,
+                    CellTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<object?[]>((_, _) => new TextBlock
+                    {
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(6, 2),
+                        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                        [!TextBlock.TextProperty] = binding,
+                    }),
+                });
+                continue;
+            }
+
+            grid.Columns.Add(new DataGridTextColumn { Header = column.Name, Binding = binding });
         }
 
         return grid;
@@ -1194,15 +1338,22 @@ public sealed partial class QueryConsoleView : UserControl
     {
         public static readonly CellText Instance = new();
 
+        /// <summary>Characters shown before the text is cut off with "…" (0 shows all).</summary>
+        public int MaxLength { get; init; }
+
         public static string Text(object? value) => (string?)Instance.Convert(value, typeof(string), null, CultureInfo.CurrentCulture) ?? string.Empty;
 
-        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
-            null => "NULL",
-            byte[] bytes => "0x" + System.Convert.ToHexString(bytes.AsSpan(0, Math.Min(bytes.Length, 64))),
-            IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
-            _ => value.ToString(),
-        };
+            var text = value switch
+            {
+                null => "NULL",
+                byte[] bytes => "0x" + System.Convert.ToHexString(bytes.AsSpan(0, Math.Min(bytes.Length, 64))),
+                IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
+                _ => value.ToString(),
+            };
+            return MaxLength > 0 && text is { } shown && shown.Length > MaxLength ? string.Concat(shown.AsSpan(0, MaxLength), "…") : text;
+        }
 
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
     }
@@ -1250,8 +1401,10 @@ public sealed partial class QueryConsoleView : UserControl
         private static readonly IBrush Occurrence = new SolidColorBrush(Color.Parse("#40E3B341"));
         private static readonly IPen Bracket = new Pen(new SolidColorBrush(Color.Parse("#B07F7F7F")), 1);
         private static readonly IPen Danger = new Pen(new SolidColorBrush(Color.Parse("#E5534B")), 1.5);
+        private static readonly IPen Inspection = new Pen(new SolidColorBrush(Color.Parse("#D29922")), 1.5, new DashStyle([3, 2], 0));
         private static readonly IBrush Timing = new SolidColorBrush(Color.Parse("#8A8A8A"));
         private static readonly IPen Spelling = new Pen(new SolidColorBrush(Color.Parse("#2F81F7")), 1.2, new DashStyle([2, 2], 0));
+        private static readonly IBrush Invisible = new SolidColorBrush(Color.Parse("#40E5534B"));
         private static readonly IPen CaretPen = new Pen(new SolidColorBrush(Color.Parse("#0969DA")), 1.5);
 
         public KnownLayer Layer => KnownLayer.Background;
@@ -1287,6 +1440,11 @@ public sealed partial class QueryConsoleView : UserControl
                 }
             }
 
+            foreach (var offset in SqlEditing.InvisibleCharacters(text))
+            {
+                Fill(Invisible, Bracket, offset, 1);
+            }
+
             if (SqlEditing.MatchingBracket(text, console.Caret, console.Dialect) is { } pair)
             {
                 Fill(null, Bracket, pair.Open, 1);
@@ -1320,6 +1478,14 @@ public sealed partial class QueryConsoleView : UserControl
                 foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, new TextSegment { StartOffset = mark.Start, Length = mark.Length }))
                 {
                     drawingContext.DrawLine(Danger, rect.BottomLeft, rect.BottomRight);
+                }
+            }
+
+            foreach (var problem in console.Problems.Where(p => p.IsMarked && p.Start + p.Length <= text.Length))
+            {
+                foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, new TextSegment { StartOffset = problem.Start, Length = Math.Max(1, problem.Length) }))
+                {
+                    drawingContext.DrawLine(problem.Kind == ProblemKind.Server ? Danger : Inspection, rect.BottomLeft, rect.BottomRight);
                 }
             }
 
@@ -1375,8 +1541,21 @@ public sealed partial class QueryConsoleView : UserControl
         private static readonly IBrush Run = new SolidColorBrush(Color.Parse("#3FB950"));
         private static readonly IBrush Mark = new SolidColorBrush(Color.Parse("#4F8FE8"));
         private static readonly IBrush Stop = new SolidColorBrush(Color.Parse("#E5534B"));
+        private static readonly IBrush Warn = new SolidColorBrush(Color.Parse("#D29922"));
+        private static readonly IPen Cross = new Pen(Brushes.White, 1.4);
 
         protected override Size MeasureOverride(Size availableSize) => new(14, 0);
+
+        /// <summary>Hovering a problem's marker shows its messages.</summary>
+        protected override void OnPointerMoved(PointerEventArgs e)
+        {
+            base.OnPointerMoved(e);
+            var textView = TextView!;
+            var line = textView.GetVisualLineFromVisualTop(e.GetPosition(textView).Y + textView.ScrollOffset.Y)?.FirstDocumentLine.LineNumber;
+            var tip = line is { } number ? view.Console?.ProblemsOnLine(number) : null;
+            ToolTip.SetTip(this, tip);
+            ToolTip.SetIsOpen(this, tip is not null);
+        }
 
         public override void Render(DrawingContext context)
         {
@@ -1396,6 +1575,13 @@ public sealed partial class QueryConsoleView : UserControl
                 if (console.IsRunning && console.RunningLine == number)
                 {
                     context.FillRectangle(Stop, new Rect(3, y - 4, 8, 8));
+                }
+                else if (console.MarkOnLine(number) is { } problem)
+                {
+                    // A failed statement (red) or an inspection (amber): a cross in a circle.
+                    context.DrawEllipse(problem == ProblemKind.Server ? Stop : Warn, null, new Point(7, y), 5, 5);
+                    context.DrawLine(Cross, new Point(5, y - 2), new Point(9, y + 2));
+                    context.DrawLine(Cross, new Point(9, y - 2), new Point(5, y + 2));
                 }
                 else if (console.Bookmarks.Contains(number))
                 {
@@ -1448,60 +1634,6 @@ public sealed partial class QueryConsoleView : UserControl
                 view.SyncCaret();
                 console.RunCommand.Execute(null);
                 e.Handled = true;
-            }
-        }
-    }
-
-    /// <summary>Colours SQL with DUDE's own lexer, so highlighting follows the dialect exactly.</summary>
-    private sealed class SqlColorizer(SqlDialect dialect) : DocumentColorizingTransformer
-    {
-        private static readonly IBrush Keyword = new SolidColorBrush(Color.Parse("#4F8FE8"));
-        private static readonly IBrush Text = new SolidColorBrush(Color.Parse("#5FA35F"));
-        private static readonly IBrush Number = new SolidColorBrush(Color.Parse("#C9853B"));
-        private static readonly IBrush Comment = new SolidColorBrush(Color.Parse("#8A8A8A"));
-        private static readonly IBrush Special = new SolidColorBrush(Color.Parse("#B26ADB"));
-        private IReadOnlyList<Token> _tokens = [];
-        private ITextSourceVersion? _version;
-
-        protected override void ColorizeLine(DocumentLine line)
-        {
-            var document = CurrentContext.Document;
-            if (_version is null || !document.Version.Equals(_version))
-            {
-                _tokens = SqlLexer.Tokenize(document.Text, dialect);
-                _version = document.Version;
-            }
-
-            foreach (var token in _tokens)
-            {
-                if (token.End <= line.Offset || token.Start >= line.EndOffset)
-                {
-                    continue;
-                }
-
-                var brush = token.Kind switch
-                {
-                    TokenKind.Keyword => Keyword,
-                    TokenKind.String => Text,
-                    TokenKind.Number => Number,
-                    TokenKind.LineComment or TokenKind.BlockComment => Comment,
-                    TokenKind.Parameter or TokenKind.Variable or TokenKind.QuotedIdentifier => Special,
-                    _ => null,
-                };
-                if (brush is null)
-                {
-                    continue;
-                }
-
-                var italic = token.Kind is TokenKind.LineComment or TokenKind.BlockComment;
-                ChangeLinePart(Math.Max(token.Start, line.Offset), Math.Min(token.End, line.EndOffset), element =>
-                {
-                    element.TextRunProperties.SetForegroundBrush(brush);
-                    if (italic)
-                    {
-                        element.TextRunProperties.SetTypeface(new Typeface(element.TextRunProperties.Typeface.FontFamily, FontStyle.Italic));
-                    }
-                });
             }
         }
     }

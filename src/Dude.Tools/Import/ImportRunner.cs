@@ -147,6 +147,23 @@ public static class TypeInference
         _ => "text",
     };
 
+    /// <summary>
+    /// The type for a column of inferred values in the target's SQL: PostgreSQL's names, or on MySQL its own (exact
+    /// decimals with room for fractions, DATETIME, CHAR(36) for UUIDs, JSON).
+    /// </summary>
+    public static string TypeName(InferredType type, SqlDialect dialect)
+    {
+        ArgumentNullException.ThrowIfNull(dialect);
+        return dialect.Name != "MySQL" ? PostgresName(type) : type switch
+        {
+            InferredType.Decimal => "decimal(38,10)",
+            InferredType.Timestamp => "datetime(6)",
+            InferredType.Uuid => "char(36)",
+            InferredType.Json => "json",
+            _ => PostgresName(type),
+        };
+    }
+
     /// <summary>CREATE TABLE for imported data.</summary>
     public static string CreateTable(TableRef table, IReadOnlyList<string> columns, IReadOnlyList<string> typeNames, SqlDialect dialect)
     {
@@ -206,8 +223,15 @@ public sealed record ImportPlan
 
     public IReadOnlyList<string> After { get; init; } = [];
 
-    /// <summary>Placeholder for the n-th bind parameter (1-based).</summary>
-    public Func<int, string> Placeholder { get; init; } = i => "$" + i.ToString(CultureInfo.InvariantCulture);
+    /// <summary>Placeholder for the n-th bind parameter (1-based); null takes the dialect's ($1 on PostgreSQL, ? on MySQL).</summary>
+    public Func<int, string>? Placeholder { get; init; }
+
+    /// <summary>Engines whose triggers can be switched off for a load (MySQL's cannot).</summary>
+    public static bool CanDisableTriggers(SqlDialect dialect)
+    {
+        ArgumentNullException.ThrowIfNull(dialect);
+        return dialect.Name != "MySQL";
+    }
 
     /// <summary>A plan that disables user triggers during a PostgreSQL load and enables them afterwards.</summary>
     public ImportPlan WithoutTriggers(SqlDialect dialect)
@@ -356,17 +380,25 @@ public static class ImportRunner
             sql.Append(r == 0 ? "(" : ", (");
             for (var c = 0; c < sources.Length; c++)
             {
-                var value = rows[r][sources[c]];
+                var value = Portable(rows[r][sources[c]], dialect);
 
                 // Text from files is sent untyped, so the server converts it to the column type as it would a literal.
                 parameters.Add(new QueryParameter(null, value, value is string ? "unknown" : null));
-                sql.Append(c == 0 ? string.Empty : ", ").Append(plan.Placeholder(parameters.Count));
+                sql.Append(c == 0 ? string.Empty : ", ").Append(plan.Placeholder is { } placeholder ? placeholder(parameters.Count) : dialect.ParameterPlaceholder(parameters.Count));
             }
 
             sql.Append(')');
         }
 
-        if (plan.Mode is ImportMode.Upsert or ImportMode.SkipDuplicates)
+        if (plan.Mode is ImportMode.Upsert or ImportMode.SkipDuplicates && dialect.Name == "MySQL")
+        {
+            // MySQL finds the existing row by any unique key; a duplicate to skip "updates" a key column to itself.
+            var updates = plan.Columns.Select(c => c.Target).Where(t => !plan.KeyColumns.Contains(t, StringComparer.OrdinalIgnoreCase)).ToList();
+            sql.Append(" ON DUPLICATE KEY UPDATE ").Append(plan.Mode == ImportMode.SkipDuplicates || updates.Count == 0
+                ? $"{dialect.QuoteIfNeeded(plan.KeyColumns[0])} = {dialect.QuoteIfNeeded(plan.KeyColumns[0])}"
+                : string.Join(", ", updates.Select(t => $"{dialect.QuoteIfNeeded(t)} = VALUES({dialect.QuoteIfNeeded(t)})")));
+        }
+        else if (plan.Mode is ImportMode.Upsert or ImportMode.SkipDuplicates)
         {
             sql.Append($" ON CONFLICT ({dialect.ColumnList(plan.KeyColumns)}) ");
             var updates = plan.Columns.Select(c => c.Target).Where(t => !plan.KeyColumns.Contains(t, StringComparer.OrdinalIgnoreCase)).ToList();
@@ -377,6 +409,19 @@ public static class ImportRunner
 
         return await RunAsync(session, sql.ToString(), parameters, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// A value any driver binds: MySQL's unsigned and byte integers as signed types that hold them, and (into MySQL,
+    /// which has no arrays) PostgreSQL arrays as JSON.
+    /// </summary>
+    internal static object? Portable(object? value, SqlDialect dialect) => value switch
+    {
+        sbyte or byte or ushort => Convert.ToInt32(value, CultureInfo.InvariantCulture),
+        uint number => (long)number,
+        ulong number => (decimal)number,
+        Array array when array is not byte[] && dialect.Name == "MySQL" => System.Text.Json.JsonSerializer.Serialize(array),
+        _ => value,
+    };
 
     private static async Task Required(IDbSession session, string sql, CancellationToken cancellationToken)
     {

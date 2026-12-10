@@ -14,7 +14,7 @@ using Dude.Core.Tasks;
 
 namespace Dude.App.ViewModels;
 
-/// <summary>Start page: mascot, quick actions, recent workspaces.</summary>
+/// <summary>Start page: mascot, quick actions, recent workspaces and the data sources as tiles.</summary>
 public sealed partial class WelcomeDocumentViewModel : DudeDocument
 {
     public const string KindName = "welcome";
@@ -26,6 +26,12 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
     {
         _services = services;
         ShowOnStartup = services.Settings.Current.Startup.ShowWelcomeOnStartup;
+        services.DataSources.Changed += (_, _) => ConnectionsChanged();
+        services.RecentModelsChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(RecentModels));
+            OnPropertyChanged(nameof(HasRecentModels));
+        };
         Loc.Instance.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Loc.Language))
@@ -56,6 +62,26 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
         new(icon, Loc.Instance[titleKey], commandId, _services.Keymap.GesturesFor(commandId).FirstOrDefault() ?? string.Empty,
             new RelayCommand(() => _services.Commands.TryExecute(commandId)));
 
+    /// <summary>The models opened lately, newest first, with when and their database.</summary>
+    public IReadOnlyList<RecentModelItem> RecentModels => [.. _services.Settings.Current.RecentModels.Select(m => new RecentModelItem(m, path => OpenModel?.Invoke(path)))];
+
+    public bool HasRecentModels => _services.Settings.Current.RecentModels.Count > 0;
+
+    /// <summary>Opens a model file (set by the main window).</summary>
+    public Action<string>? OpenModel { get; set; }
+
+    [RelayCommand]
+    private void RemoveRecentModel(string path) => _services.ForgetModel(path);
+
+    [RelayCommand]
+    private void NewModel() => _services.Commands.TryExecute(CommandIds.NewModel);
+
+    [RelayCommand]
+    private void OpenModelFile() => _services.Commands.TryExecute(CommandIds.OpenModel);
+
+    [RelayCommand]
+    private void ModelFromDatabase() => _services.Commands.TryExecute(CommandIds.ModelFromDatabase);
+
     /// <summary>Opens a recent workspace (set by the main window).</summary>
     public Action<string>? OpenRecent { get; set; }
 
@@ -70,6 +96,29 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
 
     [RelayCommand]
     private void OpenRecentWorkspace(string path) => OpenRecent?.Invoke(path);
+
+    /// <summary>Opens a query console on a data source (set by the main window).</summary>
+    public Action<Core.Connections.DataSource>? OpenConnection { get; set; }
+
+    /// <summary>Shows only the tiles whose name, group, address or driver contains this text.</summary>
+    [ObservableProperty]
+    public partial string ConnectionFilter { get; set; } = string.Empty;
+
+    partial void OnConnectionFilterChanged(string value) => ConnectionsChanged();
+
+    /// <summary>The data sources as tiles, by folder or by the "Group/" prefix of their names.</summary>
+    public IReadOnlyList<ConnectionTileGroup> ConnectionGroups => ConnectionTiles.Groups(_services.DataSources.All, ConnectionFilter, _services.Drivers);
+
+    public bool HasConnections => _services.DataSources.All.Count > 0;
+
+    [RelayCommand]
+    private void OpenTile(ConnectionTile tile) => OpenConnection?.Invoke(tile.Source);
+
+    private void ConnectionsChanged()
+    {
+        OnPropertyChanged(nameof(ConnectionGroups));
+        OnPropertyChanged(nameof(HasConnections));
+    }
 
     [RelayCommand]
     private void RemoveRecentWorkspace(string path)

@@ -15,7 +15,7 @@ public sealed partial class MainWindowViewModel
         var explorer = Factory.Explorer;
         explorer.SelectedNodeChanged += (_, _) => explorer.ToolSelectionChanged();
         explorer.ToolRequested += (_, request) => OpenTool(request);
-        explorer.DesignRequested += (_, request) => Factory.OpenDocument(Design(request.Source, request.Designer, request.Form));
+        explorer.DesignRequested += (_, request) => Factory.OpenDocument(DesignDocument(request));
         explorer.TemplateRequested += (_, request) => OpenConsole(request.Source, request.Sql);
         explorer.DebugRequested += (_, request) => Factory.OpenDocument(Debugger(request.Source, request.Debugger, request.Routine));
         Factory.Files.ImportDumpRequested += (_, request) => _ = ImportDumpAsync(request.File, request.Source);
@@ -72,6 +72,7 @@ public sealed partial class MainWindowViewModel
     {
         document.AskText = (title, text) => Prompt.AskAsync(title, text);
         document.FileDialogs = FileDialogs;
+        document.ServerProduct = DataSourceNodeOf(document.Source)?.Server?.Product;
         document.CopyRequested += (_, text) => CopyToClipboard(text);
         document.Finished += async (_, _) =>
         {
@@ -294,7 +295,7 @@ public sealed partial class MainWindowViewModel
             }
 
             var script = console.Text;
-            var found = Sql.Analysis.SqlInspections.Inspect(script, _services.Drivers.Get(console.Source.DriverId).Dialect, database);
+            var found = Sql.Analysis.SqlInspections.Inspect(script, console.Dialect, database);
             if (found.Count == 0)
             {
                 _services.Notifications.Post(title, Loc.Instance["Inspect.None"], Core.Notifications.NotificationSeverity.Info, "inspections");
@@ -302,14 +303,15 @@ public sealed partial class MainWindowViewModel
 
             foreach (var problem in found)
             {
-                _services.Notifications.Post(title, Loc.Instance.Format("Inspect.SelectProcedure", problem.Subject), Core.Notifications.NotificationSeverity.Warning, "inspections",
-                    [new(Loc.Instance["Inspect.UseCall"], () =>
+                var (message, fixLabel) = QueryConsoleViewModel.InspectionText(problem, console.Dialect);
+                List<KeyValuePair<string, Action>> actions = problem.Fix is null ? [] : [new(fixLabel, () =>
+                {
+                    if (console.Text == script)
                     {
-                        if (console.Text == script)
-                        {
-                            console.Text = script[..problem.Start] + problem.Fix + script[(problem.Start + problem.Length)..];
-                        }
-                    })]);
+                        console.Text = script[..problem.Start] + problem.Fix + script[(problem.Start + problem.Length)..];
+                    }
+                })];
+                _services.Notifications.Post(title, message, Core.Notifications.NotificationSeverity.Warning, "inspections", actions);
             }
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -344,6 +346,8 @@ public sealed partial class MainWindowViewModel
     {
         [BackupDocumentViewModel.KindName] = (w, source, id) => source is null ? null : w.Backup(source, id: id),
         [RestoreDocumentViewModel.KindName] = (w, source, id) => source is null ? null : w.Restore(source, id),
+        [EnterpriseBackupViewModel.KindName] = (w, source, id) => source is null ? null : w.EnterpriseBackup(source, id),
+        [EnterpriseRestoreViewModel.KindName] = (w, source, id) => source is null ? null : w.EnterpriseRestore(source, id),
         [ConnectionDiagnosticsViewModel.KindName] = (w, source, id) => source is null ? null : w.Diagnostics(source, id),
         [DockerDatabaseViewModel.KindName] = (w, _, id) => w.Docker(id),
         [DebuggerDocumentViewModel.KindName] = (w, source, id) => source is not null && w._services.Drivers.Get(source.DriverId).Debugger is { } debugger

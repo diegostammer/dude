@@ -231,7 +231,7 @@ public class CloudSignInTests
     private static Func<string, CancellationToken, Task<string?>> NoCode => (_, _) => Task.FromResult<string?>(null);
 
     [Fact]
-    [Feature("CONN-0319", "CONN-0085")]
+    [Feature("CONN-0319", "CONN-0085", "CONN-0328")]
     public async Task Aws_tokens_come_from_keys_profiles_or_the_default_chain_with_an_optional_role()
     {
         var (tokens, platform, _, http, dir) = Tokens();
@@ -250,6 +250,8 @@ public class CloudSignInTests
             (await tokens.TokenAsync(withRole, PasswordSource.AwsIam, "ada", _ => "secret", NoCode, Ct))
                 .ShouldBe(AwsSigner.RdsToken(new AwsCredentials("ASIAROLE", "role", "tok"), "us-west-2", source.Host, 5432, "ada", Moment));
             http.Requests.Single().Request.RequestUri!.Host.ShouldBe("sts.us-west-2.amazonaws.com");
+            (await tokens.TokenAsync(source with { Port = null, DriverId = "mysql" }, PasswordSource.AwsIam, "ada", _ => "secret", NoCode, Ct))
+                .ShouldBe(AwsSigner.RdsToken(new AwsCredentials("AKIAKEY", "secret"), "eu-central-1", source.Host, 3306, "ada", Moment), "MySQL's port when none is set");
 
             // Profiles and the default chain read ~/.aws; the region may come from the environment.
             Directory.CreateDirectory(dir.Combine(".aws"));

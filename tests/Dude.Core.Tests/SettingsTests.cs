@@ -97,6 +97,22 @@ public class SettingsTests
     }
 
     [Fact]
+    [Feature("EXTN-0057", "IOEX-0068")]
+    public void Database_tool_folders_persist_and_name_their_programs()
+    {
+        using var temp = new TempDir();
+        var store = new SettingsStore(temp.Combine("s.json"));
+        store.Current.DatabaseTools.MySqlProgram("mysqldump").ShouldBe("mysqldump", "no folder: the PATH");
+        store.Current.DatabaseTools.MySqlFolder = " /opt/mysql/bin ";
+        store.Current.DatabaseTools.BackupFolder = "/backups";
+        store.Save();
+        var reloaded = new SettingsStore(temp.Combine("s.json"));
+        reloaded.Load();
+        reloaded.Current.DatabaseTools.MySqlProgram("mysqlsh").ShouldBe(Path.Combine("/opt/mysql/bin", "mysqlsh"));
+        reloaded.Current.DatabaseTools.BackupFolder.ShouldBe("/backups");
+    }
+
+    [Fact]
     public void Future_schema_versions_are_normalised() =>
         SettingsStore.Deserialize("{\"schemaVersion\": 99}").SchemaVersion.ShouldBe(AppSettings.CurrentSchemaVersion);
 

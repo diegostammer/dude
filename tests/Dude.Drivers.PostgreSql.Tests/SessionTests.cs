@@ -331,6 +331,36 @@ public class SessionTests(PostgresFixture pg)
     }
 
     [Fact]
+    public async Task Closing_stops_a_running_request_before_it_closes_the_connection()
+    {
+        var session = await pg.OpenAsync();
+        var run = PostgresFixture.RunAsync(session, "SELECT pg_sleep(30)");
+        await Task.Delay(500, Ct);
+        await session.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        var events = await run.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        events.OfType<RequestCompleted>().Single().Succeeded.ShouldBeFalse();
+        session.IsOpen.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Closing_does_not_wait_forever_for_a_request_nobody_reads()
+    {
+        var session = await pg.OpenAsync();
+        session.CloseTimeout = TimeSpan.FromMilliseconds(200);
+        var rows = session.ExecuteAsync("SELECT g FROM generate_series(1, 5000000) g", new ExecutionOptions { ChunkSize = 10 }, Ct).GetAsyncEnumerator(Ct);
+        while (await rows.MoveNextAsync() && rows.Current is not RowsChunk)
+        {
+        }
+
+        rows.Current.ShouldBeOfType<RowsChunk>();
+
+        // The caller stops reading without ending the request: closing still finishes.
+        await session.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        session.IsOpen.ShouldBeFalse();
+        await rows.DisposeAsync();
+    }
+
+    [Fact]
     public async Task Stopping_the_enumeration_early_stops_the_query()
     {
         await using var session = await pg.OpenAsync();

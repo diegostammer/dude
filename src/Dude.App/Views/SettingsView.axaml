@@ -56,6 +56,29 @@
             <NumericUpDown Value="{Binding GridFontSize}" Minimum="8" Maximum="32" Increment="1" Width="130" AutomationProperties.Name="{l:Tr Settings.GridFontSize}"
                            c:SettingLock.Path="appearance.gridFontSize" />
           </StackPanel>
+          <TextBlock Text="{l:Tr Settings.ShellFont}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox AutomationProperties.Name="{l:Tr Settings.ShellFont}" c:SettingLock.Path="appearance.shellFontFamily" Text="{Binding ShellFontFamily}" Width="320" />
+            <NumericUpDown Value="{Binding ShellFontSize}" Minimum="8" Maximum="48" Increment="1" Width="130" AutomationProperties.Name="{l:Tr Settings.ShellFontSize}"
+                           c:SettingLock.Path="appearance.shellFontSize" />
+          </StackPanel>
+          <TextBlock Text="{l:Tr Settings.SyntaxScheme}" />
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <ComboBox AutomationProperties.Name="{l:Tr Settings.SyntaxScheme}" c:SettingLock.Path="appearance.syntaxScheme" ItemsSource="{Binding SyntaxSchemes}"
+                      SelectedItem="{Binding SyntaxScheme}" MinWidth="180" />
+            <ItemsControl ItemsSource="{Binding SyntaxPreview}" VerticalAlignment="Center" Name="SyntaxPreview">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="10" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SyntaxSample">
+                  <TextBlock Text="{Binding Text}" Foreground="{Binding Brush}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
           <TextBlock Text="{l:Tr Settings.FallbackFonts}" />
           <TextBox AutomationProperties.Name="{l:Tr Settings.FallbackFonts}" c:SettingLock.Path="appearance.fallbackFontFamilies" Text="{Binding FallbackFontFamilies}" Width="520" HorizontalAlignment="Left" />
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.FallbackFontsHelp}" />
@@ -164,6 +187,20 @@
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.TerminalProfilesHelp}" />
           <TextBox AutomationProperties.Name="{l:Tr Settings.TerminalProfiles}" c:SettingLock.Path="terminal.profiles" Text="{Binding TerminalCustomProfiles}" AcceptsReturn="True" Height="90" Width="520"
                    HorizontalAlignment="Left" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="pwsh = pwsh -NoLogo -NoProfile -Command -" />
+          <!-- The engines' own programs and where backups go -->
+          <TextBlock Classes="section" Text="{l:Tr Settings.DatabaseTools}" Margin="0,8,0,0" />
+          <TextBlock Text="{l:Tr Settings.MySqlToolsFolder}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.MySqlToolsFolder}" c:SettingLock.Path="databaseTools.mySqlFolder" Text="{Binding MySqlToolsFolder, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" PlaceholderText="{l:Tr Settings.ToolsOnPath}" />
+          <TextBlock Text="{l:Tr Settings.MySqlClientPath}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.MySqlClientPath}" c:SettingLock.Path="databaseTools.mySqlClient" Text="{Binding MySqlClientPath, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" PlaceholderText="mysql" />
+          <TextBlock Text="{l:Tr Settings.MySqlShellPath}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.MySqlShellPath}" c:SettingLock.Path="databaseTools.mySqlShell" Text="{Binding MySqlShellPath, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" PlaceholderText="mysqlsh" />
+          <TextBlock Text="{l:Tr Settings.BackupFolder}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.BackupFolder}" c:SettingLock.Path="databaseTools.backupFolder" Text="{Binding BackupFolder, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" PlaceholderText="{l:Tr Settings.BackupFolderHome}" />
           <!-- The PowerShell editor: PowerShell 7 and PowerShell Editor Services -->
           <TextBlock Classes="section" Text="{l:Tr Settings.PowerShell}" Margin="0,8,0,0" />
           <TextBlock Text="{l:Tr Settings.PowerShellPath}" />
@@ -173,6 +210,32 @@
           <TextBox AutomationProperties.Name="{l:Tr Settings.EditorServicesPath}" c:SettingLock.Path="powerShell.editorServices" Text="{Binding PowerShellEditorServices, UpdateSourceTrigger=LostFocus}"
                    Width="520" HorizontalAlignment="Left" />
           <SelectableTextBlock Name="PowerShellStatus" Classes="muted" FontSize="12" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{Binding PowerShellStatus}" />
+        </StackPanel>
+
+        <!-- Modeling -->
+        <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=modeling}">
+          <TextBlock Text="{l:Tr Settings.ModelUndoSteps}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ModelUndoSteps}" c:SettingLock.Path="modeling.undoSteps" Value="{Binding ModelUndoSteps}" Minimum="1" Maximum="10000" Width="160" HorizontalAlignment="Left" />
+          <TextBlock Text="{l:Tr Settings.ModelAutoSave}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ModelAutoSave}" c:SettingLock.Path="modeling.autoSaveSeconds" Value="{Binding ModelAutoSaveSeconds}" Minimum="0" Maximum="3600" Width="160" HorizontalAlignment="Left" />
+          <TextBlock Text="{l:Tr Settings.AlterAlgorithm}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.AlterAlgorithm}" c:SettingLock.Path="modeling.alterAlgorithm" ItemsSource="{x:Static vm:SettingsDocumentViewModel.AlterAlgorithms}" SelectedItem="{Binding ModelAlterAlgorithm}" MinWidth="160" />
+          <TextBlock Text="{l:Tr Settings.AlterLock}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.AlterLock}" c:SettingLock.Path="modeling.alterLock" ItemsSource="{x:Static vm:SettingsDocumentViewModel.AlterLocks}" SelectedItem="{Binding ModelAlterLock}" MinWidth="160" />
+          <TextBlock Classes="section" Text="{l:Tr Settings.TableTemplates}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.TableTemplatesHelp}" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ComboBox AutomationProperties.Name="{l:Tr Settings.TableTemplates}" c:SettingLock.Path="modeling.tableTemplates" ItemsSource="{Binding TableTemplates}" SelectedItem="{Binding SelectedTableTemplate}" MinWidth="200" />
+            <Button Content="{l:Tr Settings.AddTableTemplate}" Command="{Binding AddTableTemplateCommand}" />
+            <Button Content="{l:Tr Settings.RemoveTableTemplate}" Command="{Binding RemoveTableTemplateCommand}" IsEnabled="{Binding HasTableTemplate}" />
+          </StackPanel>
+          <StackPanel Spacing="6" IsVisible="{Binding HasTableTemplate}">
+            <TextBlock Text="{l:Tr Settings.TemplateName}" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.TemplateName}" Text="{Binding TemplateName, UpdateSourceTrigger=LostFocus}" Width="260" HorizontalAlignment="Left" />
+            <TextBlock Text="{l:Tr Settings.TemplateColumns}" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.TemplateColumns}" Text="{Binding TemplateColumns, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="110" Width="520"
+                     HorizontalAlignment="Left" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="id BIGINT PK AI UN" />
+          </StackPanel>
         </StackPanel>
 
         <!-- Permissions -->

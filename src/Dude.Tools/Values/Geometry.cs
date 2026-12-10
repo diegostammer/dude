@@ -361,6 +361,18 @@ public static class Geometry
 
     private static List<Shape> Wkb(byte[] bytes)
     {
+        try
+        {
+            return WholeWkb(bytes);
+        }
+        catch (Exception e) when ((e is FormatException or ArgumentException) && bytes.Length >= 9 && bytes[4] is 0 or 1)
+        {
+            return WholeWkb(bytes[4..]); // MySQL's own format: the SRID in four bytes, then WKB
+        }
+    }
+
+    private static List<Shape> WholeWkb(byte[] bytes)
+    {
         var at = 0;
         var shapes = Wkb(bytes, ref at);
         return at == bytes.Length ? shapes : throw new FormatException("Bytes after the geometry.");
@@ -403,7 +415,7 @@ public static class Geometry
         List<(double, double)> Points(ref int at)
         {
             var count = (int)UInt(ref at);
-            var points = new List<(double, double)>(count);
+            var points = new List<(double, double)>(Math.Clamp(count, 0, (bytes.Length - at) / 16)); // a bad count cannot reserve memory
             for (var i = 0; i < count; i++)
             {
                 points.Add(Point(ref at));

@@ -94,6 +94,11 @@ public sealed partial class MainWindowViewModel
             OpenFiles(options.Files);
         }
 
+        if (options.Diagram is not null || options.ExportPng is not null)
+        {
+            ShowDiagram(options, title);
+        }
+
         try
         {
             if (CommandLineConnections.Resolve(options, _services.DataSources.All, _services.Drivers) is { } connection)
@@ -114,6 +119,40 @@ public sealed partial class MainWindowViewModel
         if (options.Quit)
         {
             RequestClose();
+        }
+    }
+
+    /// <summary>
+    /// Diagram scripting: shows a diagram of the model file the command line named (or of the model tab in front) and saves
+    /// it as a PNG image when asked.
+    /// </summary>
+    private void ShowDiagram(CommandLineOptions options, string title)
+    {
+        var file = options.Files.LastOrDefault(f => f.EndsWith(Dude.Tools.Modeling.ModelFile.Extension, StringComparison.OrdinalIgnoreCase));
+        var model = file is null
+            ? Factory.ActiveDocument as ModelDocumentViewModel
+            : Factory.OpenDocuments.OfType<ModelDocumentViewModel>().LastOrDefault(m => m.Path == Path.GetFullPath(file));
+        if (model is null)
+        {
+            _services.Notifications.Post(title, Loc.Instance["CommandLine.NoModel"], NotificationSeverity.Warning, "command-line");
+            return;
+        }
+
+        var diagrams = model.Pages.OfType<DiagramViewModel>().ToList();
+        var page = options.Diagram is { } name ? diagrams.Find(d => d.Diagram.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) : diagrams.FirstOrDefault();
+        if (page is null)
+        {
+            var message = options.Diagram is { } missing ? Loc.Instance.Format("CommandLine.NoDiagram", missing, model.Title) : Loc.Instance.Format("CommandLine.NoDiagrams", model.Title);
+            _services.Notifications.Post(title, message, NotificationSeverity.Warning, "command-line");
+            return;
+        }
+
+        model.SelectedPage = page;
+        if (options.ExportPng is { } png)
+        {
+            var path = Path.GetFullPath(png);
+            page.SavePng(path);
+            _services.Notifications.Post(title, Loc.Instance.Format("Model.Exported", path), NotificationSeverity.Info, "command-line");
         }
     }
 

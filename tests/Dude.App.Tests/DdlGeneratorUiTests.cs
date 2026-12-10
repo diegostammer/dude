@@ -239,9 +239,21 @@ public class DdlScriptTests
         var items = new[] { a, b, c, x, y, loose, schema }.Select(m => new GeneratedDdl(m, m.Name + ";\n")).ToList();
         DdlScript.Ordered(items).Select(i => i.Model.Name).ShouldBe(["s", "b", "a", "c", "x", "y", "loose"]);
         new GeneratedDdl(loose, string.Empty).FileName.ShouldBe("loose.sql");
+        new GeneratedDdl(a, string.Empty).FileName.ShouldBe("s.a.sql");
+        DdlScript.Apply(a, "CREATE TABLE s.a ();", none, D).ShouldBe("CREATE TABLE s.a ();\n", "no DROP unless asked");
         DdlScript.Ordered([new GeneratedDdl(loose, string.Empty)]).ShouldHaveSingleItem();
         DdlScript.Files(items, DdlLayout.Folders, "all.sql").Last().Path.ShouldBe(Path.Combine("_", "Index", "loose.sql"));
         DdlScript.Safe("a/b").ShouldBe("a_b");
+    }
+
+    [Fact]
+    public void MySql_ddl_takes_the_options_its_own_way()
+    {
+        var my = Dude.Drivers.MySql.MySqlDialect.Instance;
+        var table = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "shop").Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Table, "t"));
+        var sql = DdlScript.Apply(table, "CREATE TABLE `t` (\r\n  `id` int\r\n);", new DdlOptions(false, true, true, true, false) with { Drop = true, IfNotExists = true }, my);
+        sql.ShouldStartWith("DROP TABLE IF EXISTS ");
+        sql.ShouldContain("CREATE TABLE IF NOT EXISTS `t` (\n  `id` int\n);");
     }
 
     [AvaloniaFact]
@@ -259,6 +271,24 @@ public class DdlScriptTests
         generator.ToNewConsole();
         generator.ToCurrentConsole();
         generator.ToClipboard();
+
+        // With a window listening, the script goes to a new console, the current one (when there is one) or the clipboard.
+        var sent = new List<string>();
+        generator.OpenConsole = (_, sql) => sent.Add("new:" + sql);
+        generator.ToNewConsole();
+        generator.InsertIntoConsole = (_, _) => false;
+        generator.ToCurrentConsole();
+        generator.Status.ShouldBe(T("Generate.NoConsole"));
+        generator.InsertIntoConsole = (_, sql) =>
+        {
+            sent.Add("current:" + sql);
+            return true;
+        };
+        generator.ToCurrentConsole();
+        generator.Status.ShouldBe(T("Generate.Inserted"));
+        generator.Copy = sql => sent.Add("copy:" + sql);
+        generator.ToClipboard();
+        sent.ShouldBe(["new:\n", "current:\n", "copy:\n"]);
         await generator.ToFile();
         await generator.ToFolder();
         generator.PickFolder = _ => Task.FromResult<string?>(null);

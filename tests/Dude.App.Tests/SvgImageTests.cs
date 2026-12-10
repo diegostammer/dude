@@ -60,4 +60,18 @@ public sealed class SvgImageTests
         ((DrawingGroup)group.Children[9]).Transform.ShouldBeNull();
         SvgImage.Load("<svg><rect width=\"1\" height=\"1\"/></svg>")!.Drawing.ShouldBeOfType<DrawingGroup>().ClipGeometry.ShouldBeNull();
     }
+
+    [AvaloniaFact]
+    public void Shapes_without_their_data_and_transforms_without_numbers_draw_plainly()
+    {
+        var image = SvgImage.Load("""
+            <svg xmlns="http://www.w3.org/2000/svg">
+              <path />
+              <polyline />
+              <g transform="translate() scale() rotate() matrix(1 2 3) other(1)"><rect width="1" height="1" /></g>
+            </svg>
+            """).ShouldNotBeNull();
+        var group = (DrawingGroup)image.Drawing!;
+        ((DrawingGroup)group.Children[^1]).Transform!.Value.ShouldBe(Avalonia.Matrix.Identity);
+    }
 }

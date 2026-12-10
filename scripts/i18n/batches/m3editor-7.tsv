@@ -1,0 +1,60 @@
+@keys Settings.ShellFont,Settings.ShellFontSize,Settings.SyntaxScheme,Settings.Syntax.Default,Settings.Syntax.Vivid,Settings.Syntax.Soft,Settings.Syntax.Monochrome
+en	Terminal font and size	Terminal font size	SQL colour scheme	DUDE	Vivid	Soft	Monochrome
+de	Schriftart und -größe des Terminals	Schriftgröße des Terminals	Farbschema für SQL	DUDE	Kräftig	Sanft	Einfarbig
+fr	Police et taille du terminal	Taille de police du terminal	Jeu de couleurs SQL	DUDE	Vif	Doux	Monochrome
+es	Fuente y tamaño del terminal	Tamaño de fuente del terminal	Esquema de colores de SQL	DUDE	Intenso	Suave	Monocromo
+it	Carattere e dimensione del terminale	Dimensione del carattere del terminale	Schema di colori SQL	DUDE	Vivace	Tenue	Monocromatico
+pt-BR	Fonte e tamanho do terminal	Tamanho da fonte do terminal	Esquema de cores do SQL	DUDE	Vívido	Suave	Monocromático
+pt-PT	Tipo de letra e tamanho do terminal	Tamanho do tipo de letra do terminal	Esquema de cores do SQL	DUDE	Vívido	Suave	Monocromático
+nl	Lettertype en -grootte van de terminal	Lettergrootte van de terminal	Kleurenschema voor SQL	DUDE	Levendig	Zacht	Monochroom
+sv	Terminalens teckensnitt och storlek	Terminalens teckenstorlek	Färgschema för SQL	DUDE	Livfullt	Mjukt	Monokromt
+da	Terminalens skrifttype og størrelse	Terminalens skriftstørrelse	Farveskema for SQL	DUDE	Kraftigt	Blødt	Monokromt
+nb	Terminalens skrift og størrelse	Terminalens skriftstørrelse	Fargeskjema for SQL	DUDE	Kraftig	Myk	Monokrom
+fi	Päätteen fontti ja koko	Päätteen fonttikoko	SQL:n väriteema	DUDE	Eloisa	Pehmeä	Yksivärinen
+is	Leturgerð og stærð útstöðvar	Leturstærð útstöðvar	Litaskema fyrir SQL	DUDE	Skært	Milt	Einlitt
+fo	Stavasnið og stødd hjá terminalinum	Stavastødd hjá terminalinum	Litaskipan fyri SQL	DUDE	Sterkt	Bleytt	Einlitt
+pl	Czcionka i rozmiar terminala	Rozmiar czcionki terminala	Schemat kolorów SQL	DUDE	Żywy	Łagodny	Monochromatyczny
+cs	Písmo a velikost terminálu	Velikost písma terminálu	Barevné schéma SQL	DUDE	Výrazné	Jemné	Jednobarevné
+sk	Písmo a veľkosť terminálu	Veľkosť písma terminálu	Farebná schéma SQL	DUDE	Výrazná	Jemná	Jednofarebná
+sl	Pisava in velikost terminala	Velikost pisave terminala	Barvna shema za SQL	DUDE	Živahna	Mehka	Enobarvna
+hr	Font i veličina terminala	Veličina fonta terminala	Shema boja za SQL	DUDE	Živa	Blaga	Jednobojna
+bs	Font i veličina terminala	Veličina fonta terminala	Šema boja za SQL	DUDE	Živa	Blaga	Jednobojna
+sr-Cyrl	Фонт и величина терминала	Величина фонта терминала	Шема боја за SQL	DUDE	Жива	Блага	Једнобојна
+mk	Фонт и големина на терминалот	Големина на фонтот на терминалот	Шема на бои за SQL	DUDE	Жива	Блага	Еднобојна
+bg	Шрифт и размер на терминала	Размер на шрифта на терминала	Цветова схема за SQL	DUDE	Ярка	Мека	Едноцветна
+ru	Шрифт и размер терминала	Размер шрифта терминала	Цветовая схема SQL	DUDE	Яркая	Мягкая	Монохромная
+uk	Шрифт і розмір термінала	Розмір шрифту термінала	Колірна схема SQL	DUDE	Яскрава	М'яка	Монохромна
+be	Шрыфт і памер тэрмінала	Памер шрыфту тэрмінала	Каляровая схема SQL	DUDE	Яркая	Мяккая	Манахромная
+et	Terminali font ja suurus	Terminali fondi suurus	SQL-i värviskeem	DUDE	Erk	Pehme	Ühevärviline
+lv	Termināļa fonts un lielums	Termināļa fonta lielums	SQL krāsu shēma	DUDE	Spilgta	Maiga	Vienkrāsaina
+lt	Terminalo šriftas ir dydis	Terminalo šrifto dydis	SQL spalvų schema	DUDE	Ryški	Švelni	Vienspalvė
+hu	Terminál betűtípusa és mérete	Terminál betűmérete	SQL-színséma	DUDE	Élénk	Lágy	Egyszínű
+ro	Fontul și dimensiunea terminalului	Dimensiunea fontului terminalului	Schemă de culori SQL	DUDE	Intensă	Blândă	Monocromă
+sq	Shkronja dhe madhësia e terminalit	Madhësia e shkronjave të terminalit	Skema e ngjyrave për SQL	DUDE	E gjallë	E butë	Njëngjyrëshe
+el	Γραμματοσειρά και μέγεθος τερματικού	Μέγεθος γραμματοσειράς τερματικού	Χρωματικό σχήμα SQL	DUDE	Έντονο	Απαλό	Μονόχρωμο
+tr	Terminal yazı tipi ve boyutu	Terminal yazı tipi boyutu	SQL renk şeması	DUDE	Canlı	Yumuşak	Tek renkli
+az	Terminal şrifti və ölçüsü	Terminal şriftinin ölçüsü	SQL rəng sxemi	DUDE	Parlaq	Yumşaq	Monoxrom
+hy	Տերմինալի տառատեսակը և չափը	Տերմինալի տառաչափը	SQL-ի գունային սխեմա	DUDE	Վառ	Մեղմ	Միագույն
+ka	ტერმინალის შრიფტი და ზომა	ტერმინალის შრიფტის ზომა	SQL-ის ფერთა სქემა	DUDE	ცოცხალი	რბილი	ერთფეროვანი
+ar	خط الطرفية وحجمه	حجم خط الطرفية	نظام ألوان SQL	DUDE	زاهٍ	هادئ	أحادي اللون
+ur	ٹرمینل کا فونٹ اور سائز	ٹرمینل کے فونٹ کا سائز	SQL کی رنگ اسکیم	DUDE	شوخ	ہلکی	یک رنگی
+hi	टर्मिनल का फ़ॉन्ट और आकार	टर्मिनल फ़ॉन्ट आकार	SQL रंग योजना	DUDE	चटकीला	हल्का	एकरंगी
+mr	टर्मिनलचा फॉन्ट आणि आकार	टर्मिनल फॉन्ट आकार	SQL रंगसंगती	DUDE	भडक	सौम्य	एकरंगी
+bn	টার্মিনালের ফন্ট ও আকার	টার্মিনালের ফন্টের আকার	SQL রঙের স্কিম	DUDE	উজ্জ্বল	কোমল	একরঙা
+ta	முனையத்தின் எழுத்துரு மற்றும் அளவு	முனைய எழுத்துரு அளவு	SQL வண்ணத் திட்டம்	DUDE	பளிச்சென்ற	மென்மையான	ஒற்றை நிறம்
+te	టెర్మినల్ ఫాంట్ మరియు పరిమాణం	టెర్మినల్ ఫాంట్ పరిమాణం	SQL రంగు పథకం	DUDE	ప్రకాశవంతం	మృదువు	ఏకవర్ణం
+vi	Phông chữ và cỡ chữ của terminal	Cỡ chữ của terminal	Bảng màu SQL	DUDE	Rực rỡ	Dịu	Đơn sắc
+id	Fon dan ukuran terminal	Ukuran fon terminal	Skema warna SQL	DUDE	Cerah	Lembut	Monokrom
+ja	ターミナルのフォントとサイズ	ターミナルのフォントサイズ	SQL の配色	DUDE	鮮やか	やわらか	モノクロ
+ko	터미널 글꼴 및 크기	터미널 글꼴 크기	SQL 색 구성표	DUDE	선명하게	부드럽게	단색
+zh-Hans	终端字体和大小	终端字号	SQL 配色方案	DUDE	鲜明	柔和	单色
+zh-Hant	終端機字型與大小	終端機字型大小	SQL 色彩配置	DUDE	鮮明	柔和	單色
+ca	Tipus de lletra i mida del terminal	Mida de la lletra del terminal	Esquema de colors de l'SQL	DUDE	Viu	Suau	Monocrom
+eu	Terminalaren letra-tipoa eta tamaina	Terminalaren letra-tamaina	SQLaren kolore-eskema	DUDE	Bizia	Leuna	Monokromoa
+gl	Tipo de letra e tamaño do terminal	Tamaño da letra do terminal	Esquema de cores do SQL	DUDE	Vivo	Suave	Monocromo
+cy	Ffont a maint y derfynell	Maint ffont y derfynell	Cynllun lliwiau SQL	DUDE	Llachar	Meddal	Unlliw
+ga	Cló agus méid an teirminéil	Méid cló an teirminéil	Scéim dathanna SQL	DUDE	Beoga	Bog	Aondathach
+mt	Tip ta' tipa u daqs tat-terminal	Daqs tat-tipa tat-terminal	Skema tal-kuluri tal-SQL	DUDE	Ħaj	Artab	Monokromu
+lb	Schrëft a Gréisst vum Terminal	Schrëftgréisst vum Terminal	Faarfschema fir SQL	DUDE	Kräfteg	Mëll	Eefaarweg
+rm	Scrittira e grondezza dal terminal	Grondezza da la scrittira dal terminal	Schema da colurs per SQL	DUDE	Viv	Lom	Monocrom
+pcm	Terminal font and size	Terminal font size	SQL colour scheme	DUDE	Bright	Soft	One colour

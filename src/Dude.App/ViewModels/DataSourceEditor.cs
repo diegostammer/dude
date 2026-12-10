@@ -48,6 +48,37 @@ public sealed partial class DriverPropertyItem : ObservableObject
 
     [ObservableProperty] public partial bool IsChecked { get; set; }
 
+    /// <summary>Asks the user to confirm a choice that weakens security (title, message); null takes it without asking.</summary>
+    public Func<string, string, Task<bool>>? Confirm { get; set; }
+
+    /// <summary>The confirmation of the last risky choice, while it is asked.</summary>
+    internal Task? Confirming { get; private set; }
+
+    private bool _reverting;
+
+    /// <summary>A choice of <see cref="DriverProperty.ConfirmChoices"/> is asked for; a refusal puts the previous one back.</summary>
+    partial void OnChoiceChanged(string oldValue, string newValue)
+    {
+        if (_reverting || Confirm is not { } confirm || !Property.ConfirmChoices.Contains(newValue, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        Confirming = AskAsync(confirm, oldValue, newValue);
+    }
+
+    private async Task AskAsync(Func<string, string, Task<bool>> confirm, string previous, string chosen)
+    {
+        if (await confirm(Loc.Instance["DataSource.ConfirmChoiceTitle"], Loc.Instance.Format("DataSource.ConfirmChoice", Name, chosen, Description)).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        _reverting = true;
+        Choice = previous;
+        _reverting = false;
+    }
+
     /// <summary>The value to save, or null for the driver's default.</summary>
     public string? Effective => Property.Type switch
     {
@@ -89,6 +120,9 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
 
     /// <summary>Asks for a colour and icon (title, colour, icon, default icon); null when cancelled.</summary>
     public Func<string, string?, string?, string, Task<Appearance?>>? AskAppearance { get; set; }
+
+    /// <summary>Asks a yes/no question (title, message); null answers yes.</summary>
+    public Func<string, string, Task<bool>>? Confirm { get; set; }
 
     /// <summary>Asks for a file path (title, current value); null when cancelled.</summary>
     public Func<string, string?, Task<string?>>? AskPath
@@ -478,6 +512,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         AfterDisconnect = source.Hooks.AfterDisconnect;
         Network.Load(source.Ssh, source.Proxy, source.Tunnel, i => _services.Secrets.Get(source.SshSecretKey(i)), _services.Secrets.Get(ConnectionManager.ProxySecretKey(source)));
         LoadExtras(source);
+        LoadVariants(source);
     }
 
     /// <summary>Splits properties into the driver's typed ones (the grid) and the rest (free text).</summary>
@@ -486,7 +521,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         DriverProperties.Clear();
         foreach (var property in Driver.Info.Properties)
         {
-            DriverProperties.Add(new DriverPropertyItem(property, properties.TryGetValue(property.Name, out var value) ? value : null));
+            DriverProperties.Add(new DriverPropertyItem(property, properties.TryGetValue(property.Name, out var value) ? value : null) { Confirm = (title, message) => Confirm?.Invoke(title, message) ?? Task.FromResult(true) });
         }
 
         Properties = string.Join('\n', properties.Where(p => !Driver.Info.Properties.Any(d => d.Name.Equals(p.Key, StringComparison.OrdinalIgnoreCase))).Select(p => $"{p.Key}={p.Value}"));
@@ -681,11 +716,13 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     [RelayCommand]
     public async Task TestAsync()
     {
-        if (Build() is not { } candidate)
+        if (Build() is not { } built)
         {
             return;
         }
 
+        // The settings shown are tested: the data source's own, or a variant's (with that variant's secrets).
+        var candidate = built with { ActiveVariant = null, VariantName = IsEditingVariant ? _edited : null };
         StoreSecrets(candidate);
         IsBusy = true;
         Status = Loc.Instance["DataSource.Testing"];
@@ -727,12 +764,12 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             return;
         }
 
-        if (Build() is not { } source)
+        if (BuildWithVariants() is not { } source)
         {
             return;
         }
 
-        StoreSecrets(source);
+        StoreVariantSecrets(source);
         RelocateFiles(_original, source);
         _original = _services.DataSources.Save(source);
         IsNew = false;

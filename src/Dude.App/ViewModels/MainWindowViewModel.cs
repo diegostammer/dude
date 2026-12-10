@@ -29,6 +29,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.InitLayout(Layout);
         Factory.DocumentCreator = CreateDocument;
         Factory.Welcome.OpenRecent = path => OpenWorkspaceFolder(path);
+        Factory.Welcome.OpenConnection = source => OpenConsole(source);
+        Factory.Welcome.OpenModel = path => OpenExistingModel(path);
+        services.RecentModelsChanged += (_, _) => RefreshRecentModels();
+        RefreshRecentModels();
         Factory.Explorer.EditRequested += (_, source) => OpenDataSourceEditor(source);
         Factory.Explorer.ConsoleRequested += (_, source) => OpenConsole(source);
         Factory.Explorer.OpenRequested += (_, node) => OpenObject(node);
@@ -147,7 +151,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _watchedFile?.CheckDisk(); // a file changed by another program while its tab was in the background
         OnPropertyChanged(nameof(LightEditFile));
         OnPropertyChanged(nameof(ActiveEncoding));
+        OnPropertyChanged(nameof(ActiveFile));
     }
+
+    /// <summary>The file tab in front, or null (the status bar shows its line breaks).</summary>
+    public FileDocumentViewModel? ActiveFile => _watchedFile;
 
     private void OnWatchedFileChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => OnPropertyChanged(nameof(ActiveEncoding));
 
@@ -238,7 +246,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>How each kind of tab is created again from its id; kinds not listed are tool tabs (see CreateToolDocument).</summary>
     internal Dictionary<string, Func<string, DudeDocument?>> Creators => _creators ??= new(StringComparer.Ordinal)
     {
-        [WelcomeDocumentViewModel.KindName] = id => new WelcomeDocumentViewModel(_services, id) { OpenRecent = path => OpenWorkspaceFolder(path) },
+        [WelcomeDocumentViewModel.KindName] = id => new WelcomeDocumentViewModel(_services, id) { OpenRecent = path => OpenWorkspaceFolder(path), OpenConnection = source => OpenConsole(source), OpenModel = path => OpenExistingModel(path) },
         [SettingsDocumentViewModel.KindName] = id => id == Settings.Id ? Settings : new SettingsDocumentViewModel(_services, this, id),
         [FileDocumentViewModel.KindName] = id => null, // file tabs are recreated from their saved path
         [DataSourceEditorViewModel.KindName] = id => DataSourceFor(id) is { } source ? Editor(source) : null,
@@ -259,11 +267,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [ExportViewModel.KindName] = id => null, // a finished task, nothing to reopen
         [ImportViewModel.KindName] = id => null, // a finished task, nothing to reopen
         [CompareDataViewModel.KindName] = id => null, // a finished task, nothing to reopen
+        [ShapefileImportViewModel.KindName] = id => null, // an import is a finished task, nothing to reopen
+        [SchemaCompareViewModel.KindName] = id => null, // a comparison is read again by its Compare button; it is not reopened
         [GeoMapViewModel.KindName] = id => null, // a map is a snapshot of the rows chosen; it is not reopened
         [CsvTableViewModel.KindName] = id => CsvTableViewModel.PathOf(id) is { } csv && File.Exists(csv) ? new CsvTableViewModel(csv, id) : null,
         [FindObjectsViewModel.KindName] = id => FindObjects(id),
         [FindInDataViewModel.KindName] = id => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
         [SchemaScopeViewModel.KindName] = id => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
+        [ServerStatusViewModel.KindName] = id => DataSourceFor(id) is { } source ? new ServerStatusViewModel(_services, source, id) : null,
+        [ServerVariablesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Variables(source, id) : null,
+        [ServerHelpViewModel.KindName] = id => DataSourceFor(id) is { } source ? ServerHelp(source, id) : null,
+        [PerformanceDashboardViewModel.KindName] = id => DataSourceFor(id) is { } source ? new PerformanceDashboardViewModel(_services, source, id) : null,
+        [MySqlReportsViewModel.KindName] = id => DataSourceFor(id) is { } source ? Reports(source, id) : null,
+        [MySqlInspectorViewModel.KindName] = id => DataSourceFor(id) is { } source && MySqlInspectorViewModel.TargetOf(id) is var (schema, table) ? Inspector(source, schema, table, id) : null,
+        [MySqlServerControlViewModel.KindName] = id => DataSourceFor(id) is { } source ? ServerControl(source, id) : null,
+        [MySqlPerformanceSetupViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlPerformanceSetupViewModel(_services, source, id)) : null,
+        [MySqlMaintenanceViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlMaintenanceViewModel(_services, source, null, id) { AskText = (title, text) => Prompt.AskAsync(title, text) }) : null,
+        [EnterpriseBackupHistoryViewModel.KindName] = id => DataSourceFor(id) is { } source ? BackupHistory(source, id) : null,
+        [MySqlAuditViewModel.KindName] = id => DataSourceFor(id) is { } source ? Audit(source, id) : null,
+        [MySqlFirewallViewModel.KindName] = id => DataSourceFor(id) is { } source ? Firewall(source, id) : null,
+        [MySqlUsersViewModel.KindName] = id => DataSourceFor(id) is { } source ? Accounts(source, id) : null,
         [RolesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Roles(source, id) : null,
         [HealthViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
         [PrivilegesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
@@ -275,6 +298,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [CliConsoleViewModel.KindName] = id => null, // a client that ended is not started again by itself
         [FileScopesViewModel.KindName] = id => new FileScopesViewModel(Factory.Files, id),
         [ImageDocumentViewModel.KindName] = id => id[(ImageDocumentViewModel.KindName.Length + 1)..] is var image && File.Exists(image) ? new ImageDocumentViewModel(Factory.Files, image) : null,
+        [ModelDocumentViewModel.KindName] = id => ModelDocumentViewModel.PathOf(id) is { } model && File.Exists(model) ? Model(model, id) : null,
+        [TableDesignDocumentViewModel.KindName] = id => DataSourceFor(id) is { } source && TableDesignDocumentViewModel.TableOf(id) is var (schema, table) ? TableDesign(source, schema, table, id) : null,
         [VirtualRulesViewModel.KindName] = id => DataSourceFor(id) is { } source && DataSourceNodeOf(source) is { } node ? new VirtualRulesViewModel(_services, Factory.Explorer, node) : null,
     };
 
@@ -479,6 +504,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             AskAppearance = Appearance.AskAsync,
             AskPath = AskPathAsync,
             AskText = (title, value) => Prompt.AskAsync(title, value),
+            Confirm = Confirm.AskAsync,
         };
         editor.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         editor.ManageProfilesRequested += (_, _) => OpenConnectionProfiles();
@@ -512,6 +538,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 _ => null,
             }).OfType<CompareChoice>(),
         };
+        console.HelpBrowserRequested += (_, _) => OpenServerHelp(console.Source);
         return console;
     }
 
@@ -858,6 +885,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 Settings.ImportTheme(path);
                 Settings.Open("appearance");
             }
+            else if (File.Exists(path) && path.EndsWith(Dude.Tools.Modeling.ModelFile.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                OpenModel(path);
+            }
             else if (File.Exists(path) && CsvTableViewModel.Handles(path))
             {
                 TargetFor(null).Factory.OpenDocument(new CsvTableViewModel(Path.GetFullPath(path)));
@@ -865,6 +896,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             else if (File.Exists(path))
             {
                 var file = WithTarget(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text));
+                RememberScript(file.Path!);
                 if (TargetFor(null).Factory.OpenDocument(file) == file && file.FrontMatter.Run && file.Target.IsAttached)
                 {
                     file.Target.Run(); // the file's header asks to run it when it opens
@@ -966,6 +998,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Saves the active file tab; a new file asks where to save it.</summary>
     public async Task SaveFileAsync()
     {
+        if (Factory.ActiveDocument is ModelDocumentViewModel model)
+        {
+            model.Save(); // a data model saves to its model file
+            return;
+        }
+
         if (Factory.ActiveDocument is not FileDocumentViewModel file)
         {
             return;
@@ -988,6 +1026,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             && await dialogs.SaveFileAsync(Loc.Instance["Cmd.SaveFileAs"], file.Path is null ? file.DefaultTitle + ".sql" : Path.GetFileName(file.Path)).ConfigureAwait(true) is { } path
             && file.SaveAs(path))
         {
+            RememberScript(file.Path!);
             StatusText = Loc.Instance.Format("File.Saved", file.Path!);
         }
     }

@@ -27,6 +27,29 @@ public class EditingTests
     }
 
     [Fact]
+    [Feature("EDIT-0141")]
+    public void Invisible_characters_are_found_and_removed()
+    {
+        const string text = "a\u00A0b\u200Bc\u0007d\te\r\nf\u2003g\uFEFF";
+        SqlEditing.InvisibleCharacters(text).ShouldBe([1, 3, 5, 12, 14]);
+        SqlEditing.RemoveInvisible(text).ShouldBe("a bcd\te\r\nf g");
+        SqlEditing.IsInvisible('x').ShouldBeFalse();
+        SqlEditing.IsInvisible('\u00AD').ShouldBeTrue();
+        SqlEditing.IsInvisible('\u2060').ShouldBeTrue();
+        SqlEditing.IsInvisible('\u200C').ShouldBeTrue();
+        SqlEditing.IsInvisible('\u200D').ShouldBeTrue();
+        SqlEditing.IsInvisible('\u202F').ShouldBeTrue();
+        SqlEditing.IsInvisible('\u205F').ShouldBeTrue();
+        SqlEditing.IsInvisible('\u3000').ShouldBeTrue();
+        SqlEditing.IsInvisible('\u2000').ShouldBeTrue();
+        SqlEditing.IsInvisible('\u200A').ShouldBeTrue();
+        SqlEditing.IsInvisible('\u1FFF').ShouldBeFalse();
+        SqlEditing.IsInvisible('\n').ShouldBeFalse();
+        Should.Throw<ArgumentNullException>(() => SqlEditing.InvisibleCharacters(null!).ToList());
+        Should.Throw<ArgumentNullException>(() => SqlEditing.RemoveInvisible(null!));
+    }
+
+    [Fact]
     [Feature("EDIT-0157")]
     public void Matches_brackets_outside_strings_and_comments()
     {

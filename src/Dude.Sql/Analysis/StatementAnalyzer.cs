@@ -62,7 +62,7 @@ public static class StatementAnalyzer
     private static readonly HashSet<string> QueryVerbs = new(StringComparer.OrdinalIgnoreCase) { "select", "values", "table", "show", "explain", "describe", "desc" };
     private static readonly HashSet<string> DataVerbs = new(StringComparer.OrdinalIgnoreCase) { "insert", "update", "delete", "merge", "copy", "upsert", "replace", "load" };
     private static readonly HashSet<string> StructureVerbs = new(StringComparer.OrdinalIgnoreCase) { "create", "alter", "drop", "truncate", "grant", "revoke", "comment", "rename", "reindex", "cluster", "refresh", "security", "import", "reassign" };
-    private static readonly HashSet<string> TransactionVerbs = new(StringComparer.OrdinalIgnoreCase) { "begin", "start", "commit", "end", "rollback", "abort", "savepoint", "release" };
+    private static readonly HashSet<string> TransactionVerbs = new(StringComparer.OrdinalIgnoreCase) { "begin", "start", "commit", "end", "rollback", "abort", "savepoint", "release", "xa" };
 
     public static StatementInfo Analyze(string sql, SqlDialect dialect)
     {
@@ -95,6 +95,7 @@ public static class StatementAnalyzer
             _ when QueryVerbs.Contains(verb) => IsExplainAnalyze(tokens) ? StatementKind.Other : SelectInto(tokens) ? StatementKind.DataChange : StatementKind.Query,
             _ when DataVerbs.Contains(verb) => verb == "copy" && !tokens.Any(t => t.Is("from")) ? StatementKind.Query : StatementKind.DataChange,
             _ when StructureVerbs.Contains(verb) => StatementKind.Structure,
+            _ when IsCompoundBlock(tokens) || IsStartOfOther(tokens) => StatementKind.Other,
             _ when TransactionVerbs.Contains(verb) || (verb == "prepare" && tokens.Count > 1 && tokens[1].Is("transaction")) => StatementKind.Transaction,
             _ => StatementKind.Other,
         };
@@ -118,7 +119,8 @@ public static class StatementAnalyzer
                 break;
             case "drop":
                 dangers.Add(Danger.Drop);
-                target = tokens.Count > 2 && tokens[1].Is("table") ? Name(tokens, tokens[2].Is("if") ? 4 : 2) : null;
+                var table = tokens.Count > 2 && tokens[1].Is("temporary") ? 2 : 1; // MySQL: DROP TEMPORARY TABLE
+                target = tokens.Count > table + 1 && tokens[table].Is("table") ? Name(tokens, tokens[table + 1].Is("if") ? table + 3 : table + 1) : null;
                 break;
             case "truncate":
                 dangers.Add(Danger.Truncate);
@@ -131,7 +133,7 @@ public static class StatementAnalyzer
                 }
 
                 break;
-            case "insert" or "merge":
+            case "insert" or "merge" or "replace":
                 target = TargetOf(tokens, "into");
                 break;
         }
@@ -164,7 +166,18 @@ public static class StatementAnalyzer
 
     private static bool IsExplainAnalyze(List<Token> tokens) => tokens[0].Is("explain") && tokens.Take(6).Any(t => t.Is("analyze") || t.Is("analyse"));
 
-    private static bool SelectInto(List<Token> tokens) => tokens[0].Is("select") && tokens.Any(t => t.Is("into"));
+    /// <summary>SELECT … INTO a table; MySQL's SELECT … INTO @variable only sets variables.</summary>
+    private static bool SelectInto(List<Token> tokens)
+    {
+        var into = tokens.FindIndex(t => t.Is("into"));
+        return tokens[0].Is("select") && into > 0 && !(into + 1 < tokens.Count && tokens[into + 1].Kind == TokenKind.ServerVariable);
+    }
+
+    /// <summary>MariaDB's BEGIN NOT ATOMIC … END: a compound statement, not a transaction.</summary>
+    private static bool IsCompoundBlock(List<Token> tokens) => tokens.Count > 2 && tokens[0].Is("begin") && tokens[1].Is("not") && tokens[2].Is("atomic");
+
+    /// <summary>START that does not start a transaction (MySQL's START REPLICA, START GROUP_REPLICATION).</summary>
+    private static bool IsStartOfOther(List<Token> tokens) => tokens[0].Is("start") && tokens.Count > 1 && !tokens[1].Is("transaction");
 
     private static string? TargetOf(List<Token> tokens, string keyword)
     {

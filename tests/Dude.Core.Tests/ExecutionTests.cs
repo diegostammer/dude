@@ -176,6 +176,19 @@ public class QueryHistoryTests : IDisposable
     }
 
     [Fact]
+    [Feature("EXEC-0132")]
+    public void Statements_longer_than_the_limit_are_not_kept()
+    {
+        using var history = new QueryHistory(_dir.Combine("limited.db")) { MaxStatementLength = () => 8 };
+        var added = new List<HistoryEntry>();
+        history.Added += (_, e) => added.Add(e);
+        history.Add(new HistoryEntry { Sql = "SELECT 1" }).Id.ShouldBeGreaterThan(0);
+        history.Add(new HistoryEntry { Sql = "SELECT 10" }).Id.ShouldBe(0);
+        history.Search().Select(e => e.Sql).ShouldBe(["SELECT 1"]);
+        added.Count.ShouldBe(1);
+    }
+
+    [Fact]
     [Feature("ADMN-0034", "ADMN-0035", "ADMN-0147")]
     public void Keeps_a_tamper_evident_audit_log()
     {

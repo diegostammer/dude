@@ -19,7 +19,10 @@
           </ComboBox.ItemTemplate>
         </ComboBox>
         <TextBlock Grid.Row="1" Text="{l:Tr Transfer.Table}" VerticalAlignment="Center" />
-        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TargetTable}" AutomationProperties.Name="{l:Tr Transfer.Table}" />
+        <DockPanel Grid.Row="1" Grid.Column="1">
+          <CheckBox DockPanel.Dock="Right" Margin="12,0,0,0" IsChecked="{Binding CreateTable}" Content="{l:Tr Transfer.CreateTable}" AutomationProperties.Name="{l:Tr Transfer.CreateTable}" />
+          <TextBox Text="{Binding TargetTable}" AutomationProperties.Name="{l:Tr Transfer.Table}" />
+        </DockPanel>
         <TextBlock Grid.Row="2" Text="{l:Tr Transfer.Mode}" VerticalAlignment="Center" />
         <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Transfer.Mode}" />
         <TextBlock Grid.Row="3" Text="{l:Tr Transfer.Keys}" VerticalAlignment="Center" />

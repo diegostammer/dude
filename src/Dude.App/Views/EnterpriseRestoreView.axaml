@@ -1,0 +1,102 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:v="using:Dude.App.Views"
+             x:Class="Dude.App.Views.EnterpriseRestoreView"
+             x:DataType="vm:EnterpriseRestoreViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="24,16" MaxWidth="760" HorizontalAlignment="Left" Spacing="6">
+      <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Classes="muted" Text="{l:Tr MebRestore.Intro}" TextWrapping="Wrap" />
+      <v:BackupTaskBar />
+      <TextBlock Classes="section" Text="{Binding StepTitle}" />
+
+      <!-- 1. The backup -->
+      <StackPanel Spacing="6" IsVisible="{Binding IsSourceStep}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="{l:Tr MebRestore.LoadBackups}" Command="{Binding LoadBackupsCommand}" AutomationProperties.Name="{l:Tr MebRestore.LoadBackups}" />
+          <ComboBox ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" MinWidth="420" AutomationProperties.Name="{l:Tr MebRestore.FromHistory}"
+                    PlaceholderText="{l:Tr MebRestore.FromHistory}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="180,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+          <TextBlock Classes="label" Text="{l:Tr Meb.Target}" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding Sources}" SelectedItem="{Binding SourceKind}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Meb.Target}" />
+          <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr MebRestore.Backup}" />
+          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FilePath}" ToolTip.Tip="--backup-dir / --backup-image" AutomationProperties.Name="{l:Tr MebRestore.Backup}" />
+          <Button Grid.Row="1" Grid.Column="2" Margin="8,0,0,0" Content="{l:Tr Backup.Browse}" Command="{Binding BrowseCommand}" AutomationProperties.Name="{l:Tr Backup.Browse}" />
+          <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Meb.WorkDir}" IsVisible="{Binding IsImage}" />
+          <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding WorkDir}" IsVisible="{Binding IsImage}" ToolTip.Tip="--backup-dir"
+                   AutomationProperties.Name="{l:Tr Meb.WorkDir}" />
+        </Grid>
+        <Button Content="{l:Tr MebRestore.Preview}" Command="{Binding PreviewCommand}" AutomationProperties.Name="{l:Tr MebRestore.Preview}" />
+        <ListBox ItemsSource="{Binding Contents}" MaxHeight="260" AutomationProperties.Name="{l:Tr MebRestore.Contents}" />
+      </StackPanel>
+
+      <!-- 2. The data folder and its checks -->
+      <StackPanel Spacing="6" IsVisible="{Binding IsTargetStep}">
+        <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+          <TextBlock Classes="label" Text="{l:Tr MebRestore.DataDir}" />
+          <TextBox Grid.Column="1" Text="{Binding DataDir}" ToolTip.Tip="--datadir" AutomationProperties.Name="{l:Tr MebRestore.DataDir}" />
+          <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Meb.EncryptPassword}" />
+          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding EncryptPassword}" PasswordChar="•" ToolTip.Tip="--encrypt-password" AutomationProperties.Name="{l:Tr Meb.EncryptPassword}" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Content="{l:Tr MebRestore.RunChecks}" Command="{Binding RunChecksCommand}" AutomationProperties.Name="{l:Tr MebRestore.RunChecks}" />
+          <CheckBox IsChecked="{Binding Force}" Content="{l:Tr MebRestore.Force}" ToolTip.Tip="--force" AutomationProperties.Name="{l:Tr MebRestore.Force}" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Checks}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RestoreCheck">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding Mark}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Name}" />
+                <TextBlock Classes="muted" Text="{Binding Detail}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- 3. The restore -->
+      <StackPanel Spacing="6" IsVisible="{Binding IsRestoreStep}">
+        <TextBlock Classes="muted" Text="{l:Tr MebRestore.RestoreHint}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <!-- 4. The point in time -->
+      <StackPanel Spacing="6" IsVisible="{Binding IsPointInTimeStep}">
+        <TextBlock Classes="muted" Text="{l:Tr MebRestore.PointInTimeHint}" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+          <TextBlock Classes="label" Text="{l:Tr MebRestore.Binlogs}" />
+          <TextBox Grid.Column="1" Text="{Binding BinlogFiles}" AutomationProperties.Name="{l:Tr MebRestore.Binlogs}" />
+          <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr MebRestore.StartPosition}" />
+          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding StartPosition}" ToolTip.Tip="--start-position" AutomationProperties.Name="{l:Tr MebRestore.StartPosition}" />
+          <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr MebRestore.StopTime}" />
+          <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding StopDateTime}" PlaceholderText="2026-12-07 10:30:00" ToolTip.Tip="--stop-datetime"
+                   AutomationProperties.Name="{l:Tr MebRestore.StopTime}" />
+          <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr MebRestore.StopPosition}" />
+          <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding StopPosition}" ToolTip.Tip="--stop-position" AutomationProperties.Name="{l:Tr MebRestore.StopPosition}" />
+          <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr MebRestore.ReplayHost}" />
+          <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding ReplayHost}" AutomationProperties.Name="{l:Tr MebRestore.ReplayHost}" />
+          <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr MebRestore.ReplayPort}" />
+          <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding ReplayPort}" Minimum="1" Maximum="65535" Increment="1" FormatString="0" HorizontalAlignment="Left" Width="140"
+                         AutomationProperties.Name="{l:Tr MebRestore.ReplayPort}" />
+        </Grid>
+        <Button Content="{l:Tr MebRestore.Replay}" Command="{Binding ReplayCommand}" AutomationProperties.Name="{l:Tr MebRestore.Replay}" />
+      </StackPanel>
+
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+        <Button Content="{l:Tr MebRestore.Back}" Command="{Binding BackCommand}" IsEnabled="{Binding CanGoBack}" AutomationProperties.Name="{l:Tr MebRestore.Back}" />
+        <Button Classes="accent" Content="{l:Tr MebRestore.Next}" Command="{Binding NextCommand}" IsEnabled="{Binding CanGoNext}" AutomationProperties.Name="{l:Tr MebRestore.Next}" />
+      </StackPanel>
+
+      <v:BackupToolsPanel />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

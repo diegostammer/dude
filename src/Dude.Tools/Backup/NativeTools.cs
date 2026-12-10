@@ -45,6 +45,9 @@ public sealed record ToolLocation
 public sealed record ProcessPlan(string FileName, IReadOnlyList<string> Arguments)
 {
     public IReadOnlyDictionary<string, string> Environment { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>Text written to the program's standard input before it is closed (null: closed at once).</summary>
+    public string? Input { get; init; }
 }
 
 /// <summary>Turns native client commands into processes for a location, and renders them for a terminal.</summary>
@@ -127,7 +130,7 @@ public static partial class NativeTools
                     exec.Add(Required(where.Container, "container"));
                     exec.Add(ToolPath(command.Tool, where.Folder, windows: false));
                     exec.AddRange(args);
-                    return new ProcessPlan("docker", exec) { Environment = command.Secrets };
+                    return new ProcessPlan("docker", exec) { Environment = command.Secrets, Input = command.Input };
                 }
 
             case ToolHost.Wsl:
@@ -151,7 +154,7 @@ public static partial class NativeTools
                         environment["WSLENV"] = string.Join(':', command.Secrets.Keys.Select(k => k + "/u"));
                     }
 
-                    return new ProcessPlan("wsl.exe", wsl) { Environment = environment };
+                    return new ProcessPlan("wsl.exe", wsl) { Environment = environment, Input = command.Input };
                 }
 
             default:
@@ -162,7 +165,7 @@ public static partial class NativeTools
                         environment[key] = value;
                     }
 
-                    return new ProcessPlan(ToolPath(command.Tool, where.Folder, windows), args) { Environment = environment };
+                    return new ProcessPlan(ToolPath(command.Tool, where.Folder, windows), args) { Environment = environment, Input = command.Input };
                 }
         }
     }
@@ -196,7 +199,10 @@ public static partial class NativeTools
     private static string TranslatePath(string argument)
     {
         var (prefix, path) = NativeCommand.SplitPath(argument);
-        return prefix + ToWslPath(path);
+
+        // A client's "source <file>" command (mysql --execute=…) names the file after the word.
+        var source = path.LastIndexOf("source ", StringComparison.Ordinal);
+        return source < 0 ? prefix + ToWslPath(path) : prefix + path[..(source + 7)] + ToWslPath(path[(source + 7)..]);
     }
 
     private static string ToWslValue(string key, string value) => key.StartsWith("PGSSL", StringComparison.Ordinal) && key != "PGSSLMODE" ? ToWslPath(value) : value;
@@ -255,6 +261,11 @@ public static class ProcessRunner
             throw new FileNotFoundException($"{plan.FileName} could not be started: {e.Message}", plan.FileName, e);
         }
 
+        if (plan.Input is { } input)
+        {
+            await process.StandardInput.WriteLineAsync(input.AsMemory(), cancellationToken).ConfigureAwait(false);
+        }
+
         process.StandardInput.Close();
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
@@ -296,7 +307,8 @@ public sealed class NativeProgress(int tables)
     public double? Observe(string line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        if (tables <= 0 || !(line.Contains("dumping contents of table", StringComparison.Ordinal) || line.Contains("processing data for table", StringComparison.Ordinal)))
+        if (tables <= 0 || !(line.Contains("dumping contents of table", StringComparison.Ordinal) || line.Contains("processing data for table", StringComparison.Ordinal)
+            || line.StartsWith("-- Retrieving rows", StringComparison.Ordinal)))
         {
             return null;
         }

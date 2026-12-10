@@ -18,9 +18,9 @@
       <Button Padding="8,3" Content="{l:Tr Terminal.Stop}" Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" AutomationProperties.Name="{l:Tr Terminal.Stop}" />
       <Button Padding="8,3" Content="{l:Tr Terminal.Clear}" Command="{Binding ClearCommand}" AutomationProperties.Name="{l:Tr Terminal.Clear}" />
     </StackPanel>
-    <TextBox DockPanel.Dock="Bottom" Name="TerminalInput" Text="{Binding Input}" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="{l:Tr Terminal.InputHint}"
+    <TextBox DockPanel.Dock="Bottom" Name="TerminalInput" Text="{Binding Input}" FontFamily="{DynamicResource DudeShellFontFamily}" FontSize="{DynamicResource DudeShellFontSize}" PlaceholderText="{l:Tr Terminal.InputHint}"
              AutomationProperties.Name="{l:Tr Terminal.Input}" />
-    <TextBox Name="TerminalOutput" Text="{Binding Output}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}"
+    <TextBox Name="TerminalOutput" Text="{Binding Output}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="{DynamicResource DudeShellFontFamily}" FontSize="{DynamicResource DudeShellFontSize}"
              BorderThickness="0" AutomationProperties.Name="{l:Tr Terminal.Output}" />
   </DockPanel>
 </UserControl>

@@ -121,6 +121,10 @@ public class ExplorerRound3UnitTests
 
         h.Services.Secrets.Set(source.SecretKey, "saved");
         new CliConsoleViewModel(h.Services, source).StartInfo().Environment["PGPASSWORD"].ShouldBe("saved");
+
+        // The MySQL client takes its own options, not psql's.
+        new CliConsoleViewModel(h.Services, new DataSource { Name = "M", DriverId = "mysql", Host = "h", Port = 3306 }, program: CliProgram.MySql).StartInfo()
+            .ArgumentList.ShouldNotContain("-X");
     }
 
     [AvaloniaFact]
@@ -468,6 +472,10 @@ public class ExplorerEdgeUnitTests
         explorer.Open();
         explorer.LocateActive();
         explorer.LocateTable(Guid.NewGuid(), null, "t").ShouldBeFalse();
+
+        // "Query in console" on a table outside any schema names the table alone.
+        h.ViewModel.QueryObject(new ObjectNode(node, null, new DbObject(ObjectKind.Table, "loose")));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Text.ShouldBe("SELECT * FROM loose;");
     }
 
     [AvaloniaFact]
@@ -706,6 +714,7 @@ public class ExplorerEdgeUnitTests
         window.Show();
         Harness.Pump();
         Call(loose, "OnExportData", new Avalonia.Interactivity.RoutedEventArgs());
+        Call(loose, "OnImportData", new Avalonia.Interactivity.RoutedEventArgs()); // a window that is not the main one
         var drop = new Avalonia.Input.DragEventArgs(Avalonia.Input.DragDrop.DropEvent, new Avalonia.Input.DataTransfer(), loose, default, Avalonia.Input.KeyModifiers.None);
         Call(loose, "OnDrop", drop);
         loose.DataContext = null;
@@ -717,5 +726,8 @@ public class ExplorerEdgeUnitTests
         Call(main, "OnExportData", new Avalonia.Interactivity.RoutedEventArgs());
         Call(main, "OnImportData", new Avalonia.Interactivity.RoutedEventArgs());
         main.DataContext = context;
+        h.ViewModel.Factory.Explorer.Selected = null;
+        Call(main, "OnImportData", new Avalonia.Interactivity.RoutedEventArgs()); // the main explorer with nothing to import into
+        (h.ViewModel.Factory.ActiveDocument is ImportViewModel).ShouldBeFalse();
     }
 }
