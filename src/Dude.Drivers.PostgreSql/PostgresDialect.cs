@@ -72,6 +72,7 @@ public sealed class PostgresDialect : SqlDialect
         NestedBlockComments = true;
         DollarQuotedStrings = true;
         EscapeStringPrefixes = "Ee";
+        TextCastType = "text"; // VARCHAR(4000) would cut longer values
         ProceduralBlocks = false;
         RowIdColumn = "ctid";
         RowIdSelect = "ctid::text";
