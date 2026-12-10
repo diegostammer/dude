@@ -67,6 +67,7 @@ public sealed class SqlServerDialect : SqlDialect
         IdentifierCase = IdentifierCase.Preserve;
         NestedBlockComments = true;
         BatchSeparator = "GO";
+        TextCastType = "NVARCHAR(MAX)"; // VARCHAR(4000) would cut longer values and turn characters outside the code page into '?'
         ProceduralBlocks = true;
         ServerVariables = true;
         LimitNeedsOrderBy = true;
