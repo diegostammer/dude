@@ -493,6 +493,15 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public IReadOnlyList<DudeDocument> OpenDocuments => [.. Walk().OfType<DudeDocument>()];
 
+    /// <summary>Turns off every automatic refresh of the open tabs (the window is closing).</summary>
+    public void EndAutoRefresh()
+    {
+        foreach (var document in OpenDocuments.OfType<IAutoRefreshing>())
+        {
+            document.EndAutoRefresh();
+        }
+    }
+
     internal IEnumerable<IDockable> AllDockables() =>
         Walk().Where(d => d is not IDock && d is not IProportionalDockSplitter);
 

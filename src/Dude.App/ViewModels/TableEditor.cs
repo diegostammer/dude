@@ -142,7 +142,7 @@ public sealed record ExportRequest(DataSource Source, string Name, IReadOnlyList
 /// The data editor of a table or view: a page of rows read with a server-side filter, sort and paging; edits are
 /// staged (coloured, undoable) and submitted as one transaction, or joined to an open manual transaction.
 /// </summary>
-public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocument
+public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocument, IAutoRefreshing
 {
     public const string KindName = "table";
 

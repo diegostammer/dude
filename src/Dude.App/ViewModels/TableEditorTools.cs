@@ -1659,6 +1659,13 @@ public sealed partial class TableEditorViewModel
     /// <summary>One automatic reload, skipped while edits are pending or a load runs.</summary>
     public Task AutoRefreshAsync() => HasChanges || IsBusy ? Task.CompletedTask : ReloadAsync();
 
+    /// <summary>Ends the automatic reloads of this grid and of its detail grid.</summary>
+    public void EndAutoRefresh()
+    {
+        AutoRefreshSeconds = 0;
+        Detail?.EndAutoRefresh();
+    }
+
     private void StopAutoRefresh()
     {
         _timer?.Stop();

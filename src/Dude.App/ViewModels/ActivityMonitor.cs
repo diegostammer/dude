@@ -65,7 +65,7 @@ public sealed record ExpensiveListRow(ExpensiveRow Row)
 /// processes (filtered, sorted, killed, their live plan shown), resource waits by category, data file I/O and the
 /// recent expensive queries with their cached plans. It refreshes on its own every few seconds while shown.
 /// </summary>
-public sealed partial class ActivityMonitorViewModel : SqlServerToolDocument
+public sealed partial class ActivityMonitorViewModel : SqlServerToolDocument, IAutoRefreshing
 {
     public const string KindName = "activity-monitor";
 
@@ -98,6 +98,8 @@ public sealed partial class ActivityMonitorViewModel : SqlServerToolDocument
     partial void OnIntervalChanged(RefreshInterval value) => _timer.Interval = TimeSpan.FromSeconds(value.Seconds);
 
     partial void OnAutoRefreshChanged(bool value) => _timer.IsEnabled = value && _shown;
+
+    public void EndAutoRefresh() => AutoRefresh = false;
 
     /// <summary>The tab is on screen (it refreshes) or not (it rests).</summary>
     public void Shown(bool shown)
