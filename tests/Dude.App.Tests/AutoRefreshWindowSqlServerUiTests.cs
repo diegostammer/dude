@@ -17,12 +17,12 @@ public sealed class AutoRefreshWindowSqlServerUiTests(SqlServerTestServer server
         {
             var source = h.Services.DataSources.All.Single(s => s.Name == "Ms");
             var windows = h.ViewModel.Windows.ShouldNotBeNull();
-            var second = windows.Open(show: false);
-            windows.Focus(h.ViewModel);
+            h.ViewModel.NewWindow(); // as File › New window does: the window is shown, its tabs build their views
+            var second = windows.Windows[^1];
             var other = (MainWindowViewModel)second.DataContext!;
             var monitor = new ActivityMonitorViewModel(h.Services, source) { Interval = MonitorDocument.Intervals[0] };
             other.Factory.Show(monitor);
-            monitor.Shown(true); // on screen in its window
+            Harness.Pump(); // its view, on screen, starts the refreshes
             await Until(() => monitor.Tiles[0].History.Count >= 2, "two refreshes", 60);
 
             second.Close();

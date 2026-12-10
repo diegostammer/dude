@@ -31,11 +31,12 @@ public sealed class AutoRefreshWindowUiTests(PostgresUi pg) : IAsyncDisposable
 
         // Another window: a table with its detail grid, a table without one and a dashboard, all refreshing.
         var windows = h.ViewModel.Windows.ShouldNotBeNull();
-        var second = windows.Open(show: false);
-        windows.Focus(h.ViewModel);
+        h.ViewModel.NewWindow(); // as File › New window does: the window is shown, its tabs build their views
+        var second = windows.Windows[^1];
         var other = (MainWindowViewModel)second.DataContext!;
         var table = other.OpenTable(source, new TableRef("ed_window", "ticks"));
-        await table.Loaded();
+        other.Factory.OpenDocuments.ShouldContain(table);
+        await table.Loaded(); // its view starts the first read
         table.DetailLink = new DetailLink(new TableRef("ed_window", "ticks"), ["owner_id"], ["owner_id"]);
         var detail = table.Detail.ShouldNotBeNull();
         detail.AutoRefreshSeconds = 1;
