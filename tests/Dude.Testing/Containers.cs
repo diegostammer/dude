@@ -28,9 +28,9 @@ public static class Containers
             }
             catch (TimeoutException e)
             {
-                var (stdout, stderr) = await container.GetLogsAsync(ct: CancellationToken.None).ConfigureAwait(false);
+                // Everything about the container is read before it is disposed: a disposed container has no name.
+                var log = await DescribeAsync(container).ConfigureAwait(false);
                 await container.DisposeAsync().ConfigureAwait(false);
-                var log = $"{container.Name} ({container.Image.FullName}):\n{Tail(stdout)}\n{Tail(stderr)}";
                 if (attempt == 2)
                 {
                     throw new TimeoutException($"Two containers were not ready in time.\nFirst: {firstLog}\nSecond: {log}", e);
@@ -39,6 +39,20 @@ public static class Containers
                 firstLog = log;
                 Console.Error.WriteLine($"[containers] not ready in {ReadyTimeout.TotalMinutes} minutes, starting another: {log}");
             }
+        }
+    }
+
+    private static async Task<string> DescribeAsync(IContainer container)
+    {
+        var name = $"{container.Name} ({container.Image.FullName})";
+        try
+        {
+            var (stdout, stderr) = await container.GetLogsAsync(ct: CancellationToken.None).ConfigureAwait(false);
+            return $"{name}:\n{Tail(stdout)}\n{Tail(stderr)}";
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return $"{name}: its log could not be read ({e.Message})";
         }
     }
 
