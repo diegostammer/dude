@@ -72,6 +72,20 @@ public sealed partial class MainWindow : Window
 
     private MainWindowViewModel? ViewModel => DataContext as MainWindowViewModel;
 
+    /// <summary>
+    /// Drops a closed tab's view from the dock's view cache, which keeps one view per document to show it again. A closed
+    /// document is kept to be reopened, and with the cache entry its last view, and all in it, would stay in memory too;
+    /// reopened, it gets a new view.
+    /// </summary>
+    private void ForgetView(DudeDocument document)
+    {
+        foreach (var recycling in this.GetSelfAndVisualDescendants().Select(v => Avalonia.Controls.Recycling.ControlRecyclingDataTemplate.GetControlRecycling((AvaloniaObject)v)).OfType<Avalonia.Controls.Recycling.ControlRecycling>().Distinct().ToList())
+        {
+            recycling.Remove(document); // the cache's key: the document, or its id
+            recycling.Remove(document.Id);
+        }
+    }
+
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
@@ -108,6 +122,7 @@ public sealed partial class MainWindow : Window
             }
         };
         vm.FileDialogs ??= new StorageFileDialogs(() => StorageProvider);
+        vm.Factory.DocumentClosed += (_, document) => ForgetView(document);
         vm.MenuRequested += (_, _) =>
         {
             // The File menu opens: it is the first item of the menu bar, which the
