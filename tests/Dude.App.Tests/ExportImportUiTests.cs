@@ -10,6 +10,7 @@ using Dude.App.ViewModels;
 using Dude.Core.Connections;
 using Dude.Sdk.Sessions;
 using Dude.Tools.Export;
+using Npgsql;
 using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
@@ -340,13 +341,26 @@ public class ExportImportUiTests(PostgresUi pg) : IAsyncDisposable
         var file = Path.Combine(folder, "big.csv");
         await File.WriteAllLinesAsync(file, Enumerable.Range(1, 200_000).Select(i => $"{i},label {i}").Prepend("id,label"), TestContext.Current.CancellationToken);
         var import = h.ViewModel.OpenImport(source, "ed_import_big", "big");
+
+        // Another session holds the table, so the import waits on it until it is cancelled, however fast the machine.
+        await using var other = new NpgsqlConnection($"Host={pg.Host};Port={pg.Port};Username=dude;Password={PostgresUi.Password};Database=shop;Pooling=false");
+        await other.OpenAsync(TestContext.Current.CancellationToken);
+        await using var hold = await other.BeginTransactionAsync(TestContext.Current.CancellationToken);
+        await using (var lockTable = new NpgsqlCommand("LOCK TABLE ed_import_big.big IN ACCESS EXCLUSIVE MODE", other, hold))
+        {
+            await lockTable.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Started straight after Read: the import takes the file once it is read.
         u.TypeInto(Box(u, "Import.File"), file);
         u.Button(T("Import.Read"));
         u.Button(T("Import.Start"));
-        import.IsRunning.ShouldBeTrue();
+        await Until(() => import.Status == T("Import.Running"), "the import to start");
+        import.IsRunning.ShouldBeTrue(import.Status);
         u.Button(T("Common.Cancel"));
         await Until(() => !import.IsRunning, "the cancelled import");
         import.Status.ShouldBe(T("Import.Cancelled"));
+        await hold.RollbackAsync(TestContext.Current.CancellationToken);
         (await Scalar(h, source, "SELECT count(*) FROM ed_import_big.big")).ShouldBe(0L);
     }
 

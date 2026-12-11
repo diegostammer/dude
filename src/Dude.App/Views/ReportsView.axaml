@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.ReportsView"
+             x:DataType="vm:ReportsViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <ComboBox ItemsSource="{Binding Databases}" SelectedItem="{Binding Database}" MinWidth="180" IsEnabled="{Binding UsesDatabase}"
+                  AutomationProperties.Name="{l:Tr Agent.Database}" ToolTip.Tip="{l:Tr Agent.Database}" PlaceholderText="{l:Tr Agent.Database}" />
+        <Button Content="{l:Tr MsReports.Run}" Command="{Binding RunCommand}" AutomationProperties.Name="{l:Tr MsReports.Run}" />
+        <Button Content="{l:Tr MsReports.OpenCustom}" Command="{Binding OpenCustomCommand}" AutomationProperties.Name="{l:Tr MsReports.OpenCustom}" />
+        <Button Content="{l:Tr MsReports.ExportHtml}" Command="{Binding ExportHtmlCommand}" IsEnabled="{Binding HasRun}" AutomationProperties.Name="{l:Tr MsReports.ExportHtml}" />
+        <Button Content="{l:Tr MsReports.ExportCsv}" Command="{Binding ExportCsvCommand}" IsEnabled="{Binding HasRun}" AutomationProperties.Name="{l:Tr MsReports.ExportCsv}" />
+        <Button Content="{l:Tr MsReports.Print}" Command="{Binding PrintCommand}" IsEnabled="{Binding HasRun}" AutomationProperties.Name="{l:Tr MsReports.Print}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </WrapPanel>
+    </Border>
+    <Grid ColumnDefinitions="250,4,*">
+      <ListBox ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport}" Margin="6" AutomationProperties.Name="{l:Tr MsReports.List}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ReportEntry">
+            <StackPanel>
+              <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Group}" Classes="muted" FontSize="11" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+      <ScrollViewer Grid.Column="2">
+        <StackPanel Margin="6" Spacing="8">
+          <StackPanel Spacing="6" IsVisible="{Binding HasParameters}">
+            <TextBlock Text="{l:Tr MsReports.Parameters}" FontWeight="SemiBold" />
+            <TextBox Text="{Binding ObjectName}" PlaceholderText="dbo.orders" MaxWidth="400" HorizontalAlignment="Left" MinWidth="300"
+                     AutomationProperties.Name="{l:Tr MsReports.ObjectName}" ToolTip.Tip="{l:Tr MsReports.ObjectName}" />
+            <ItemsControl ItemsSource="{Binding Parameters}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ReportParameterValue">
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
+                    <TextBlock Text="{Binding Prompt}" Width="160" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBox Text="{Binding Value}" MinWidth="240" AutomationProperties.Name="{Binding Prompt}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Sections}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ReportSectionView">
+                <StackPanel Spacing="4" Margin="0,0,0,10">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding Error}" Classes="error" TextWrapping="Wrap" IsVisible="{Binding HasError}" />
+                  <c:TextTableGrid Table="{Binding Table}" MaxHeight="320" IsVisible="{Binding HasTable}" AutomationProperties.Name="{Binding Title}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</UserControl>

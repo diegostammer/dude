@@ -215,6 +215,73 @@ public static class TabularReaders
     };
 
     /// <summary>
+    /// A Markdown (pipe) table: the first row names the columns, the |---| line under it is skipped, cells are trimmed,
+    /// escaped pipes (\|) stay in the value and empty cells read as NULL.
+    /// </summary>
+    public static TabularData ReadMarkdown(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        static List<string?> Cells(string line)
+        {
+            var body = line.Trim();
+            body = body.StartsWith('|') ? body[1..] : body;
+            body = body.EndsWith('|') && !body.EndsWith("\\|", StringComparison.Ordinal) ? body[..^1] : body;
+            var cells = new List<string?>();
+            var cell = new StringBuilder();
+            for (var i = 0; i < body.Length; i++)
+            {
+                if (body[i] == '\\' && i + 1 < body.Length && body[i + 1] == '|')
+                {
+                    cell.Append('|');
+                    i++;
+                }
+                else if (body[i] == '|')
+                {
+                    cells.Add(cell.ToString().Trim());
+                    cell.Clear();
+                }
+                else
+                {
+                    cell.Append(body[i]);
+                }
+            }
+
+            cells.Add(cell.ToString().Trim());
+            return [.. cells.Select(c => c!.Length == 0 ? null : c)];
+        }
+
+        static bool IsRule(string line) => line.Trim().Trim('|').Split('|').All(c => c.Trim().Length > 0 && c.Trim().All(ch => ch is '-' or ':'));
+        var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Where(l => l.Trim().Length > 0).ToList();
+        if (lines.Count == 0)
+        {
+            return new TabularData([], []);
+        }
+
+        var columns = Cells(lines[0]).Select((name, i) => name ?? "column" + (i + 1).ToString(CultureInfo.InvariantCulture)).ToList();
+        var rows = lines.Skip(1).Where(l => !IsRule(l))
+            .Select(l => Cells(l))
+            .Select(cells => columns.Select((_, i) => i < cells.Count ? (object?)cells[i] : null).ToArray())
+            .ToList();
+        return new TabularData(columns, rows);
+    }
+
+    /// <summary>
+    /// Text pasted from the clipboard, read as what it looks like: JSON (an array or lines of objects), a Markdown table
+    /// (lines starting with a pipe), or delimited text whose delimiter is detected (tab from spreadsheets, comma, ...).
+    /// </summary>
+    public static TabularData ReadPasted(string text, bool header = true)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var trimmed = text.TrimStart();
+        if (trimmed.StartsWith('[') || trimmed.StartsWith('{'))
+        {
+            return ReadJson(text);
+        }
+
+        return trimmed.StartsWith('|') ? ReadMarkdown(text) : ReadCsv(text, new CsvReadOptions { Header = header });
+    }
+
+    /// <summary>
     /// Fixed-width text: each line is cut at the 0-based <paramref name="starts"/> (the first column starts at the first
     /// of them); values are trimmed and empty ones read as NULL. With <paramref name="header"/>, the first line names the columns.
     /// </summary>

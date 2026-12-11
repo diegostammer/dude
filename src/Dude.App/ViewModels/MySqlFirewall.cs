@@ -11,7 +11,7 @@ namespace Dude.App.ViewModels;
 /// <summary>A firewall profile: a group of accounts, or one account (the plugin's account profiles).</summary>
 public sealed record FirewallProfile(string Name, bool IsGroup, string Mode)
 {
-    public string KindText => Loc.Instance[IsGroup ? "Firewall.Group" : "Firewall.Account"];
+    public string KindText => Loc.Instance[IsGroup ? "EntFirewall.Group" : "EntFirewall.Account"];
 
     public override string ToString() => Name;
 
@@ -39,7 +39,7 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
     public const string KindName = "enterprise-firewall";
 
     public MySqlFirewallViewModel(AppServices services, DataSource source, string? id = null)
-        : base(services, source, KindName, id ?? $"{KindName}:{source.Id:N}", Loc.Instance.Format("Firewall.Title", source.Name))
+        : base(services, source, KindName, id ?? $"{KindName}:{source.Id:N}", Loc.Instance.Format("EntFirewall.Title", source.Name))
     {
         InstallChoices = [new(AuditInstall.Component, Loc.Instance["Enterprise.Component"]), new(AuditInstall.Plugin, Loc.Instance["Enterprise.Plugin"])];
         InstallChoice = InstallChoices[0];
@@ -49,7 +49,7 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
 
     public override string ObjectKey => $"{Kind}:{Source.Id:N}";
 
-    protected override string? TitleFor(DataSource source) => Loc.Instance.Format("Firewall.Title", source.Name);
+    protected override string? TitleFor(DataSource source) => Loc.Instance.Format("EntFirewall.Title", source.Name);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsInstalled), nameof(InstallState), nameof(HasAccounts))]
@@ -60,7 +60,7 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
     /// <summary>Account profiles exist with the plugin only.</summary>
     public bool HasAccounts => Installed == AuditInstall.Plugin;
 
-    public string InstallState => Loc.Instance["Firewall.State." + Installed];
+    public string InstallState => Loc.Instance["EntFirewall.State." + Installed];
 
     public IReadOnlyList<Choice<AuditInstall>> InstallChoices { get; }
 
@@ -118,7 +118,7 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
     [
         $"SET PERSIST {(Installed == AuditInstall.Component ? "component_firewall.trace" : "mysql_firewall_trace")} = {(on ? "ON" : "OFF")}",
         $"SET PERSIST log_error_verbosity = {(on ? 3 : 2)}",
-    ], "Firewall.Logging");
+    ], "EntFirewall.Logging");
 
     // ---- New profile, member and rule ---------------------------------------------------------------
 
@@ -161,13 +161,13 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
     }
 
     [RelayCommand]
-    public Task Install() => RunAsync(InstallStatements(InstallChoice.Value), "Firewall.Install");
+    public Task Install() => RunAsync(InstallStatements(InstallChoice.Value), "EntFirewall.Install");
 
     /// <summary>Removes the firewall from the server (its tables stay, so a new installation finds the profiles again).</summary>
     [RelayCommand]
     public Task Uninstall() => RunAsync(Installed == AuditInstall.Component
         ? ["UNINSTALL COMPONENT 'file://component_firewall'"]
-        : ["UNINSTALL PLUGIN mysql_firewall", "UNINSTALL PLUGIN mysql_firewall_whitelist", "UNINSTALL PLUGIN mysql_firewall_users"], "Firewall.Uninstall");
+        : ["UNINSTALL PLUGIN mysql_firewall", "UNINSTALL PLUGIN mysql_firewall_whitelist", "UNINSTALL PLUGIN mysql_firewall_users"], "EntFirewall.Uninstall");
 
     protected override async Task LoadAsync()
     {
@@ -348,16 +348,16 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
     {
         if (NewName.Trim().Length == 0)
         {
-            (Status, StatusIsError) = (Loc.Instance["Firewall.NoName"], true);
+            (Status, StatusIsError) = (Loc.Instance["EntFirewall.NoName"], true);
             return Task.CompletedTask;
         }
 
-        return FirewallAsync(ModeStatements(new FirewallProfile(NewName.Trim(), NewIsGroup, NewMode), NewMode), "Firewall.Create");
+        return FirewallAsync(ModeStatements(new FirewallProfile(NewName.Trim(), NewIsGroup, NewMode), NewMode), "EntFirewall.Create");
     }
 
     /// <summary>Sets the selected profile's mode (RESET forgets its rules and turns it off).</summary>
     [RelayCommand]
-    public Task SetMode(string mode) => Selected is { } profile ? FirewallAsync(ModeStatements(profile, mode), "Firewall.SetMode") : Task.CompletedTask;
+    public Task SetMode(string mode) => Selected is { } profile ? FirewallAsync(ModeStatements(profile, mode), "EntFirewall.SetMode") : Task.CompletedTask;
 
     [RelayCommand]
     public Task AddMember() => Selected is { IsGroup: true } group && NewMember.Trim().Length > 0
@@ -365,7 +365,7 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
         [
             $"SELECT firewall_group_enlist({Dialect.StringLiteral(group.Name)}, {Dialect.StringLiteral(NewMember.Trim())})",
             $"INSERT IGNORE INTO {Table("firewall_membership")} (GROUP_ID, MEMBER_ID) VALUES ({Dialect.StringLiteral(group.Name)}, {Dialect.StringLiteral(NewMember.Trim())})",
-        ], "Firewall.AddMember")
+        ], "EntFirewall.AddMember")
         : Task.CompletedTask;
 
     [RelayCommand]
@@ -374,16 +374,16 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
         [
             $"SELECT firewall_group_delist({Dialect.StringLiteral(group.Name)}, {Dialect.StringLiteral(member)})",
             $"DELETE FROM {Table("firewall_membership")} WHERE GROUP_ID = {Dialect.StringLiteral(group.Name)} AND MEMBER_ID = {Dialect.StringLiteral(member)}",
-        ], "Firewall.RemoveMember")
+        ], "EntFirewall.RemoveMember")
         : Task.CompletedTask;
 
     [RelayCommand]
     public Task AddRule() => Selected is { } profile && NewRule.Trim().Length > 0
-        ? FirewallAsync(AddRuleStatements(profile, NewRule.Trim()), "Firewall.AddRule")
+        ? FirewallAsync(AddRuleStatements(profile, NewRule.Trim()), "EntFirewall.AddRule")
         : Task.CompletedTask;
 
     [RelayCommand]
     public Task RemoveRule() => Selected is { } profile && SelectedRule is { } rule
-        ? FirewallAsync(RemoveRuleStatements(profile, rule), "Firewall.RemoveRule")
+        ? FirewallAsync(RemoveRuleStatements(profile, rule), "EntFirewall.RemoveRule")
         : Task.CompletedTask;
 }

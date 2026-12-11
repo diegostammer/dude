@@ -27,6 +27,9 @@ public sealed class SingleInstance : IDisposable
     /// <summary>Raised on the primary instance when another launch forwards its arguments.</summary>
     public event EventHandler<IReadOnlyList<string>>? ArgumentsReceived;
 
+    /// <summary>The primary instance's listening for later launches; it ends when the instance is disposed.</summary>
+    internal Task Listening { get; private set; } = Task.CompletedTask;
+
     /// <summary>
     /// Tries to become the primary instance in <paramref name="directory"/>. When another instance already
     /// runs, forwards <paramref name="args"/> to it and returns a non-primary result.
@@ -56,7 +59,7 @@ public sealed class SingleInstance : IDisposable
         listener.Bind(new UnixDomainSocketEndPoint(socketPath));
         listener.Listen(4);
         var instance = new SingleInstance(lockFile, listener);
-        _ = instance.AcceptLoopAsync();
+        instance.Listening = instance.AcceptLoopAsync();
         return instance;
     }
 

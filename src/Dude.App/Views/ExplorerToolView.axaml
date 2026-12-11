@@ -6,6 +6,13 @@
              x:Class="Dude.App.Views.ExplorerToolView"
              x:DataType="vm:ExplorerToolViewModel">
   <UserControl.Styles>
+    <Style Selector="MenuItem#EngineMenu > MenuItem" x:DataType="vm:ToggleChoice">
+      <Setter Property="Header" Value="{Binding Title}" />
+      <Setter Property="ToggleType" Value="Radio" />
+      <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
+      <Setter Property="Command" Value="{Binding Command}" />
+      <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+    </Style>
     <Style Selector="MenuItem#FilterSetMenu > MenuItem" x:DataType="vm:ToggleChoice">
       <Setter Property="Header" Value="{Binding Title}" />
       <Setter Property="ToggleType" Value="Radio" />
@@ -67,6 +74,10 @@
                     ToolTip.Tip="{l:Tr Explorer.OnlyFavourites}" AutomationProperties.Name="{l:Tr Explorer.OnlyFavourites}">
         <c:Icon Kind="Star" />
       </ToggleButton>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ShowDetailsCommand}"
+              ToolTip.Tip="{l:Tr Details.Title}" AutomationProperties.Name="{l:Tr Details.Title}">
+        <c:Icon Kind="List" />
+      </Button>
       <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding FindObjectsCommand}"
               ToolTip.Tip="{l:Tr Search.Objects}" AutomationProperties.Name="{l:Tr Search.Objects}">
         <c:Icon Kind="Search" />
@@ -96,6 +107,7 @@
           <MenuItem Header="{l:Tr Explorer.ShowComments}" ToggleType="CheckBox" IsChecked="{Binding ShowComments, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.ShowSizes}" ToggleType="CheckBox" IsChecked="{Binding ShowSizes, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.ShowRefreshTime}" ToggleType="CheckBox" IsChecked="{Binding ShowRefreshTime, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.ShowPolicyHealth}" ToggleType="CheckBox" IsChecked="{Binding ShowPolicyHealth, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.BoldOpen}" ToggleType="CheckBox" IsChecked="{Binding BoldOpenObjects, Mode=TwoWay}" />
           <Separator />
           <MenuItem Header="{l:Tr Explorer.GroupByKind}" ToggleType="CheckBox" IsChecked="{Binding GroupByKind, Mode=TwoWay}" />
@@ -106,6 +118,7 @@
           <MenuItem Header="{l:Tr Explorer.NonEmptyTables}" ToggleType="CheckBox" IsChecked="{Binding NonEmptyTablesOnly, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.DefaultSchemaOnly}" ToggleType="CheckBox" IsChecked="{Binding DefaultSchemaOnly, Mode=TwoWay}" />
           <MenuItem x:Name="FilterSetMenu" Header="{l:Tr Filters.Sets}" ItemsSource="{Binding FilterSetChoices}" />
+          <MenuItem x:Name="EngineMenu" Header="{l:Tr Explorer.Engines}" ItemsSource="{Binding EngineChoices}" />
           <Separator />
           <MenuItem Header="{l:Tr Explorer.Mode}">
             <MenuItem Header="{l:Tr Explorer.ModeAdvanced}" ToggleType="Radio" IsChecked="{Binding IsModeAdvanced, Mode=OneWay}" Command="{Binding SetViewModeCommand}" CommandParameter="Advanced" />
@@ -122,6 +135,13 @@
             <MenuItem Header="{l:Tr Explorer.DoubleClickDdl}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickDefinition, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="ShowDefinition" />
             <MenuItem Header="{l:Tr Explorer.DoubleClickExpand}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickExpand, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="Expand" />
             <MenuItem Header="{l:Tr Explorer.DoubleClickInsert}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickInsert, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="InsertName" />
+            <MenuItem Header="{l:Tr Explorer.DoubleClickDesigner}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickDesigner, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="OpenDesigner" />
+          </MenuItem>
+          <MenuItem Header="{l:Tr Explorer.ExpandTimeout}">
+            <MenuItem Header="{l:Tr Explorer.ExpandUnlimited}" ToggleType="Radio" IsChecked="{Binding IsExpandUnlimited, Mode=OneWay}" Command="{Binding SetExpandTimeoutCommand}" CommandParameter="0" />
+            <MenuItem Header="{l:Tr Explorer.Expand15}" ToggleType="Radio" IsChecked="{Binding IsExpand15, Mode=OneWay}" Command="{Binding SetExpandTimeoutCommand}" CommandParameter="15" />
+            <MenuItem Header="{l:Tr Explorer.Expand30}" ToggleType="Radio" IsChecked="{Binding IsExpand30, Mode=OneWay}" Command="{Binding SetExpandTimeoutCommand}" CommandParameter="30" />
+            <MenuItem Header="{l:Tr Explorer.Expand60}" ToggleType="Radio" IsChecked="{Binding IsExpand60, Mode=OneWay}" Command="{Binding SetExpandTimeoutCommand}" CommandParameter="60" />
           </MenuItem>
           <Separator />
           <MenuItem Header="{l:Tr Explorer.LoadSources}" ToggleType="CheckBox" IsChecked="{Binding LoadSources, Mode=TwoWay}" />
@@ -160,6 +180,12 @@
                 IsVisible="{Binding !HasNoDataSources}" DragDrop.AllowDrop="True"
                 SelectionMode="Multiple">
         <TreeView.Styles>
+          <Style Selector="StackPanel.rowActions">
+            <Setter Property="Opacity" Value="0" />
+          </Style>
+          <Style Selector="StackPanel.row:pointerover StackPanel.rowActions">
+            <Setter Property="Opacity" Value="1" />
+          </Style>
           <Style Selector="TreeViewItem" x:DataType="vm:ExplorerNode">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
             <Setter Property="MinHeight" Value="24" />
@@ -185,8 +211,18 @@
         <TreeView.ContextMenu>
           <ContextMenu>
             <MenuItem Header="{l:Tr Explorer.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Explorer.NewPolicy}" Command="{Binding PolicyActionCommand}" CommandParameter="new-policy" IsVisible="{Binding IsPolicyFolderSelected}" />
+            <MenuItem Header="{l:Tr Explorer.NewCondition}" Command="{Binding PolicyActionCommand}" CommandParameter="new-condition" IsVisible="{Binding IsPolicyFolderSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ReloadPolicies}" Command="{Binding ReloadPoliciesCommand}" IsVisible="{Binding IsPolicyFolderSelected}" />
+            <MenuItem Header="{l:Tr Ms.A.Evaluate}" Command="{Binding PolicyActionCommand}" CommandParameter="Ms.A.Evaluate" IsVisible="{Binding IsPolicySelected}" />
+            <MenuItem Header="{l:Tr Ms.A.Apply}" Command="{Binding PolicyActionCommand}" CommandParameter="Ms.A.Apply" IsVisible="{Binding IsPolicySelected}" />
+            <MenuItem Header="{l:Tr Agent.History}" Command="{Binding PolicyActionCommand}" CommandParameter="Agent.History" IsVisible="{Binding IsPolicySelected}" />
+            <MenuItem Header="{l:Tr Ms.A.EditSubplan}" Command="{Binding PolicyActionCommand}" CommandParameter="Ms.A.EditSubplan" IsVisible="{Binding IsPolicyItemSelected}" />
+            <MenuItem Header="{l:Tr Design.Action.drop}" Command="{Binding PolicyActionCommand}" CommandParameter="Design.Action.drop" IsVisible="{Binding IsPolicyItemSelected}" />
             <MenuItem Header="{l:Tr Files.Open}" Command="{Binding OpenFileCommand}" IsVisible="{Binding IsFileSelected}" />
             <MenuItem Header="{l:Tr Explorer.QueryInConsole}" Command="{Binding QueryInConsoleCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Explorer.SelectTopRows}" Command="{Binding SelectTopRowsCommand}" IsVisible="{Binding IsTableLikeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.EditTopRows}" Command="{Binding EditTopRowsCommand}" IsVisible="{Binding IsTableLikeSelected}" />
             <MenuItem Header="{l:Tr Explorer.ExportData}" Click="OnExportData" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.ImportData}" Click="OnImportData" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.RunRoutine}" Command="{Binding RunRoutineCommand}" IsVisible="{Binding IsRoutineSelected}" />
@@ -287,6 +323,13 @@
               <MenuItem Header="{l:Tr Explorer.TableMaintenance}" Command="{Binding OpenTableMaintenanceCommand}" IsVisible="{Binding IsMySqlSource}" />
               <MenuItem Header="{l:Tr Explorer.PerformanceSetup}" Command="{Binding OpenPerformanceSetupCommand}" IsVisible="{Binding IsMySqlSource}" />
               <MenuItem Header="{l:Tr Explorer.ServerControl}" Command="{Binding OpenServerControlCommand}" IsVisible="{Binding IsMySqlSource}" />
+              <MenuItem Header="{l:Tr Ms.Open}" Command="{Binding OpenSqlServerAdminCommand}" IsVisible="{Binding IsSqlServerSource}" />
+              <MenuItem Header="{l:Tr MsLog.Open}" Command="{Binding OpenSqlServerLogsCommand}" IsVisible="{Binding IsSqlServerSource}" />
+              <MenuItem Header="{l:Tr MsLog.OpenOffline}" Command="{Binding OpenOfflineLogsCommand}" IsVisible="{Binding IsSqlServerSource}" />
+              <MenuItem Header="{l:Tr MsBackup.Open}" Command="{Binding OpenSqlServerBackupCommand}" IsVisible="{Binding IsSqlServerSource}" />
+              <MenuItem Header="{l:Tr MsRestore.Open}" Command="{Binding OpenSqlServerRestoreCommand}" IsVisible="{Binding IsSqlServerSource}" />
+              <MenuItem Header="{l:Tr MsScripts.Open}" Command="{Binding GenerateSqlServerScriptsCommand}" IsVisible="{Binding IsSqlServerSource}" />
+              <MenuItem Header="{l:Tr MsDiagram.Open}" Command="{Binding OpenSqlServerDiagramCommand}" IsVisible="{Binding IsSqlServerSource}" />
               <MenuItem Header="{l:Tr Explorer.Enterprise}" IsVisible="{Binding IsMySqlSource}">
                 <MenuItem Header="{l:Tr Explorer.EnterpriseBackup}" Command="{Binding OpenEnterpriseBackupCommand}" />
                 <MenuItem Header="{l:Tr Explorer.EnterpriseRestore}" Command="{Binding OpenEnterpriseRestoreCommand}" />
@@ -303,6 +346,24 @@
                 <MenuItem Header="REINDEX" Command="{Binding MaintainCommand}" CommandParameter="REINDEX" />
               </MenuItem>
             </MenuItem>
+            <MenuItem Header="{l:Tr Deps.Menu}" Command="{Binding ViewDependenciesCommand}" IsVisible="{Binding CanViewDependencies}" />
+            <MenuItem Header="{l:Tr Explorer.SqlServerTools}" IsVisible="{Binding IsSqlServerSource}">
+              <MenuItem Header="{l:Tr Cms.Show}" Command="{Binding ShowCentralServersCommand}" />
+              <MenuItem Header="{l:Tr Cms.Register}" Command="{Binding RegisterInCentralServerCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+              <MenuItem Header="{l:Tr PolicyGroup.Central}" Command="{Binding EvaluateCentralPoliciesCommand}" />
+              <MenuItem Header="{l:Tr Agent.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sql-agent" />
+              <MenuItem Header="{l:Tr Activity.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="activity-monitor" />
+              <MenuItem Header="{l:Tr QueryStore.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="query-store" />
+              <MenuItem Header="{l:Tr XEvents.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="xevents" />
+              <MenuItem Header="{l:Tr TSqlt.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="tsqlt" />
+              <MenuItem Header="{l:Tr MsReports.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sqlserver-reports" />
+              <MenuItem Header="{l:Tr Explorer.ClearPools}" Command="{Binding ClearConnectionPoolsCommand}" />
+              <MenuItem Header="{l:Tr Insights.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sqlserver-insights" />
+              <MenuItem Header="{l:Tr Tuning.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sqlserver-tuning" />
+              <MenuItem Header="{l:Tr Assess.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sqlserver-assessment" />
+              <MenuItem Header="{l:Tr Ssis.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="ssis-catalog" />
+              <MenuItem Header="{l:Tr Collector.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="data-collector" />
+            </MenuItem>
             <MenuItem Header="{l:Tr Explorer.BackUp}" Command="{Binding BackUpCommand}" IsVisible="{Binding CanBackUp}" />
             <MenuItem Header="{l:Tr Explorer.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" />
             <MenuItem Header="{l:Tr Explorer.CopyRows}" Command="{Binding CopyRowsCommand}" IsVisible="{Binding CanCopyRows}" />
@@ -317,6 +378,10 @@
             <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Cmd.ConnectionCatalog}" Command="{Binding OpenCatalogCommand}" />
             <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Explorer.NewFolder}" Command="{Binding NewFolderCommand}" />
             <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Explorer.RunInDocker}" Command="{Binding RunInDockerCommand}" />
+            <MenuItem Header="{l:Tr Explorer.QueryGroup}" Command="{Binding QueryGroupCommand}" IsVisible="{Binding IsFolderSelected}" />
+            <MenuItem Header="{l:Tr Ms.A.EvaluatePolicies}" Command="{Binding EvaluateFolderPoliciesCommand}" IsVisible="{Binding IsFolderSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ConnectGroup}" Command="{Binding ConnectGroupCommand}" IsVisible="{Binding IsFolderSelected}" />
+            <MenuItem Header="{l:Tr Explorer.CheckStatus}" Command="{Binding CheckStatusCommand}" IsVisible="{Binding IsGroupOrSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.RenameFolder}" Command="{Binding RenameFolderCommand}" IsVisible="{Binding IsFolderSelected}" />
             <MenuItem Header="{l:Tr Explorer.Appearance}" Command="{Binding ChangeAppearanceCommand}" IsVisible="{Binding CanChangeAppearance}" />
             <MenuItem Header="{l:Tr Explorer.MoveTo}" Command="{Binding MoveToFolderCommand}" IsVisible="{Binding CanMove}" />
@@ -360,7 +425,7 @@
             </StackPanel>
           </TreeDataTemplate>
           <TreeDataTemplate DataType="vm:DataSourceNode" ItemsSource="{Binding Children}">
-            <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
+            <StackPanel Classes="row" Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
               <Border Width="3" Height="14" CornerRadius="1" Background="{Binding Color}" />
               <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Foreground="{Binding Color}" />
               <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" Classes.muted="{Binding IsHidden}" />
@@ -387,13 +452,38 @@
                 </StackPanel>
               </Border>
               <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
+              <c:Icon Kind="OctagonX" Width="12" Height="12" Foreground="#F85149" IsVisible="{Binding HasHealthIssue}" ToolTip.Tip="{Binding HealthIssue}"
+                      AutomationProperties.Name="{l:Tr Explorer.PolicyCritical}" />
               <Ellipse Width="6" Height="6" Fill="#3FB950" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+              <c:Icon Kind="Activity" Width="12" Height="12" Foreground="#3FB950" IsVisible="{Binding IsRunning}" ToolTip.Tip="{Binding StateText}"
+                      AutomationProperties.Name="{l:Tr Explorer.StateRunning}" />
+              <c:Icon Kind="CircleX" Width="12" Height="12" Foreground="#F85149" IsVisible="{Binding IsUnreachable}" ToolTip.Tip="{Binding StateText}"
+                      AutomationProperties.Name="{l:Tr Explorer.StateUnreachable}" />
+              <c:Icon Kind="CircleStop" Width="12" Height="12" Foreground="#D29922" IsVisible="{Binding IsStopped}" ToolTip.Tip="{Binding StateText}"
+                      AutomationProperties.Name="{l:Tr Explorer.StateStopped}" />
+              <!-- Inline actions: shown while the pointer is over the row -->
+              <StackPanel Classes="rowActions" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
+                <Button Classes="icon rowAction" Tag="edit" Width="18" Height="18" Padding="2" Click="OnRowAction"
+                        ToolTip.Tip="{l:Tr Explorer.Edit}" AutomationProperties.Name="{l:Tr Explorer.RowEdit}">
+                  <c:Icon Kind="Pencil" />
+                </Button>
+                <Button Classes="icon rowAction" Tag="refresh" Width="18" Height="18" Padding="2" Click="OnRowAction"
+                        ToolTip.Tip="{l:Tr Explorer.Refresh}" AutomationProperties.Name="{l:Tr Explorer.RowRefresh}">
+                  <c:Icon Kind="RefreshCw" />
+                </Button>
+                <Button Classes="icon rowAction" Tag="delete" Width="18" Height="18" Padding="2" Click="OnRowAction"
+                        ToolTip.Tip="{l:Tr Explorer.Delete}" AutomationProperties.Name="{l:Tr Explorer.RowDelete}">
+                  <c:Icon Kind="Trash" />
+                </Button>
+              </StackPanel>
             </StackPanel>
           </TreeDataTemplate>
           <TreeDataTemplate DataType="vm:ObjectNode" ItemsSource="{Binding Children}">
             <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
               <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Classes="muted" />
-              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Classes.open="{Binding IsOpen}" Classes.virtual="{Binding IsVirtual}" />
+              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Classes.open="{Binding IsOpen}" Classes.virtual="{Binding IsVirtual}" IsVisible="{Binding !IsRenaming}" />
+              <TextBox Text="{Binding RenameText}" IsVisible="{Binding IsRenaming}" MinWidth="140" Padding="2,0" VerticalAlignment="Center"
+                       KeyDown="OnRenameKeyDown" LostFocus="OnRenameLostFocus" AutomationProperties.Name="{l:Tr Explorer.RenameInline}" />
               <ItemsControl ItemsSource="{Binding TagChips}" VerticalAlignment="Center">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
@@ -420,6 +510,8 @@
               <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Classes="muted" />
               <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
               <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
+              <c:Icon Kind="OctagonX" Width="12" Height="12" Foreground="#F85149" IsVisible="{Binding HasHealthIssue}" ToolTip.Tip="{Binding HealthIssue}"
+                      AutomationProperties.Name="{l:Tr Explorer.PolicyCritical}" />
             </StackPanel>
           </TreeDataTemplate>
         </TreeView.DataTemplates>

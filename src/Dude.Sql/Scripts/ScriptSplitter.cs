@@ -23,6 +23,9 @@ public sealed record ScriptStatement(string Text, int Start, int End)
     /// <summary>The statement ended with the mysql client's \G: its rows are shown vertically, one column per line.</summary>
     public bool Vertical { get; init; }
 
+    /// <summary>How many times the batch runs: the count after its batch separator ("GO 5"); 1 otherwise.</summary>
+    public int Repeat { get; init; } = 1;
+
     public bool Contains(int position) => position >= Start && position <= End;
 }
 
@@ -56,13 +59,21 @@ public sealed record SplitOptions
 
     /// <summary>Drop comments from the statement text that is sent to the server.</summary>
     public bool StripComments { get; init; }
+
+    /// <summary>
+    /// In dialects with sqlcmd commands (SQL Server), lines starting with ":" (:setvar, :r, :on error, …) and "!!" are
+    /// client commands; off, they are sent to the server like any other text.
+    /// </summary>
+    public bool SqlCmdMode { get; init; } = true;
 }
 
 /// <summary>
 /// Splits scripts into statements, respecting strings, comments, dollar quotes and procedural blocks. A line
 /// <c>-- @block</c> starts a block that is sent as one statement, delimiters and all, up to a line <c>-- @endblock</c>.
 /// Like the mysql client, <c>DELIMITER xx</c> lines change the delimiter, \g and \G end a statement whatever the
-/// delimiter, and executable comments (/*!40101 … */) that start a statement belong to it.
+/// delimiter, and executable comments (/*!40101 … */) that start a statement belong to it. In dialects with a batch
+/// separator (SQL Server's GO) the pieces are batches, "GO 5" runs one five times, and sqlcmd command lines (:setvar,
+/// :r, :on error, !! …) are client commands, also in the middle of a batch (they run before it and leave its text).
 /// </summary>
 public static class ScriptSplitter
 {
@@ -71,7 +82,8 @@ public static class ScriptSplitter
         ArgumentNullException.ThrowIfNull(script);
         ArgumentNullException.ThrowIfNull(dialect);
         options ??= new SplitOptions();
-        var delimiter = options.BatchSeparator is null ? options.Delimiter : null;
+        var batchSeparator = options.BatchSeparator ?? dialect.BatchSeparator;
+        var delimiter = batchSeparator is null ? options.Delimiter : null;
         var tokens = SqlLexer.Tokenize(script, dialect);
         var statements = new List<ScriptStatement>();
         var start = -1;
@@ -81,11 +93,11 @@ public static class ScriptSplitter
         var marked = false;
         var significant = new List<Token>();
 
-        void Flush(int end, bool vertical = false)
+        void Flush(int end, bool vertical = false, int repeat = 1)
         {
             if (start >= 0)
             {
-                var text = Text(script, tokens, start, end, options.StripComments);
+                var text = Text(script, tokens, start, end, options.StripComments, options.SqlCmdMode);
                 if (text.Trim().Length > 0)
                 {
                     statements.Add(new ScriptStatement(text.Trim(), start, end)
@@ -93,6 +105,7 @@ public static class ScriptSplitter
                         Line = LineOf(script, start),
                         LeadingComment = LeadingComment(script, tokens, gap, start, previousEndLine),
                         Vertical = vertical,
+                        Repeat = repeat,
                     });
                     previousEndLine = LineOf(script, end);
                 }
@@ -146,9 +159,16 @@ public static class ScriptSplitter
                 continue;
             }
 
-            if (atLineStart && options.BatchSeparator is { } separator && token.Is(separator) && LineIsOnly(script, token, separator))
+            if (token.Kind == TokenKind.ClientCommand && options.SqlCmdMode && !marked)
             {
-                Flush(token.Start);
+                // sqlcmd: ":setvar name value", ":r file", ":on error exit", "!! dir" (in a batch too: it runs before the batch).
+                statements.Add(SqlCmdCommand(script, token));
+                continue;
+            }
+
+            if (atLineStart && batchSeparator is { } separator && token.Is(separator) && SeparatorCount(script, token, separator) is { } count)
+            {
+                Flush(token.Start, repeat: count);
                 t = SkipTo(tokens, t, LineEnd(script, token.Start));
                 continue;
             }
@@ -353,7 +373,7 @@ public static class ScriptSplitter
         return nameEnd == 0 ? null : new LineCommandInfo(body[..nameEnd], body[nameEnd..].Trim());
     }
 
-    private static bool LineStartBefore(string script, int position)
+    internal static bool LineStartBefore(string script, int position)
     {
         for (var i = position - 1; i >= 0; i--)
         {
@@ -371,9 +391,54 @@ public static class ScriptSplitter
         return true;
     }
 
-    private static bool LineIsOnly(string script, Token token, string word) => script[token.Start..LineEnd(script, token.Start)].Trim().Equals(word, StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// The run count when the line of <paramref name="token"/> is the batch separator alone, with a count ("GO 5") or a
+    /// trailing comment ("GO -- next"); null when the line holds more.
+    /// </summary>
+    internal static int? SeparatorCount(string script, Token token, string word)
+    {
+        var line = script[(token.Start + word.Length)..LineEnd(script, token.Start)];
+        var comment = line.IndexOf("--", StringComparison.Ordinal);
+        var rest = (comment < 0 ? line : line[..comment]).Trim();
+        if (line.Length > 0 && !char.IsWhiteSpace(line[0]) && !line.StartsWith("--", StringComparison.Ordinal))
+        {
+            return null; // "GOTO", "GO;"
+        }
 
-    private static int LineEnd(string script, int position)
+        return rest.Length == 0 ? 1
+            : int.TryParse(rest, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) && count > 0 ? count
+            : null;
+    }
+
+    /// <summary>A sqlcmd command line as a client command: ":setvar a 1" is "setvar" with "a 1", ":on error exit" is "on error" with "exit", "!! dir" is "!!" with "dir".</summary>
+    private static ScriptStatement SqlCmdCommand(string script, Token token)
+    {
+        var line = token.Text.TrimEnd();
+        string name, arguments;
+        var shell = line.IndexOf("!!", StringComparison.Ordinal);
+        if (shell is 0 or 1)
+        {
+            (name, arguments) = ("!!", line[(shell + 2)..].Trim()); // "!! command" and ":!! command"
+        }
+        else
+        {
+            var nameEnd = 1;
+            while (nameEnd < line.Length && char.IsAsciiLetter(line[nameEnd]))
+            {
+                nameEnd++;
+            }
+
+            (name, arguments) = (line[1..nameEnd].ToLowerInvariant(), line[nameEnd..].Trim());
+            if (name == "on" && arguments.StartsWith("error", StringComparison.OrdinalIgnoreCase))
+            {
+                (name, arguments) = ("on error", arguments[5..].Trim());
+            }
+        }
+
+        return new ScriptStatement(line, token.Start, token.Start + line.Length) { Line = LineOf(script, token.Start), ClientCommand = name, Arguments = arguments };
+    }
+
+    internal static int LineEnd(string script, int position)
     {
         var end = script.IndexOf('\n', position);
         return end < 0 ? script.Length : end;
@@ -415,8 +480,14 @@ public static class ScriptSplitter
         return comments.Count == 0 ? null : string.Join('\n', comments);
     }
 
-    private static string Text(string script, IReadOnlyList<Token> tokens, int start, int end, bool stripComments) =>
-        stripComments
-            ? string.Concat(tokens.Where(t => t.Start >= start && t.End <= end).Select(t => t.Kind is TokenKind.LineComment or TokenKind.BlockComment && !SqlLexer.IsExecutableMarker(t) ? " " : t.Text))
+    /// <summary>The statement's text; sqlcmd command lines inside it (client commands of their own) are left out.</summary>
+    private static string Text(string script, IReadOnlyList<Token> tokens, int start, int end, bool stripComments, bool sqlCmd) =>
+        stripComments || (sqlCmd && tokens.Any(t => t.Kind == TokenKind.ClientCommand && t.Start > start && t.End <= end))
+            ? string.Concat(tokens.Where(t => t.Start >= start && t.End <= end).Select(t => t.Kind switch
+            {
+                TokenKind.LineComment or TokenKind.BlockComment when stripComments && !SqlLexer.IsExecutableMarker(t) => " ",
+                TokenKind.ClientCommand when sqlCmd => string.Empty,
+                _ => t.Text,
+            }))
             : script[start..end];
 }

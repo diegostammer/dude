@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
 using Dude.App.ViewModels;
 using Dude.App.Views;
 using Dude.Core.Connections;
@@ -20,6 +22,7 @@ public sealed class PostgresUi : IAsyncLifetime
         .WithUsername("dude")
         .WithPassword(Password)
         .WithCommand("-c", "fsync=off")
+        .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(2))))
         .Build();
 
     public string Host => _container.Hostname;
@@ -68,6 +71,29 @@ public sealed class PostgresUi : IAsyncLifetime
         }
 
         return source;
+    }
+
+    /// <summary>
+    /// Ready once dude signs in through the mapped port, as the tests do: pg_isready inside the container answered while
+    /// the host's port did not take connections yet ("Failed to connect to 127.0.0.1:…" in the first test).
+    /// </summary>
+    private sealed class LoginWorks : DotNet.Testcontainers.Configurations.IWaitUntil
+    {
+        public async Task<bool> UntilAsync(IContainer container)
+        {
+            var connection = $"Host={container.Hostname};Port={container.GetMappedPublicPort(5432)};Database=shop;Username=dude;Password={Password};Pooling=false;Timeout=3";
+            try
+            {
+                await using var db = new Npgsql.NpgsqlConnection(connection);
+                await db.OpenAsync();
+                return true;
+            }
+            catch (Exception e) when (e is Npgsql.NpgsqlException or InvalidOperationException or IOException or System.Net.Sockets.SocketException)
+            {
+                await Task.Delay(1000);
+                return false;
+            }
+        }
     }
 }
 

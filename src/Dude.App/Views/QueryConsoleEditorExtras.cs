@@ -208,13 +208,7 @@ public sealed partial class QueryConsoleView
             UpdateInlineResults(console);
         };
         var title = new TextBlock { Text = $"{result.Title} · {result.Summary}", FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Classes = { "muted" } };
-        result.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(ResultTabViewModel.Summary))
-            {
-                title.Text = $"{result.Title} · {result.Summary}";
-            }
-        };
+        FollowWhileShown(title, result, nameof(ResultTabViewModel.Summary), () => title.Text = $"{result.Title} · {result.Summary}");
         var body = ResultBody(result);
         body.MaxHeight = 150;
         var block = new Border
@@ -235,19 +229,7 @@ public sealed partial class QueryConsoleView
         TextBlock.SetBaselineOffset(block, _editor.TextArea.TextView.DefaultBaseline);
 
         // The block hangs under its line, from the text's left edge.
-        block.LayoutUpdated += (_, _) =>
-        {
-            if (block.TranslatePoint(default, _editor.TextArea.TextView) is { } at)
-            {
-                // The position includes the current shift: undo it to find where the line puts the block.
-                var shift = block.RenderTransform is TranslateTransform current ? current.X : 0;
-                var wanted = -(at.X - shift) + 4;
-                if (Math.Abs(wanted - shift) > 0.5)
-                {
-                    block.RenderTransform = new TranslateTransform(wanted, 0);
-                }
-            }
-        };
+        block.LayoutUpdated += (_, _) => HangUnderLine(block, _editor.TextArea.TextView);
         return block;
     }
 
@@ -274,5 +256,25 @@ public sealed partial class QueryConsoleView
 
         public override VisualLineElement? ConstructElement(int offset) =>
             new InlineObjectElement(0, _blocks[offset]); // only offsets GetFirstInterestedOffset named
+    }
+
+    /// <summary>
+    /// Shifts an inline block so it starts at the text's left edge, wherever its line places it. A block that is not in the
+    /// text view's window (closing, or not shown yet) has no position there and stays as it is.
+    /// </summary>
+    internal static void HangUnderLine(Control block, Visual textView)
+    {
+        if (block.TranslatePoint(default, textView) is not { } at)
+        {
+            return;
+        }
+
+        // The position includes the current shift: undo it to find where the line puts the block.
+        var shift = block.RenderTransform is TranslateTransform current ? current.X : 0;
+        var wanted = -(at.X - shift) + 4;
+        if (Math.Abs(wanted - shift) > 0.5)
+        {
+            block.RenderTransform = new TranslateTransform(wanted, 0);
+        }
     }
 }

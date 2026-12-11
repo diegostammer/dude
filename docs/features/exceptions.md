@@ -7,7 +7,7 @@ Features that depend on a vendor's own cloud service, server product, licensing 
 - **plugin-post-1.0**: needs a separate vendor server product. Optional plugin after 1.0.
 - **out-of-scope**: contradicts an owner decision, or the product no longer exists.
 
-Totals: equivalent 31, implement 53, out-of-scope 13, plugin-post-1.0 12, undecided 8
+Totals: equivalent 32, implement 54, out-of-scope 15, plugin-post-1.0 12, undecided 8
 
 | ID | Feature | Tools | Proposed | Reason | Decision |
 |---|---|---|---|---|---|
@@ -45,6 +45,7 @@ Totals: equivalent 31, implement 53, out-of-scope 13, plugin-post-1.0 12, undeci
 | EDIT-0013 | KQL editor | Azure Data Studio | plugin-post-1.0 | KQL editor ships with the Kusto plugin. | approved |
 | EDIT-0128 | CodeMirror SQL editor with themes | DBX | equivalent | Owner decision 2026-12-07: DUDE's native SQL editor provides what the CodeMirror editor offers (dialect highlighting, hover details, editor themes); each capability has its own catalogue item and test (M6). | approved |
 | EDIT-0196 | Editors for MDX, DMX, XMLA and DAX | SSMS | plugin-post-1.0 | MDX/DMX/XMLA/DAX editors ship with the SSAS plugin. | approved |
+| EDIT-0213 | Compress blank lines | SSMS | out-of-scope | Owner decision 2026-12-05: the editor component gives every line the same height, so blank lines cannot be drawn shorter. | approved |
 | EDIT-0243 | Monaco SQL editor | Tabularis | equivalent | Owner decision 2026-12-07: DUDE's native SQL editor provides what the Monaco editor offers (highlighting, multi-cursor, occurrence selection, line duplication, minimap, whitespace markers, font zoom); each capability has its own catalogue item and test (M6). | approved |
 | EXEC-0165 | Toad/Quest Script Runner | TOAD | implement | False positive: script runner for SQL*Plus-style scripts (M5). | approved |
 | EXEC-0166 | Spool SQL | TOAD | implement | False positive: SPOOL output to file (M5). | approved |
@@ -63,6 +64,7 @@ Totals: equivalent 31, implement 53, out-of-scope 13, plugin-post-1.0 12, undeci
 | BKUP-0034 | Backup recovery wizard | MySQL Workbench | implement | MySQL Enterprise Backup: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
 | BKUP-0035 | Backup history and logs | MySQL Workbench | implement | MySQL Enterprise Backup: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
 | BKUP-0036 | Encrypted table backup password | MySQL Workbench | implement | MySQL Enterprise Backup: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
+| ADMN-0001 | Admin pack | Azure Data Studio | equivalent | Owner decision 2026-12-05: the Admin Pack is an extension bundle; DUDE has its parts built in (Agent, Profiler, import, DACPAC, schema compare) (M4). | approved |
 | ADMN-0006 | Big Data Cluster management | Azure Data Studio | out-of-scope | SQL Server Big Data Clusters were retired by Microsoft. | approved |
 | ADMN-0029 | Web administration interface (Team Premium) | DbGate | out-of-scope | Owner decision 2026-12-07: a web administration page of a hosted team server; DUDE is desktop-only. | approved |
 | ADMN-0030 | Multiple sign-in methods (Team Premium) | DbGate | out-of-scope | Owner decision 2026-12-07: sign-in methods of a hosted team server; DUDE is desktop-only. | approved |
@@ -104,12 +106,14 @@ Totals: equivalent 31, implement 53, out-of-scope 13, plugin-post-1.0 12, undeci
 | NOSQ-0009 | Log Analytics kernel notebooks | Azure Data Studio | plugin-post-1.0 | Part of the Kusto plugin. | approved |
 | NOSQ-0027 | Spark kernels for Big Data Clusters | Azure Data Studio | out-of-scope | SQL Server Big Data Clusters were retired by Microsoft. | approved |
 | EXTN-0001 | Extension marketplace | Azure Data Studio | equivalent | DUDE plugin index hosted on GitHub with signed packages (M8). | approved |
+| EXTN-0008 | Third-party extensions (SQL Prompt, IntelliCode, Plan Explorer, Idera) | Azure Data Studio | out-of-scope | Owner decision 2026-12-05: third-party commercial extensions (SQL Prompt, IntelliCode, Plan Explorer, Idera) are other vendors' products; DUDE builds its own formatting, completion, plan analysis and monitoring. | approved |
 | EXTN-0014 | Plugin marketplace and management | DataGrip | equivalent | DUDE plugin manager with the same index (M8). | approved |
 | EXTN-0029 | Remote file systems browser | DataGrip | implement | Remote file browser (SFTP/S3) for scripts and dumps (M9). | approved |
 | EXTN-0048 | Plugin CLI, templates and signed marketplace | DBX | equivalent | dotnet new plugin template, signing tool and plugin index (M8). | approved |
 | EXTN-0057 | MySQL Utilities console | MySQL Workbench | equivalent | Owner decision 2026-12-07: MySQL Utilities reached end of life; DUDE opens MySQL Shell with the current session instead (M3). | approved |
 | EXTN-0058 | REST Data Services integration | Oracle SQL Developer | implement | ORDS is configured through PL/SQL packages in the database (M5). | approved |
-| PLAT-0002 | Azure Arc data services | Azure Data Studio | equivalent | Arc-enabled SQL Managed Instance connects as a normal SQL Server endpoint; Arc control plane is Azure-only. | approved |
+| EXTN-0073 | SMO and DacFx libraries | SSMS | equivalent | Owner decision 2026-12-05: SMO and DacFx as script libraries; DUDE's own scripting and automation API covers this (M9). | approved |
+| PLAT-0002 | Azure Arc data services | Azure Data Studio | implement | Owner decision 2026-12-05: build Azure Arc data services (M4) (was approved as equivalent on 2026-12-01: connect only); tested against simulated Azure services, live with opt-in credentials. | approved |
 | PLAT-0005 | Usage data controls | Azure Data Studio | undecided |  | pending |
 | PLAT-0007 | Windows, Linux and macOS builds | Beekeeper Studio, DbGate, TablePro, HeidiSQL | implement | False positive: Windows, Linux and macOS builds (M1). | approved |
 | PLAT-0009 | Open-core licensing | Beekeeper Studio | undecided |  | pending |

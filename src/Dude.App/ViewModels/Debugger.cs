@@ -64,6 +64,9 @@ public sealed partial class DebuggerDocumentViewModel : SourceDocument
 
     private readonly IRoutineDebugger _debugger;
     private readonly HashSet<(string Routine, int Line)> _breakpoints = [];
+
+    /// <summary>The endpoint the session's connections reach the server through (none, or the last session's).</summary>
+    private readonly List<ClientEndpoint> _endpoints = [];
     private IDebugSession? _session;
     private bool _selecting;
 
@@ -176,9 +179,21 @@ public sealed partial class DebuggerDocumentViewModel : SourceDocument
 
         await Run(async () =>
         {
-            await using var endpoint = await Services.Connections.OpenEndpointAsync(Source, Services.DataSources).ConfigureAwait(true);
+            // The session's connections go through the endpoint's tunnels, so it stays open as long as the session.
+            var endpoint = await Services.Connections.OpenEndpointAsync(Source, Services.DataSources).ConfigureAwait(true);
             Arguments.Remember(Services.SavedTasks, Source);
-            _session = await _debugger.StartAsync(endpoint.Settings, Routine, Arguments.Arguments).ConfigureAwait(true);
+            var starting = _debugger.StartAsync(endpoint.Settings, Routine, Arguments.Arguments);
+            await Task.WhenAny(starting).ConfigureAwait(true);
+            if (!starting.IsCompletedSuccessfully)
+            {
+                await endpoint.DisposeAsync().ConfigureAwait(true);
+            }
+
+            var session = await starting.ConfigureAwait(true);
+
+            await CloseEndpointsAsync().ConfigureAwait(true);
+            _endpoints.Add(endpoint);
+            _session = session;
             foreach (var (routine, line) in _breakpoints)
             {
                 await _session.SetBreakpointAsync(routine, line).ConfigureAwait(true);
@@ -291,6 +306,19 @@ public sealed partial class DebuggerDocumentViewModel : SourceDocument
             _session = null;
             await session.DisposeAsync().ConfigureAwait(true);
         }
+
+        await CloseEndpointsAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Closes the endpoint (and its tunnels) of the last session.</summary>
+    private async Task CloseEndpointsAsync()
+    {
+        foreach (var endpoint in _endpoints)
+        {
+            await endpoint.DisposeAsync().ConfigureAwait(true);
+        }
+
+        _endpoints.Clear();
     }
 
     public override Dictionary<string, string> CaptureState() => new()

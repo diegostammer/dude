@@ -127,4 +127,19 @@ public class ConnectionVariantsUnitTests
         remote.OpenCertificateWizard();
         (remote.CertificateServerNames, remote.CertificateClientName).ShouldBe(("db.example.com, localhost", "app"));
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0233")]
+    public async Task Certificates_that_cannot_be_written_where_asked_say_why()
+    {
+        using var h = new Harness();
+        var editor = Editor(h, new DataSource { Name = "c", DriverId = "mysql", Host = "localhost", User = "app" });
+        editor.OpenCertificateWizard();
+        var occupied = Path.Combine(h.Root, "occupied");
+        await File.WriteAllTextAsync(occupied, "a file where the folder would go", TestContext.Current.CancellationToken);
+        editor.CertificateFolder = Path.Combine(occupied, "certificates");
+        await editor.GenerateCertificatesCommand.ExecuteAsync(null);
+        editor.CertificateStatusIsError.ShouldBeTrue();
+        editor.CertificateStatus.ShouldNotBeNullOrEmpty();
+    }
 }

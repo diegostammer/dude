@@ -53,6 +53,8 @@
         <Button Classes="accent" Command="{Binding SaveCommand}" Content="{l:Tr DataSource.Save}" AutomationProperties.Name="{l:Tr DataSource.Save}" IsEnabled="{Binding !IsReadOnly}" />
         <Button Command="{Binding TestCommand}" Content="{l:Tr DataSource.Test}" AutomationProperties.Name="{l:Tr DataSource.Test}" />
         <Button Command="{Binding SaveAsTemplateCommand}" Content="{l:Tr DataSource.SaveAsTemplate}" AutomationProperties.Name="{l:Tr DataSource.SaveAsTemplate}" />
+        <Button Command="{Binding ResetConnectionCommand}" Content="{l:Tr DataSource.ResetConnection}" AutomationProperties.Name="{l:Tr DataSource.ResetConnection}"
+                ToolTip.Tip="{l:Tr DataSource.ResetConnectionHint}" IsEnabled="{Binding !IsReadOnly}" />
         <Button Command="{Binding CopyUrlCommand}" AutomationProperties.Name="{l:Tr DataSource.CopyUrl}" ToolTip.Tip="{l:Tr DataSource.CopyUrlHint}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <c:Icon Kind="Copy" />
@@ -191,12 +193,14 @@
               <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr Aws.Role}" />
               <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding AwsRoleArn}" PlaceholderText="arn:aws:iam::123456789012:role/db-reader" AutomationProperties.Name="{l:Tr Aws.Role}" />
             </Grid>
-            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" IsVisible="{Binding UsesAzure}">
-              <TextBlock Classes="label" Text="{l:Tr Azure.Tenant}" />
-              <TextBox Grid.Column="1" Text="{Binding AzureTenantId}" PlaceholderText="{l:Tr Azure.TenantHint}" AutomationProperties.Name="{l:Tr Azure.Tenant}" />
-              <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Azure.Client}" />
-              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AzureClientId}" PlaceholderText="{l:Tr Azure.ClientHint}" AutomationProperties.Name="{l:Tr Azure.Client}" />
-              <CheckBox Grid.Row="2" Grid.Column="1" IsChecked="{Binding AzureBrowser}" Content="{l:Tr Azure.Browser}" AutomationProperties.Name="{l:Tr Azure.Browser}" />
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" IsVisible="{Binding UsesAzure}">
+              <TextBlock Classes="label" Text="{l:Tr Azure.Account}" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding AzureAccounts}" SelectedItem="{Binding AzureAccount}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Azure.LinkedAccount}" />
+              <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Azure.Tenant}" />
+              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AzureTenantId}" PlaceholderText="{l:Tr Azure.TenantHint}" AutomationProperties.Name="{l:Tr Azure.Tenant}" />
+              <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Azure.Client}" IsVisible="{Binding UsesAzureChain}" />
+              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding AzureClientId}" PlaceholderText="{l:Tr Azure.ClientHint}" IsVisible="{Binding UsesAzureChain}" AutomationProperties.Name="{l:Tr Azure.Client}" />
+              <CheckBox Grid.Row="3" Grid.Column="1" IsChecked="{Binding AzureBrowser}" Content="{l:Tr Azure.Browser}" IsVisible="{Binding UsesAzureChain}" AutomationProperties.Name="{l:Tr Azure.Browser}" />
             </Grid>
             <Grid ColumnDefinitions="170,*,Auto" IsVisible="{Binding UsesGoogle}">
               <TextBlock Classes="label" Text="{l:Tr DataSource.GoogleFile}" />
@@ -301,6 +305,37 @@
           <StackPanel Spacing="6" Margin="0,0,16,0">
             <TextBlock Text="{Binding NetworkProfileNote}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !OwnsNetwork}" />
             <v:ProxyTunnelView DataContext="{Binding Network}" IsEnabled="{Binding $parent[UserControl].((vm:DataSourceEditorViewModel)DataContext).OwnsNetwork}" />
+          </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- HTTP tunnel: DUDE's script on a web server relays the connection -->
+      <TabItem Header="{l:Tr DataSource.TabHttpTunnel}" AutomationProperties.Name="{l:Tr DataSource.TabHttpTunnel}">
+        <ScrollViewer>
+          <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="836" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <StackPanel Spacing="6" Margin="0,0,16,0" IsEnabled="{Binding OwnsNetwork}">
+            <TextBlock Text="{Binding NetworkProfileNote}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !OwnsNetwork}" />
+            <TextBlock Text="{l:Tr HttpTunnel.Hint}" Classes="muted" TextWrapping="Wrap" />
+            <CheckBox IsChecked="{Binding Network.HttpTunnelEnabled}" Content="{l:Tr HttpTunnel.Use}" AutomationProperties.Name="{l:Tr HttpTunnel.Use}" />
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+              <TextBlock Classes="label" Text="{l:Tr HttpTunnel.Url}" />
+              <TextBox Grid.Column="1" Text="{Binding Network.HttpTunnelUrl}" PlaceholderText="https://www.example.com/dude-tunnel.php" AutomationProperties.Name="{l:Tr HttpTunnel.Url}" />
+              <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr HttpTunnel.Token}" />
+              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Network.HttpTunnelToken}" PasswordChar="•" AutomationProperties.Name="{l:Tr HttpTunnel.Token}" />
+              <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr HttpTunnel.User}" />
+              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Network.HttpTunnelUser}" AutomationProperties.Name="{l:Tr HttpTunnel.User}" />
+              <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr HttpTunnel.Password}" />
+              <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Network.HttpTunnelPassword}" PasswordChar="•" AutomationProperties.Name="{l:Tr HttpTunnel.Password}" />
+            </Grid>
+            <CheckBox IsChecked="{Binding Network.HttpTunnelBase64}" Content="{l:Tr HttpTunnel.Base64}" AutomationProperties.Name="{l:Tr HttpTunnel.Base64}" />
+            <CheckBox IsChecked="{Binding Network.HttpTunnelVerifyCertificate}" Content="{l:Tr HttpTunnel.Verify}" AutomationProperties.Name="{l:Tr HttpTunnel.Verify}" />
+            <TextBlock Text="{l:Tr HttpTunnel.ScriptHint}" Classes="muted" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Command="{Binding SaveTunnelScriptCommand}" Content="{l:Tr HttpTunnel.SaveScript}" AutomationProperties.Name="{l:Tr HttpTunnel.SaveScript}" />
+              <Button Command="{Binding TestTunnelCommand}" Content="{l:Tr HttpTunnel.Test}" AutomationProperties.Name="{l:Tr HttpTunnel.Test}" />
+            </StackPanel>
           </StackPanel>
           </Grid>
         </ScrollViewer>

@@ -76,6 +76,39 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public int MaxShownXmlLength
+    {
+        get => S.Execution.MaxShownXmlLength;
+        set
+        {
+            S.Execution.MaxShownXmlLength = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public int MaxTextColumnLength
+    {
+        get => S.Execution.MaxTextColumnLength;
+        set
+        {
+            S.Execution.MaxTextColumnLength = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    /// <summary>The query shortcuts' statements, one box each.</summary>
+    public IReadOnlyList<QueryShortcutSlot> QueryShortcuts => field ??= [.. Enumerable.Range(1, Dude.Core.Commands.ConsoleCommandIds.QueryShortcutCount).Select(n => new QueryShortcutSlot(n, () => S.Execution, Save))];
+
+    public bool ShowResultBar
+    {
+        get => S.Execution.ShowResultBar;
+        set
+        {
+            S.Execution.ShowResultBar = value;
+            Save();
+        }
+    }
+
     public int MaxHistoryLength
     {
         get => S.Execution.MaxHistoryLength;
@@ -114,8 +147,105 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
 
     public IReadOnlyList<WordCase> WordCases { get; } = Enum.GetValues<WordCase>();
 
-    /// <summary>The sample formatted with the current code style.</summary>
-    public string Preview => SqlFormatter.Format(Sample, Dude.Drivers.PostgreSql.PostgresDialect.Instance, S.CodeStyle.ToFormatOptions());
+    /// <summary>The SQL the preview formats ("before"); the user can type their own.</summary>
+    public string PreviewSample
+    {
+        get;
+        set
+        {
+            field = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Preview));
+        }
+    } = Sample;
+
+    /// <summary>The dialects of the installed drivers, to preview the code style in.</summary>
+    public IReadOnlyList<PreviewDialect> PreviewDialects => field ??=
+    [
+        new PreviewDialect(Localization.Loc.Instance["Settings.StandardSql"], StandardSql.Dialect),
+        .. services.Drivers.All.Select(d => new PreviewDialect(d.Info.Name, services.Drivers.DialectOf(d.Info.Id))).OrderBy(d => d.Name, StringComparer.CurrentCulture),
+    ];
+
+    /// <summary>The dialect of the preview: SQL Server's when installed.</summary>
+    public PreviewDialect PreviewDialect
+    {
+        get => field ?? PreviewDialects.OrderByDescending(d => d.Dialect.OptionalTerminators).First();
+        set
+        {
+            field = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    /// <summary>The sample formatted with the current code style ("after").</summary>
+    public string Preview => SqlFormatter.Format(PreviewSample, PreviewDialect.Dialect, S.CodeStyle.ToFormatOptions());
+
+    public IReadOnlyList<AliasStyle> AliasStyles { get; } = Enum.GetValues<AliasStyle>();
+
+    public bool BreakBeforeOn
+    {
+        get => S.CodeStyle.BreakBeforeOn;
+        set => SetStyle(() => S.CodeStyle.BreakBeforeOn = value);
+    }
+
+    public AliasStyle AliasStyle
+    {
+        get => S.CodeStyle.AliasStyle;
+        set => SetStyle(() => S.CodeStyle.AliasStyle = value);
+    }
+
+    public bool AlignAliases
+    {
+        get => S.CodeStyle.AlignAliases;
+        set => SetStyle(() => S.CodeStyle.AlignAliases = value);
+    }
+
+    public bool RemoveBrackets
+    {
+        get => S.CodeStyle.RemoveBrackets;
+        set => SetStyle(() => S.CodeStyle.RemoveBrackets = value);
+    }
+
+    private void SetStyle(Action change)
+    {
+        change();
+        Save();
+        OnPropertyChanged(nameof(Preview));
+    }
+
+    /// <summary>Writes the code style to a JSON file.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    public async Task ExportCodeStyleAsync()
+    {
+        if (Dialogs?.Invoke() is { } dialogs && await dialogs.SaveFileAsync(Localization.Loc.Instance["Settings.ExportCodeStyle"], "codestyle.json").ConfigureAwait(true) is { } file)
+        {
+            await File.WriteAllTextAsync(file, S.CodeStyle.ToJson()).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Takes the code style of a JSON file; a file that is none changes nothing and says so.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    public async Task ImportCodeStyleAsync()
+    {
+        if (Dialogs?.Invoke() is not { } dialogs || (await dialogs.OpenFilesAsync(Localization.Loc.Instance["Settings.ImportCodeStyle"], false).ConfigureAwait(true)) is not [var file, ..])
+        {
+            return;
+        }
+
+        try
+        {
+            S.CodeStyle = CodeStyleSettings.FromJson(await File.ReadAllTextAsync(file).ConfigureAwait(true));
+        }
+        catch (System.Text.Json.JsonException e)
+        {
+            services.Notifications.Post(Localization.Loc.Instance["Settings.ImportCodeStyle"], e.Message, Dude.Core.Notifications.NotificationSeverity.Error);
+            return;
+        }
+
+        Save();
+        OnPropertyChanged(string.Empty);
+    }
 
     public bool EditorDangerWarnings
     {
@@ -133,6 +263,138 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         set
         {
             S.Editor.AutoCloseBrackets = value;
+            Save();
+        }
+    }
+
+    public bool EditorCompletionOnTyping
+    {
+        get => S.Editor.CompletionOnTyping;
+        set
+        {
+            S.Editor.CompletionOnTyping = value;
+            Save();
+        }
+    }
+
+    public bool EditorParameterInfoOnTyping
+    {
+        get => S.Editor.ParameterInfoOnTyping;
+        set
+        {
+            S.Editor.ParameterInfoOnTyping = value;
+            Save();
+        }
+    }
+
+    public bool EditorUnderlineErrors
+    {
+        get => S.Editor.UnderlineErrors;
+        set
+        {
+            S.Editor.UnderlineErrors = value;
+            Save();
+        }
+    }
+
+    public WordCase EditorSuggestionCase
+    {
+        get => S.Editor.SuggestionCase;
+        set
+        {
+            S.Editor.SuggestionCase = value;
+            Save();
+        }
+    }
+
+    public bool EditorShowLineNumbers
+    {
+        get => S.Editor.ShowLineNumbers;
+        set
+        {
+            S.Editor.ShowLineNumbers = value;
+            Save();
+        }
+    }
+
+    public bool EditorVirtualSpace
+    {
+        get => S.Editor.VirtualSpace;
+        set
+        {
+            S.Editor.VirtualSpace = value;
+            Save();
+        }
+    }
+
+    public int EditorFastScrollMultiplier
+    {
+        get => S.Editor.FastScrollMultiplier;
+        set
+        {
+            S.Editor.FastScrollMultiplier = Math.Max(1, value);
+            Save();
+        }
+    }
+
+    public bool EditorAskToSaveOnClose
+    {
+        get => S.Editor.AskToSaveOnClose;
+        set
+        {
+            S.Editor.AskToSaveOnClose = value;
+            Save();
+        }
+    }
+
+    public int MaxHistoryEntries
+    {
+        get => S.Execution.MaxHistoryEntries;
+        set
+        {
+            S.Execution.MaxHistoryEntries = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public IReadOnlyList<HistoryAction> HistoryActions { get; } = Enum.GetValues<HistoryAction>();
+
+    public HistoryAction HistoryDoubleClick
+    {
+        get => S.Execution.HistoryDoubleClick;
+        set
+        {
+            S.Execution.HistoryDoubleClick = value;
+            Save();
+        }
+    }
+
+    public int NotifyAfterSeconds
+    {
+        get => S.Execution.NotifyAfterSeconds;
+        set
+        {
+            S.Execution.NotifyAfterSeconds = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public int KillAfterCancelSeconds
+    {
+        get => S.Execution.KillAfterCancelSeconds;
+        set
+        {
+            S.Execution.KillAfterCancelSeconds = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public int EditorIntelliSenseMaxKb
+    {
+        get => S.Editor.IntelliSenseMaxKb;
+        set
+        {
+            S.Editor.IntelliSenseMaxKb = value;
             Save();
         }
     }
@@ -313,6 +575,56 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         set
         {
             S.Execution.CommandPrefix = value;
+            Save();
+        }
+    }
+
+    public bool SqlCmdMode
+    {
+        get => S.Execution.SqlCmdMode;
+        set
+        {
+            S.Execution.SqlCmdMode = value;
+            Save();
+        }
+    }
+
+    public bool IncludeActualPlan
+    {
+        get => S.Execution.IncludeActualPlan;
+        set
+        {
+            S.Execution.IncludeActualPlan = value;
+            Save();
+        }
+    }
+
+    public bool ClientStatistics
+    {
+        get => S.Execution.ClientStatistics;
+        set
+        {
+            S.Execution.ClientStatistics = value;
+            Save();
+        }
+    }
+
+    public int SqlServerRowCount
+    {
+        get => S.Execution.SqlServerRowCount;
+        set
+        {
+            S.Execution.SqlServerRowCount = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public int SqlServerTextSize
+    {
+        get => S.Execution.SqlServerTextSize;
+        set
+        {
+            S.Execution.SqlServerTextSize = Math.Max(0, value);
             Save();
         }
     }
@@ -735,6 +1047,16 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool ColorAreasStatusBar
+    {
+        get => S.ColorAreas.StatusBar;
+        set
+        {
+            S.ColorAreas.StatusBar = value;
+            Save();
+        }
+    }
+
     public string EditorTodoPatterns
     {
         get => S.Editor.TodoPatterns;
@@ -794,6 +1116,16 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         set
         {
             S.Editor.ScrollbarLens = value;
+            Save();
+        }
+    }
+
+    public bool EditorScrollbarMap
+    {
+        get => S.Editor.ScrollbarMap;
+        set
+        {
+            S.Editor.ScrollbarMap = value;
             Save();
         }
     }
@@ -892,7 +1224,10 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
             return;
         }
 
-        foreach (var template in Dude.Sql.Editing.SqlTemplates.Import(await File.ReadAllTextAsync(file).ConfigureAwait(true)))
+        // A JSON file of exported templates, or a code snippet file (.snippet XML).
+        var text = await File.ReadAllTextAsync(file).ConfigureAwait(true);
+        var imported = text.TrimStart().StartsWith('<') ? Dude.Sql.Editing.ScriptTemplates.ImportSnippetXml(text) : Dude.Sql.Editing.SqlTemplates.Import(text);
+        foreach (var template in imported)
         {
             if (Templates.FirstOrDefault(r => string.Equals(r.Name, template.Name, StringComparison.OrdinalIgnoreCase)) is { } old)
             {
@@ -945,4 +1280,34 @@ public sealed partial class TemplateRow : CommunityToolkit.Mvvm.ComponentModel.O
     }
 
     public Dude.Sql.Editing.SqlTemplate ToTemplate() => new(Name, Description, Body) { Dialect = _dialect };
+}
+
+/// <summary>A dialect the code style page previews in, by its driver's name.</summary>
+public sealed record PreviewDialect(string Name, Dude.Sdk.Dialects.SqlDialect Dialect)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>One query shortcut's statement in Settings (empty: the shortcut does nothing).</summary>
+public sealed class QueryShortcutSlot(int number, Func<ExecutionSettings> current, Action save)
+{
+    private ExecutionSettings Settings => current();
+
+    public string Label => Localization.Loc.Instance.Format("Console.QueryShortcut", number);
+
+    public string Text
+    {
+        get => number <= Settings.QueryShortcuts.Count ? Settings.QueryShortcuts[number - 1] : string.Empty;
+        set
+        {
+            var shortcuts = Settings.QueryShortcuts;
+            while (shortcuts.Count < number)
+            {
+                shortcuts.Add(string.Empty);
+            }
+
+            shortcuts[number - 1] = value ?? string.Empty;
+            save();
+        }
+    }
 }

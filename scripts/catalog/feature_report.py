@@ -4,7 +4,7 @@
 Links passing tests (TRX results) to catalog features through the [Feature("ID", ...)] attributes in the
 test sources, then reports, per milestone, which catalog features have at least one passing test.
 
-Usage: scripts/catalog/feature_report.py [--milestone M1] [--enforce] [--trx-dir coverage/trx] [--markdown FILE]
+Usage: scripts/catalog/feature_report.py [--milestone M1] [--enforce] [--trx-dir coverage/trx ...] [--markdown FILE]
   --enforce   exit 1 when a feature of the milestone (status planned/equivalent) has no passing test
 """
 from __future__ import annotations
@@ -84,14 +84,21 @@ def features_by_test() -> dict[str, set[str]]:
     return result
 
 
-def passing_tests(trx_dir: Path) -> set[str]:
+def passing_tests(trx_dirs: list[Path]) -> set[str]:
+    """The tests that passed in the trx files of the folders and failed in none. A test skipped in one run (a live test
+    without its server, e.g. the Windows tests in the Linux run) neither passes nor fails there."""
     passed: set[str] = set()
     failed: set[str] = set()
-    for trx in trx_dir.glob("*.trx"):
-        for node in ET.parse(trx).iter():
-            if node.tag.endswith("UnitTestResult"):
-                name = node.get("testName", "").split("(")[0]
-                (passed if node.get("outcome") == "Passed" else failed).add(name)
+    for trx_dir in trx_dirs:
+        for trx in trx_dir.glob("*.trx"):
+            for node in ET.parse(trx).iter():
+                if node.tag.endswith("UnitTestResult"):
+                    name = node.get("testName", "").split("(")[0]
+                    outcome = node.get("outcome")
+                    if outcome == "Passed":
+                        passed.add(name)
+                    elif outcome not in ("NotExecuted", "Inconclusive"):
+                        failed.add(name)
     return passed - failed
 
 
@@ -99,13 +106,13 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--milestone")
     ap.add_argument("--enforce", action="store_true")
-    ap.add_argument("--trx-dir", default=str(ROOT / "coverage" / "trx"))
+    ap.add_argument("--trx-dir", action="append", help="a folder of trx files; repeat for several (default coverage/trx)")
     ap.add_argument("--markdown")
     args = ap.parse_args()
 
     catalog = yaml.safe_load((ROOT / "docs/features/catalog.yaml").read_text(encoding="utf-8"))
     tagged = features_by_test()
-    passed = passing_tests(Path(args.trx_dir))
+    passed = passing_tests([Path(d) for d in args.trx_dir or [str(ROOT / "coverage" / "trx")]])
     covered: dict[str, list[str]] = defaultdict(list)
     for test, ids in tagged.items():
         if test in passed:

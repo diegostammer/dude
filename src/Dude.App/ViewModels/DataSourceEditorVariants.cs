@@ -16,7 +16,8 @@ namespace Dude.App.ViewModels;
 public sealed partial class DataSourceEditorViewModel
 {
     /// <summary>The connection settings and typed secrets of the data source itself (key "") or of a variant.</summary>
-    private sealed record VariantDraft(ConnectionVariant Settings, string? Password, string? ClientKeyPassword, IReadOnlyList<string?> HopSecrets, string? ProxyPassword);
+    private sealed record VariantDraft(ConnectionVariant Settings, string? Password, string? ClientKeyPassword, IReadOnlyList<string?> HopSecrets, string? ProxyPassword,
+        string? HttpTunnelToken, string? HttpTunnelPassword);
 
     private readonly Dictionary<string, VariantDraft> _drafts = new(StringComparer.Ordinal);
 
@@ -67,13 +68,15 @@ public sealed partial class DataSourceEditorViewModel
         _services.Secrets.Get(applied.SecretKey) ?? _services.SessionSecrets.Get(applied.SecretKey),
         _services.Secrets.Get(ConnectionManager.TlsKeySecretKey(applied)),
         [.. applied.Ssh.Hops.Select((_, i) => _services.Secrets.Get(applied.SshSecretKey(i)))],
-        _services.Secrets.Get(ConnectionManager.ProxySecretKey(applied)));
+        _services.Secrets.Get(ConnectionManager.ProxySecretKey(applied)),
+        _services.Secrets.Get(ConnectionManager.HttpTunnelTokenKey(applied)),
+        _services.Secrets.Get(ConnectionManager.HttpTunnelPasswordKey(applied)));
 
     /// <summary>The form's connection settings and secrets under <paramref name="name"/>; null when the form does not build.</summary>
     private VariantDraft? Capture(string name) => Build() is { } built ? Capture(name, built) : null;
 
     private VariantDraft Capture(string name, DataSource built) => new(ConnectionVariant.From(name, built), Password, ClientKeyPassword,
-        [.. Network.Hops.Where(h => h.Host.Trim().Length > 0).Select(h => h.Secret)], Network.ProxyPassword);
+        [.. Network.Hops.Where(h => h.Host.Trim().Length > 0).Select(h => h.Secret)], Network.ProxyPassword, Network.HttpTunnelToken, Network.HttpTunnelPassword);
 
     /// <summary>Shows <paramref name="choice"/> in the selector without taking the form's values anywhere.</summary>
     private void Select(Option<string?> choice)
@@ -122,7 +125,8 @@ public sealed partial class DataSourceEditorViewModel
         ClientKeyPassword = draft.ClientKeyPassword;
         UseSystemTrustStore = v.Tls.UseSystemTrustStore;
         TlsVersion = TlsVersions.FirstOrDefault(t => t.Value == v.Tls.MinimumProtocol) ?? TlsVersions[0];
-        Network.Load(v.Ssh, v.Proxy, v.Tunnel, i => i < draft.HopSecrets.Count ? draft.HopSecrets[i] : null, draft.ProxyPassword);
+        Network.Load(v.Ssh, v.Proxy, v.Tunnel, i => draft.HopSecrets[i], draft.ProxyPassword); // one secret per hop, as both drafts take them
+        Network.LoadHttpTunnel(v.HttpTunnel, draft.HttpTunnelToken, draft.HttpTunnelPassword);
     }
 
     /// <summary>Adds a variant that starts as a copy of the settings shown, and shows it.</summary>
@@ -263,5 +267,7 @@ public sealed partial class DataSourceEditorViewModel
         }
 
         NetworkSettingsEditor.Store(_services.Secrets, ConnectionManager.ProxySecretKey(keys), draft.ProxyPassword);
+        NetworkSettingsEditor.Store(_services.Secrets, ConnectionManager.HttpTunnelTokenKey(keys), draft.HttpTunnelToken);
+        NetworkSettingsEditor.Store(_services.Secrets, ConnectionManager.HttpTunnelPasswordKey(keys), draft.HttpTunnelPassword);
     }
 }

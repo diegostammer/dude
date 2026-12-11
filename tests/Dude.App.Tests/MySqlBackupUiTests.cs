@@ -131,6 +131,18 @@ public class MySqlBackupUiTests(MySqlUi my)
             restore.Arguments.ShouldContain($"DROP DATABASE IF EXISTS `{copy}`;");
             await Run(u, restore);
             (await my.ScalarAsync($"SELECT COUNT(*) FROM `{copy}`.audit WHERE note = 'stale'")).ShouldBe(0L);
+
+            // A dump the client cannot run stops at its first error: the run fails with the client's message.
+            var broken = Path.Combine(dumps, "broken.sql");
+            await File.WriteAllTextAsync(broken, "CREATE TABLE ok_first (id INT);\nTHIS IS NOT SQL;\nCREATE TABLE never (id INT);\n", TestContext.Current.CancellationToken);
+            u.Check(T("Backup.Clean"), false);
+            u.Fill(T("Restore.CopyIn"), broken);
+            u.Fill(T("Restore.File"), "/tmp/in-broken.sql");
+            u.Click(u.Find<Button>(restore.RunLabel));
+            await Until(() => !restore.IsRunning && restore.Status.Length > 0 && restore.Status != T("Backup.Running"), "the broken restore", 180);
+            restore.StatusIsError.ShouldBeTrue(restore.Log);
+            restore.Status.ShouldContain("ERROR 1064", customMessage: restore.Log); // the client's message, not only its exit code
+            (await my.ScalarAsync($"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '{copy}' AND TABLE_NAME = 'never'")).ShouldBe(0L);
         }
         finally
         {

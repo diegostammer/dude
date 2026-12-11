@@ -39,6 +39,9 @@ public sealed record CompletionResult(IReadOnlyList<CompletionItem> Items, int R
 internal sealed record TableReference(string? Schema, string Name, string? Alias, IReadOnlyList<string>? Columns = null)
 {
     public string Reference => Alias ?? Name;
+
+    /// <summary>SQL Server's database part (db.schema.table, db..table); null for the current database.</summary>
+    public string? Database { get; init; }
 }
 
 /// <summary>
@@ -56,13 +59,28 @@ public sealed class CompletionEngine(SqlDialect dialect)
 
     private static readonly HashSet<string> RelationKeywords = new(StringComparer.OrdinalIgnoreCase) { "from", "join", "update", "into", "table", "truncate", "describe" };
 
+    /// <summary>The databases of the server (SQL Server's three-part names reach their tables).</summary>
+    private List<DbObject> _databases = [];
+
     public CompletionResult Complete(string script, int caret, DbObject? database, string? currentSchema = null)
     {
         ArgumentNullException.ThrowIfNull(script);
         caret = Math.Clamp(caret, 0, script.Length);
-        var statement = ScriptSplitter.StatementAt(script, caret, dialect);
-        var start = statement is not null && statement.Start <= caret ? statement.Start : caret;
-        var end = statement is not null && statement.Start <= caret ? Math.Max(statement.End, caret) : caret;
+        int start, end;
+        if (_tSql)
+        {
+            // SQL Server: the statement around the caret inside its GO batch; USE switches the database the names come from.
+            (start, end) = TSqlStatementAround(script, caret);
+            database = UsedDatabase(script[..start], database);
+            _databases = database?.Parent?.ChildrenOf(ObjectKind.Database).ToList() ?? [];
+        }
+        else
+        {
+            var statement = ScriptSplitter.StatementAt(script, caret, dialect);
+            start = statement is not null && statement.Start <= caret ? statement.Start : caret;
+            end = statement is not null && statement.Start <= caret ? Math.Max(statement.End, caret) : caret;
+        }
+
         var text = script[start..end];
         var local = caret - start;
         var tokens = SqlLexer.Tokenize(text, dialect);
@@ -71,9 +89,14 @@ public sealed class CompletionEngine(SqlDialect dialect)
         var prefixToken = tokens.LastOrDefault(t => t.Start < local && t.End >= local && t.Kind is TokenKind.Identifier or TokenKind.Keyword or TokenKind.QuotedIdentifier or TokenKind.ServerVariable);
         if (prefixToken.Kind == TokenKind.ServerVariable)
         {
-            // @@[scope.]system_variable or @user_variable (those set elsewhere in the script).
+            // @@[scope.]system_variable or @user_variable (those set elsewhere in the script); in SQL Server @@functions
+            // and the batch's @variables.
             var typed = text[prefixToken.Start..local];
-            var variables = typed.StartsWith("@@", StringComparison.Ordinal) ? SystemVariables(typed) : UserVariables(script, prefixToken.Start + start);
+            var variables = typed.StartsWith("@@", StringComparison.Ordinal)
+                ? _tSql ? [.. TSqlLanguage.SystemFunctions.Select(f => new CompletionItem(f, CompletionKind.Function) { InsertText = f, Detail = "system function", Rank = 0 })] : SystemVariables(typed)
+                : _tSql && BatchBounds(script, caret) is var (batchStart, batchEnd)
+                    ? UserVariables(script[batchStart..batchEnd], start + prefixToken.Start - batchStart)
+                    : UserVariables(script, prefixToken.Start + start);
             return new CompletionResult(Filter(variables, typed), start + prefixToken.Start, caret - start - prefixToken.Start);
         }
 
@@ -85,21 +108,31 @@ public sealed class CompletionEngine(SqlDialect dialect)
         var created = CreatedTables(script[..start]);
         var schemas = database?.ChildrenOf(ObjectKind.Schema).ToList() ?? [];
         var items = new List<CompletionItem>();
+        if (_tSql && before.Count > 1 && before[^1].IsSymbol(".") && TSqlQualifier(qualifier, before, database, ref schemas) is var (parts, databaseSchemas))
+        {
+            qualifier = parts;
+            items.AddRange(databaseSchemas.Select(x => new CompletionItem(x.Name, CompletionKind.Schema) { InsertText = Name(x.Name) + ".", Rank = 0 }));
+        }
 
         if (qualifier.Count > 0)
         {
             AddQualified(items, qualifier, references, created, schemas);
         }
-        else
+        else if (items.Count == 0)
         {
+            // (After "db." the items are the database's schemas.)
             var context = LastKeyword(before);
             if (before.Count == 0)
             {
-                items.AddRange((_mySql ? MySqlLanguage.StatementStarts(dialect) : StatementStarts).Select(k => Keyword(k, 0)));
+                items.AddRange((_mySql ? MySqlLanguage.StatementStarts(dialect) : _tSql ? TSqlLanguage.StatementStarts(dialect) : StatementStarts).Select(k => Keyword(k, 0)));
             }
             else if (_mySql && MySqlContext(before, schemas, currentSchema) is { } special)
             {
                 items.AddRange(special);
+            }
+            else if (_tSql && TSqlContext(before, schemas, currentSchema, database, script, caret) is { } tsql)
+            {
+                items.AddRange(tsql);
             }
             else if (before.Count > 1 && before[^1].IsSymbol("(") && (before[^2].Is("from") || before[^2].Is("join") || before[^2].Is("in") || before[^2].Is("exists") || before[^2].Is("as")))
             {
@@ -134,7 +167,14 @@ public sealed class CompletionEngine(SqlDialect dialect)
                 AddColumns(items, references, created, schemas, qualify: references.Count > 1);
                 items.AddRange(references.Where(r => r.Alias is not null).Select(r => new CompletionItem(r.Alias!, CompletionKind.Alias) { InsertText = r.Alias! + ".", Detail = r.Name, Rank = 2 }));
                 AddFunctions(items, schemas);
-                items.AddRange((_mySql ? MySqlLanguage.Available(MySqlLanguage.Expressions.Concat(MySqlLanguage.Clauses), dialect) : ExpressionKeywords.Concat(ClauseKeywords)).Select(k => Keyword(k, 6)));
+                items.AddRange((_mySql ? MySqlLanguage.Available(MySqlLanguage.Expressions.Concat(MySqlLanguage.Clauses), dialect)
+                    : _tSql ? TSqlLanguage.Available(TSqlLanguage.Expressions.Concat(TSqlLanguage.Clauses), dialect)
+                    : ExpressionKeywords.Concat(ClauseKeywords)).Select(k => Keyword(k, 6)));
+                if (_tSql)
+                {
+                    // Statements need no terminator: the next one may start here.
+                    items.AddRange(TSqlLanguage.StatementStarts(dialect).Select(k => Keyword(k, 7)));
+                }
             }
         }
 
@@ -143,6 +183,8 @@ public sealed class CompletionEngine(SqlDialect dialect)
     }
 
     private readonly bool _mySql = MySqlLanguage.Applies(dialect);
+
+    private readonly bool _tSql = TSqlLanguage.Applies(dialect);
 
     private static readonly HashSet<string> SetScopes = new(StringComparer.OrdinalIgnoreCase) { "global", "session", "local", "persist", "persist_only" };
 
@@ -156,11 +198,11 @@ public sealed class CompletionEngine(SqlDialect dialect)
         return [.. MySqlLanguage.Variables(dialect).Select(v => new CompletionItem(scope + v, CompletionKind.Keyword) { InsertText = scope + v, Detail = "system variable", Rank = 0 })];
     }
 
-    /// <summary>User variables (@name) written elsewhere in the script.</summary>
+    /// <summary>User variables (@name) written elsewhere in the script (in SQL Server: in the batch, except the one being typed).</summary>
     private List<CompletionItem> UserVariables(string script, int at) =>
         [.. SqlLexer.Tokenize(script, dialect)
             .Where(t => t.Kind == TokenKind.ServerVariable && t.Start != at && !t.Text.StartsWith("@@", StringComparison.Ordinal))
-            .Select(t => new CompletionItem(t.Text, CompletionKind.Keyword) { InsertText = t.Text, Detail = "user variable", Rank = 0 })];
+            .Select(t => new CompletionItem(t.Text, CompletionKind.Keyword) { InsertText = t.Text, Detail = _tSql ? "variable" : "user variable", Rank = 0 })];
 
     /// <summary>MySQL contexts: USE, CALL, SHOW, SET and data types; null elsewhere.</summary>
     private List<CompletionItem>? MySqlContext(List<Token> before, List<DbObject> schemas, string? currentSchema)
@@ -207,6 +249,146 @@ public sealed class CompletionEngine(SqlDialect dialect)
 
         return TypePosition(before) ? [.. MySqlLanguage.DataTypes(dialect).Select(t => new CompletionItem(t.ToUpperInvariant(), CompletionKind.Type) { InsertText = t.ToUpperInvariant(), Rank = 0 })] : null;
     }
+
+    // ---- SQL Server ----------------------------------------------------------------------------------------------
+
+    /// <summary>The GO batch around <paramref name="caret"/>: from after the separator line above it to before the one below it.</summary>
+    private (int Start, int End) BatchBounds(string script, int caret)
+    {
+        var separator = dialect.BatchSeparator!;
+        var start = 0;
+        var end = script.Length;
+        var lineStart = 0;
+        while (lineStart <= script.Length)
+        {
+            var lineEnd = script.IndexOf('\n', lineStart);
+            lineEnd = lineEnd < 0 ? script.Length : lineEnd;
+            var words = script[lineStart..lineEnd].Split((char[]?)null, 3, StringSplitOptions.RemoveEmptyEntries);
+            var isSeparator = words.Length > 0 && words[0].Equals(separator, StringComparison.OrdinalIgnoreCase)
+                && (words.Length == 1 || words[1].StartsWith("--", StringComparison.Ordinal) || words[1].All(char.IsAsciiDigit));
+            if (isSeparator && lineEnd < caret)
+            {
+                start = Math.Min(lineEnd + 1, script.Length);
+            }
+            else if (isSeparator && lineStart > caret)
+            {
+                end = lineStart;
+                break;
+            }
+
+            lineStart = lineEnd + 1;
+        }
+
+        return (start, end);
+    }
+
+    /// <summary>The T-SQL statement around the caret: within its batch, the statement it is in or follows (empty at the batch start).</summary>
+    private (int Start, int End) TSqlStatementAround(string script, int caret)
+    {
+        var (batchStart, batchEnd) = BatchBounds(script, caret);
+        var statement = TSqlStatements.At(script[batchStart..batchEnd], caret - batchStart, dialect);
+        return statement is null || batchStart + statement.Start > caret
+            ? (caret, caret)
+            : (batchStart + statement.Start, Math.Max(batchStart + statement.End, caret));
+    }
+
+    /// <summary>The database of the last USE before the statement, when the metadata has it (a sibling of <paramref name="database"/>).</summary>
+    private DbObject? UsedDatabase(string earlier, DbObject? database)
+    {
+        var tokens = SqlLexer.Significant(earlier, dialect);
+        var use = tokens.Select((t, i) => (Token: t, Index: i)).LastOrDefault(x => x.Token.Is("use") && x.Index + 1 < tokens.Count);
+        if (use.Token.Text is null || database?.Parent is not { } parent)
+        {
+            return database;
+        }
+
+        var name = dialect.Unquote(tokens[use.Index + 1].Text);
+        return parent.ChildrenOf(ObjectKind.Database).FirstOrDefault(d => string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase)) ?? database;
+    }
+
+    /// <summary>
+    /// Three- and four-part names: "db.schema." and "server.db.schema." name a schema of a database, "db.." its default
+    /// schema (dbo); the database's schemas replace <paramref name="schemas"/> when the metadata has that database.
+    /// </summary>
+    /// <returns>The qualifier left to resolve against <paramref name="schemas"/>, and the schemas to offer after "db." (else none).</returns>
+    private (List<string> Qualifier, List<DbObject> DatabaseSchemas) TSqlQualifier(List<string> qualifier, List<Token> before, DbObject? database, ref List<DbObject> schemas)
+    {
+        var databases = database?.Parent?.ChildrenOf(ObjectKind.Database).ToList() ?? (database is null ? [] : [database]);
+        DbObject? Named(string name) => databases.FirstOrDefault(d => string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        // "db.." (two dots): the database's default schema.
+        if (before.Count > 2 && before[^2].IsSymbol(".") && IsName(before[^3]))
+        {
+            schemas = Named(dialect.Unquote(before[^3].Text))?.ChildrenOf(ObjectKind.Schema).ToList() ?? schemas;
+            return (["dbo"], []);
+        }
+
+        var known = schemas;
+        bool IsSchema(string name) => known.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        // "server.db.schema." and "db.schema.": a schema of a database the metadata knows.
+        if (qualifier.Count >= 3 && Named(qualifier[^3]) is { } third)
+        {
+            schemas = [.. third.ChildrenOf(ObjectKind.Schema)];
+            return (qualifier[^2..], []);
+        }
+
+        if (qualifier.Count >= 2 && !IsSchema(qualifier[^2]) && Named(qualifier[^2]) is { } second)
+        {
+            schemas = [.. second.ChildrenOf(ObjectKind.Schema)];
+            return (qualifier[^1..], []);
+        }
+
+        // "db.": its schemas.
+        return qualifier.Count == 1 && !IsSchema(qualifier[0]) && Named(qualifier[0]) is { } only
+            ? ([], [.. only.ChildrenOf(ObjectKind.Schema)])
+            : (qualifier.Count > 2 ? qualifier[^2..] : qualifier, []);
+    }
+
+    /// <summary>SQL Server contexts: USE, EXEC, SET, data types; null elsewhere.</summary>
+    private List<CompletionItem>? TSqlContext(List<Token> before, List<DbObject> schemas, string? currentSchema, DbObject? database, string script, int caret)
+    {
+        var last = before[^1];
+        if (before.Count == 1 && last.Is("use"))
+        {
+            var databases = database?.Parent?.ChildrenOf(ObjectKind.Database).ToList() ?? (database is null ? [] : [database]);
+            return [.. databases.Select(d => new CompletionItem(d.Name, CompletionKind.Database) { InsertText = Name(d.Name), Rank = 0 })];
+        }
+
+        if ((last.Is("exec") || last.Is("execute")) && !(before.Count > 1 && before[^2].Is("with")))
+        {
+            var routines = schemas.Where(s => !s.IsSystem)
+                .SelectMany(s => s.Children.Where(c => c.Kind == ObjectKind.Procedure)
+                    .Select(p => new CompletionItem(p.Name, CompletionKind.Function)
+                    {
+                        InsertText = (string.Equals(s.Name, currentSchema, StringComparison.OrdinalIgnoreCase) ? string.Empty : Name(s.Name) + ".") + Name(p.Name),
+                        Detail = s.Name,
+                        Rank = string.Equals(s.Name, currentSchema, StringComparison.OrdinalIgnoreCase) ? 0 : 1,
+                    }));
+            var system = TSqlLanguage.Procedures(dialect).Select(p => new CompletionItem(p, CompletionKind.Function) { InsertText = p, Detail = "system procedure", Rank = 2 });
+            return [.. routines, .. system, .. schemas.Where(s => !s.IsSystem).Select(s => new CompletionItem(s.Name, CompletionKind.Schema) { InsertText = Name(s.Name) + ".", Rank = 3 })];
+        }
+
+        if (before.Count == 1 && last.Is("set"))
+        {
+            var (batchStart, batchEnd) = BatchBounds(script, caret);
+            var variables = Parameters.DeclaredVariables(script[batchStart..batchEnd], dialect)
+                .Select(v => new CompletionItem(v, CompletionKind.Keyword) { InsertText = v + " = ", Detail = "variable", Rank = 0 });
+            return [.. variables, .. TSqlLanguage.Available(TSqlLanguage.SetOptions, dialect).Select(o => Keyword(o, 1))];
+        }
+
+        var declaring = before[0].Is("declare");
+        var typed = TypePosition(before)
+            || (last.Kind == TokenKind.ServerVariable && ((declaring && (before[^2].Is("declare") || before[^2].IsSymbol(","))) || IsRoutineHeader(before)))
+            || (declaring && before.Any(t => t.Is("table")) && Depth(before) == 1 && IsName(last) && !NotColumns.Contains(last.Text) && (before[^2].IsSymbol("(") || before[^2].IsSymbol(",")));
+        return typed
+            ? [.. TSqlLanguage.DataTypes(dialect).Select(t => new CompletionItem(t.ToUpperInvariant(), CompletionKind.Type) { InsertText = t.ToUpperInvariant(), Rank = 0 })]
+            : null;
+    }
+
+    /// <summary>The caret is in the parameter list of a CREATE/ALTER PROCEDURE or FUNCTION (before its AS).</summary>
+    private static bool IsRoutineHeader(List<Token> before) =>
+        (before[0].Is("create") || before[0].Is("alter")) && before.Take(4).Any(t => t.Is("procedure") || t.Is("proc") || t.Is("function")) && !before.Any(t => t.Is("as"));
 
     /// <summary>
     /// The caret is where a data type goes: after a column name in CREATE TABLE ( … ) or ALTER TABLE … ADD / MODIFY /
@@ -364,13 +546,16 @@ public sealed class CompletionEngine(SqlDialect dialect)
             }
         }
 
-        items.AddRange(created.Keys.Select(name => new CompletionItem(name, CompletionKind.Table) { InsertText = Name(name), Detail = "created in this script", Rank = 0 }));
+        items.AddRange(created.Keys.Select(name => new CompletionItem(name, CompletionKind.Table) { InsertText = name.StartsWith('@') ? name : Name(name), Detail = "created in this script", Rank = 0 }));
     }
 
-    private void AddColumns(List<CompletionItem> items, IEnumerable<TableReference> references, Dictionary<string, List<string>> created, List<DbObject> schemas, bool qualify)
+    private void AddColumns(List<CompletionItem> items, IEnumerable<TableReference> references, Dictionary<string, List<string>> created, List<DbObject> currentSchemas, bool qualify)
     {
         foreach (var reference in references)
         {
+            var schemas = reference.Database is { } named && _databases.FirstOrDefault(d => string.Equals(d.Name, named, StringComparison.OrdinalIgnoreCase)) is { } other
+                ? [.. other.ChildrenOf(ObjectKind.Schema)]
+                : currentSchemas;
             var names = reference.Columns
                 ?? (created.TryGetValue(reference.Name, out var createdColumns) ? createdColumns : null)
                 ?? FindTable(schemas, reference.Schema, reference.Name)?.ChildrenOf(ObjectKind.Column).Select(c => c.Name).ToList()
@@ -392,7 +577,7 @@ public sealed class CompletionEngine(SqlDialect dialect)
     private void AddFunctions(List<CompletionItem> items, List<DbObject> schemas)
     {
         items.AddRange(schemas.Where(s => !s.IsSystem).SelectMany(s => s.Children.Where(c => c.Kind is ObjectKind.Function or ObjectKind.Aggregate)).Select(Function));
-        items.AddRange((_mySql ? MySqlLanguage.Functions(dialect) : dialect.Functions).Select(f => new CompletionItem(f, CompletionKind.Function) { InsertText = f + "(", Detail = "built-in", Rank = 5 }));
+        items.AddRange((_mySql ? MySqlLanguage.Functions(dialect) : _tSql ? TSqlLanguage.Functions(dialect) : dialect.Functions).Select(f => new CompletionItem(f, CompletionKind.Function) { InsertText = f + "(", Detail = "built-in", Rank = 5 }));
     }
 
     /// <summary>Join conditions from foreign keys between the table just joined and the tables already in scope.</summary>
@@ -481,23 +666,35 @@ public sealed class CompletionEngine(SqlDialect dialect)
             index++;
         }
 
-        if (index >= tokens.Count || !IsName(tokens[index]))
+        // A name, or in SQL Server a table variable (@t).
+        if (index >= tokens.Count || !(IsName(tokens[index]) || (_tSql && tokens[index].Kind == TokenKind.ServerVariable)))
         {
             return (null, index);
         }
 
-        var first = dialect.Unquote(tokens[index].Text);
-        if (index + 1 < tokens.Count && tokens[index + 1].IsSymbol(".") && (index + 2 >= tokens.Count || !IsName(tokens[index + 2])))
+        // name[.name…]: the last two parts are the schema and the table (SQL Server's db.schema.table and db..table too).
+        var parts = new List<string> { dialect.Unquote(tokens[index].Text) };
+        var next = index + 1;
+        while (next < tokens.Count && tokens[next].IsSymbol("."))
         {
-            return (null, index + 2); // "schema." still being typed: not a table yet
+            if (next + 1 < tokens.Count && IsName(tokens[next + 1]))
+            {
+                parts.Add(dialect.Unquote(tokens[next + 1].Text));
+                next += 2;
+            }
+            else if (next + 1 < tokens.Count && tokens[next + 1].IsSymbol("."))
+            {
+                parts.Add(string.Empty);
+                next++;
+            }
+            else
+            {
+                return (null, next + 1); // "schema." still being typed: not a table yet
+            }
         }
 
-        if (index + 2 < tokens.Count && tokens[index + 1].IsSymbol(".") && IsName(tokens[index + 2]))
-        {
-            return (new TableReference(first, dialect.Unquote(tokens[index + 2].Text), null), index + 3);
-        }
-
-        return (new TableReference(null, first, null), index + 1);
+        var schema = parts.Count > 1 && parts[^2].Length > 0 ? parts[^2] : null;
+        return (new TableReference(schema, parts[^1], null) { Database = parts.Count > 2 ? parts[^3] : null }, next);
     }
 
     private static bool IsName(Token token) => token.Kind == TokenKind.Identifier || token.Kind == TokenKind.QuotedIdentifier || token.Kind == TokenKind.Keyword;
@@ -557,11 +754,18 @@ public sealed class CompletionEngine(SqlDialect dialect)
     private Dictionary<string, List<string>> CreatedTables(string earlier)
     {
         var result = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        foreach (var statement in ScriptSplitter.Split(earlier, dialect))
+        var statements = ScriptSplitter.Split(earlier, dialect).Where(s => !s.IsClientCommand);
+        foreach (var statement in _tSql ? statements.SelectMany(b => TSqlStatements.Split(b.Text, dialect)) : statements)
         {
             var tokens = SqlLexer.Significant(statement.Text, dialect);
+            if (_tSql && TSqlCreatedTable(tokens) is var (name, selected))
+            {
+                result[name] = selected;
+                continue;
+            }
+
             var table = tokens.ToList().FindIndex(t => t.Is("table"));
-            if (tokens.Count < 4 || !tokens[0].Is("create") || table < 0)
+            if (tokens.Count < 4 || !(tokens[0].Is("create") || (_tSql && tokens[0].Is("declare"))) || table < 0)
             {
                 continue;
             }
@@ -573,6 +777,12 @@ public sealed class CompletionEngine(SqlDialect dialect)
             }
 
             var (reference, next) = ParseName(tokens, nameIndex);
+            if (_tSql && tokens[0].Is("declare") && table == 2)
+            {
+                // DECLARE @t TABLE (…): the variable names the table.
+                (reference, next) = (new TableReference(null, tokens[1].Text, null), 3);
+            }
+
             if (reference is null || next >= tokens.Count || !tokens[next].IsSymbol("("))
             {
                 continue;
@@ -612,6 +822,18 @@ public sealed class CompletionEngine(SqlDialect dialect)
         }
 
         return result;
+    }
+
+    /// <summary>SELECT … INTO #t FROM …: the new table and the columns of its select list; null for other statements.</summary>
+    private (string Name, List<string> Columns)? TSqlCreatedTable(IReadOnlyList<Token> tokens)
+    {
+        var into = tokens.ToList().FindIndex(t => t.Is("into"));
+        if (!tokens[0].Is("select") || into < 2 || into + 1 >= tokens.Count || !IsName(tokens[into + 1]))
+        {
+            return null;
+        }
+
+        return (dialect.Unquote(tokens[into + 1].Text), SelectColumns([.. tokens.Take(into)]));
     }
 
     /// <summary>Keeps items that start with the prefix (ranked first) or contain it, best first; removes duplicates.</summary>

@@ -67,15 +67,16 @@ public static class RunConfigurationRunner
     /// <summary>Runs a command line through the system shell and waits for it; a failing exit code stops the run.</summary>
     private static async Task RunCommandAsync(string command)
     {
-        var windows = OperatingSystem.IsWindows();
-        var start = new ProcessStartInfo(windows ? "cmd.exe" : "/bin/sh") { UseShellExecute = false, CreateNoWindow = true };
-        start.ArgumentList.Add(windows ? "/c" : "-c");
-        start.ArgumentList.Add(command);
-        using var process = Process.Start(start)!;
+        var start = ShellStart(command, OperatingSystem.IsWindows());
+
+        // Disposed once it has exited, not by a using: an await inside a using leaves the compiler branches no run takes.
+        var process = Process.Start(start)!;
         await process.WaitForExitAsync().ConfigureAwait(true);
-        if (process.ExitCode != 0)
+        var exitCode = process.ExitCode;
+        process.Dispose();
+        if (exitCode != 0)
         {
-            throw new InvalidOperationException(Loc.Instance.Format("Run.CommandFailed", command, process.ExitCode));
+            throw new InvalidOperationException(Loc.Instance.Format("Run.CommandFailed", command, exitCode));
         }
     }
 
@@ -96,5 +97,14 @@ public static class RunConfigurationRunner
                 Keywords = ["run anything", "configuration"],
             });
         }
+    }
+
+    /// <summary>How the system shell runs a command line: cmd.exe /c on Windows, /bin/sh -c elsewhere.</summary>
+    internal static ProcessStartInfo ShellStart(string command, bool windows)
+    {
+        var start = new ProcessStartInfo(windows ? "cmd.exe" : "/bin/sh") { UseShellExecute = false, CreateNoWindow = true };
+        start.ArgumentList.Add(windows ? "/c" : "-c");
+        start.ArgumentList.Add(command);
+        return start;
     }
 }

@@ -266,6 +266,12 @@ public class ConnectionManagerTests(NetworkFixture net) : IDisposable
         await manager.DisconnectAsync(source.Id);
         tunnel.IsAlive.ShouldBeFalse();
 
+        // A tunnel open to the network works the same way.
+        await using (var exposed = await manager.OpenAsync(source with { Ssh = source.Ssh with { ExposeToNetwork = true } }, cancellationToken: Ct))
+        {
+            (await ScalarAsync(exposed, "SELECT 40 + 2")).ShouldBe(42);
+        }
+
         _secrets.Set(source.SshSecretKey(0), "wrong");
         (await Should.ThrowAsync<ConnectionException>(() => manager.OpenAsync(source, cancellationToken: Ct))).Message.ShouldContain("SSH login");
     }

@@ -1,0 +1,60 @@
+@keys Settings.PreviewTabs
+en	A single click opens tables and views in a preview tab
+de	Ein einfacher Klick öffnet Tabellen und Sichten in einem Vorschau-Tab
+fr	Un simple clic ouvre les tables et les vues dans un onglet d'aperçu
+es	Un solo clic abre tablas y vistas en una pestaña de vista previa
+it	Un clic singolo apre tabelle e viste in una scheda di anteprima
+pt-BR	Um único clique abre tabelas e visões em uma aba de pré-visualização
+pt-PT	Um único clique abre tabelas e vistas num separador de pré-visualização
+nl	Eén klik opent tabellen en views in een voorbeeldtabblad
+sv	Ett enkelklick öppnar tabeller och vyer i en förhandsgranskningsflik
+da	Et enkelt klik åbner tabeller og visninger i en eksempelfane
+nb	Et enkeltklikk åpner tabeller og visninger i en forhåndsvisningsfane
+fi	Yksi napsautus avaa taulut ja näkymät esikatseluvälilehteen
+is	Einn smellur opnar töflur og sýnir í forskoðunarflipa
+fo	Eitt einstakt klikk letur talvur og sýnir upp í einum undanvísingarteigi
+pl	Pojedyncze kliknięcie otwiera tabele i widoki w karcie podglądu
+cs	Jedno kliknutí otevře tabulky a pohledy na kartě náhledu
+sk	Jedno kliknutie otvorí tabuľky a pohľady na karte ukážky
+sl	En klik odpre tabele in poglede v zavihku za predogled
+hr	Jedan klik otvara tablice i poglede u kartici pretpregleda
+bs	Jedan klik otvara tabele i poglede u kartici pregleda
+sr-Cyrl	Један клик отвара табеле и погледе у картици прегледа
+mk	Еден клик ги отвора табелите и погледите во картичка за преглед
+bg	Едно щракване отваря таблици и изгледи в раздел за преглед
+ru	Один щелчок открывает таблицы и представления во вкладке предварительного просмотра
+uk	Один клік відкриває таблиці й подання у вкладці попереднього перегляду
+be	Адзін пстрык адкрывае табліцы і прадстаўленні ва ўкладцы папярэдняга прагляду
+et	Üks klõps avab tabelid ja vaated eelvaate vahekaardil
+lv	Viens klikšķis atver tabulas un skatus priekšskatījuma cilnē
+lt	Vienas spustelėjimas atveria lenteles ir rodinius peržiūros kortelėje
+hu	Egy kattintás előnézeti lapon nyitja meg a táblákat és nézeteket
+ro	Un singur clic deschide tabelele și vederile într-o filă de previzualizare
+sq	Një klikim i vetëm hap tabelat dhe pamjet në një skedë parashikimi
+el	Ένα απλό κλικ ανοίγει πίνακες και προβολές σε καρτέλα προεπισκόπησης
+tr	Tek tıklama tabloları ve görünümleri önizleme sekmesinde açar
+az	Bir klik cədvəlləri və görünüşləri önizləmə tabında açır
+hy	Մեկ սեղմումը աղյուսակներն ու տեսքերը բացում է նախադիտման ներդիրում
+ka	ერთი დაწკაპუნება ცხრილებსა და ხედებს გადახედვის ჩანართში ხსნის
+ar	نقرة واحدة تفتح الجداول وطرق العرض في علامة تبويب معاينة
+ur	ایک کلک ٹیبلز اور ویوز کو پیش نظارہ ٹیب میں کھولتا ہے
+hi	एक क्लिक तालिकाओं और व्यू को पूर्वावलोकन टैब में खोलता है
+mr	एक क्लिक सारण्या आणि दृश्ये पूर्वावलोकन टॅबमध्ये उघडतो
+bn	একটি ক্লিক টেবিল ও ভিউ প্রিভিউ ট্যাবে খোলে
+ta	ஒரு சொடுக்கு அட்டவணைகளையும் காட்சிகளையும் முன்னோட்டத் தாவலில் திறக்கும்
+te	ఒక్క క్లిక్ పట్టికలు, వ్యూలను ప్రివ్యూ ట్యాబ్‌లో తెరుస్తుంది
+vi	Một lần nhấp mở bảng và view trong thẻ xem trước
+id	Satu klik membuka tabel dan view di tab pratinjau
+ja	シングルクリックでテーブルとビューをプレビュー タブで開く
+ko	한 번 클릭하면 테이블과 뷰가 미리 보기 탭에서 열립니다
+zh-Hans	单击即在预览标签页中打开表和视图
+zh-Hant	按一下即在預覽索引標籤中開啟資料表和檢視
+ca	Un sol clic obre taules i vistes en una pestanya de previsualització
+eu	Klik bakar batek taulak eta ikuspegiak aurrebista-fitxa batean irekitzen ditu
+gl	Un só clic abre táboas e vistas nunha lapela de vista previa
+cy	Mae un clic yn agor tablau a golygon mewn tab rhagolwg
+ga	Osclaíonn cliceáil amháin táblaí agus amhairc i gcluaisín réamhamhairc
+mt	Klikk wieħed jiftaħ it-tabelli u l-views f'tab ta' preview
+lb	En eenzege Klick mécht Tabellen a Vuen an engem Virschau-Tab op
+rm	In singul clic avra tabellas e vistas en in tab da prevista
+pcm	One click go open tables and views for preview tab

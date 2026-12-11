@@ -2,8 +2,8 @@
 # Local CI: everything that can run on a Linux workstation, in the same order as .github/workflows/ci.yml.
 # The gate for every milestone PR. Heavy steps run one at a time (see the WSL resource limits).
 #   scripts/ci-local.sh [--skip-packages] [--full-matrix]
-# Database tests need a running Docker engine. The PostgreSQL version matrix runs the oldest, a middle and the
-# newest version by default; --full-matrix runs every version (GitHub runs them all in parallel).
+# Database tests need a running Docker engine. The PostgreSQL, MySQL/MariaDB and SQL Server version matrices run a few
+# versions by default (oldest, newest, some in between); --full-matrix runs every version (GitHub runs them all in parallel).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SKIP_PACKAGES=0
@@ -46,6 +46,8 @@ if [[ $FULL_MATRIX == 1 ]]; then scripts/pg-matrix.sh; else scripts/pg-matrix.sh
 record "PostgreSQL matrix ($([[ $FULL_MATRIX == 1 ]] && echo '9.1-18, all' || echo '9.1, 13, 18'))" pass
 if [[ $FULL_MATRIX == 1 ]]; then scripts/mysql-matrix.sh; else scripts/mysql-matrix.sh mysql:5.5 mysql:8.4 mariadb:5.5 mariadb:11; fi
 record "MySQL/MariaDB matrix ($([[ $FULL_MATRIX == 1 ]] && echo 'MySQL 5.5-9, MariaDB 5.5-11, all' || echo 'MySQL 5.5, 8.4, MariaDB 5.5, 11'))" pass
+if [[ $FULL_MATRIX == 1 ]]; then scripts/mssql-matrix.sh; else scripts/mssql-matrix.sh mcr.microsoft.com/mssql/server:2017-latest mcr.microsoft.com/mssql/server:2025-latest; fi
+record "SQL Server matrix ($([[ $FULL_MATRIX == 1 ]] && echo '2017, 2019, 2022, 2025' || echo '2017, 2025'))" pass
 
 step "Translations: Serbian Latin is in sync with Serbian Cyrillic"
 python3 -I scripts/i18n/sr_latn.py >/dev/null
@@ -76,11 +78,16 @@ record "Package checks" pass
 record "Launch + screenshot (AppImage)" pass
 fi
 
-step "Feature traceability gate (M1, M2)"
-python3 scripts/catalog/feature_report.py --milestone M1 --enforce
-python3 scripts/catalog/feature_report.py --milestone M2 --enforce
-python3 scripts/catalog/feature_report.py --milestone M3 --enforce
-record "Feature gates M1 + M2 + M3" pass
+step "Feature traceability gate (M1-M4)"
+# The results of this run, plus those of the last scripts/windows-live.sh run (the features only SQL Server on Windows
+# shows: run it before this script when they changed).
+trx=(--trx-dir coverage/trx)
+[[ -d artifacts/windows-live/trx ]] && trx+=(--trx-dir artifacts/windows-live/trx)
+python3 scripts/catalog/feature_report.py --milestone M1 --enforce "${trx[@]}"
+python3 scripts/catalog/feature_report.py --milestone M2 --enforce "${trx[@]}"
+python3 scripts/catalog/feature_report.py --milestone M3 --enforce "${trx[@]}"
+python3 scripts/catalog/feature_report.py --milestone M4 --enforce "${trx[@]}"
+record "Feature gates M1 + M2 + M3 + M4" pass
 
 printf '\n| Check | Result |\n|---|---|\n'
 for r in "${results[@]}"; do printf '| %s | %s |\n' "${r%%|*}" "${r##*|}"; done

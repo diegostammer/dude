@@ -261,7 +261,8 @@ public sealed class CloudDiscovery(CloudTokens tokens)
             items.AddRange((page[listName] as JsonArray ?? []).OfType<JsonNode>());
             next = pageParameter is null
                 ? (string?)page["nextLink"]
-                : (string?)page["nextPageToken"] is { } pageToken ? url + (url.Contains('?', StringComparison.Ordinal) ? "&" : "?") + pageParameter + "=" + Uri.EscapeDataString(pageToken) : null;
+                // Google's list URLs (the only ones paged by token) have no query of their own.
+                : (string?)page["nextPageToken"] is { } pageToken ? url + "?" + pageParameter + "=" + Uri.EscapeDataString(pageToken) : null;
         }
 
         return items;

@@ -229,6 +229,13 @@ public class BatchExportTests
         File.Exists(Path.Combine(folder, "a.csv.zip")).ShouldBeTrue();
         File.Exists(Path.Combine(folder, "b.csv.zip")).ShouldBeTrue();
         export.Status.ShouldBe(Dude.App.Localization.Loc.Instance.Format("Export.DoneMany", 5, 2, folder));
+
+        // Unzipped: one plain file each.
+        export.Zip = false;
+        export.Export();
+        await Until(() => !export.IsRunning, "the plain export");
+        export.StatusIsError.ShouldBeFalse(export.Status);
+        File.ReadAllLines(Path.Combine(folder, "b.csv")).Length.ShouldBe(4);
         Directory.Delete(folder, recursive: true);
     }
 }

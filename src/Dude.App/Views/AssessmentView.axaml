@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.AssessmentView"
+             x:DataType="vm:AssessmentViewModel">
+  <!-- The health checks' screen (HealthView) with SQL Server's own options in its toolbar and columns after its own. -->
+  <DockPanel Margin="8">
+    <WrapPanel DockPanel.Dock="Top" ItemSpacing="6" LineSpacing="4">
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RunCommand}"
+              ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+        <c:Icon Kind="RefreshCw" />
+      </Button>
+      <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Mode}" MinWidth="200"
+                AutomationProperties.Name="{l:Tr Assess.Kind}" ToolTip.Tip="{l:Tr Assess.Kind}" />
+      <ComboBox ItemsSource="{Binding Databases}" SelectedItem="{Binding Database}" MinWidth="180" IsEnabled="{Binding !AllDatabases}"
+                AutomationProperties.Name="{l:Tr Agent.Database}" ToolTip.Tip="{l:Tr Agent.Database}" PlaceholderText="{l:Tr Agent.Database}" />
+      <CheckBox IsChecked="{Binding AllDatabases}" Content="{l:Tr Assess.AllDatabases}" AutomationProperties.Name="{l:Tr Assess.AllDatabases}" />
+      <Button Content="{l:Tr Assess.Approve}" Command="{Binding ApproveCommand}" IsEnabled="{Binding HasFindings}" AutomationProperties.Name="{l:Tr Assess.Approve}" />
+      <Button Content="{l:Tr Assess.ClearBaseline}" Command="{Binding ClearBaselineCommand}" AutomationProperties.Name="{l:Tr Assess.ClearBaseline}" />
+      <Button Content="{l:Tr Assess.SaveReport}" Command="{Binding SaveReportCommand}" AutomationProperties.Name="{l:Tr Assess.SaveReport}" />
+      <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="700" />
+    </WrapPanel>
+    <DataGrid x:Name="FindingsGrid" Margin="0,6,0,0" ItemsSource="{Binding Findings}" IsReadOnly="True" AutoGenerateColumns="False"
+              GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Health.Findings}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{l:Tr Health.Check}" Binding="{Binding Check}" x:DataType="vm:AssessmentRow" />
+        <DataGridTextColumn Header="{l:Tr Health.Object}" Binding="{Binding Object}" x:DataType="vm:AssessmentRow" />
+        <DataGridTextColumn Header="{l:Tr Health.Detail}" Binding="{Binding Detail}" x:DataType="vm:AssessmentRow" />
+        <DataGridTextColumn Header="{l:Tr Agent.Severity}" Binding="{Binding Severity}" x:DataType="vm:AssessmentRow" />
+        <DataGridTextColumn Header="{l:Tr Agent.Status}" Binding="{Binding Status}" x:DataType="vm:AssessmentRow" />
+        <DataGridTextColumn Header="{l:Tr Assess.Recommendation}" Binding="{Binding Recommendation}" x:DataType="vm:AssessmentRow" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

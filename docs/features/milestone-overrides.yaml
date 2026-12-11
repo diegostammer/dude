@@ -162,3 +162,24 @@ XFER-0023: {milestone: M7, reason: "Migration sources are other engines (MySQL, 
 CONN-0343: {milestone: M13, reason: "A catalogue of native connections to every engine family (Oracle, SQL Server, Db2, SAP, Teradata, Snowflake, Databricks, ODBC): complete only when all engines exist (M3-M12)."}
 XFER-0044: {milestone: M5, reason: "Migration wizard that converts third-party databases to Oracle: needs the Oracle driver (M5)."}
 EDIT-0104: {milestone: M7, reason: "Clause tabs belong to the visual query builder, which is built in M7 (EDIT-0101/0102, DSGN-0052..0054)."}
+
+# M4 triage (2026-12-06): items that need a later subsystem. Moves are scheduling corrections; exception candidates await the owner's decision.
+AI-0106: {milestone: M9, reason: "Needs DUDE's AI assistant, built in M9; the SQL Server specifics come with it."}
+AI-0107: {milestone: M9, reason: "Needs DUDE's AI assistant, built in M9; the SQL Server specifics come with it."}
+AI-0108: {milestone: M9, reason: "Needs DUDE's AI assistant, built in M9; the SQL Server specifics come with it."}
+AI-0109: {milestone: M9, reason: "Needs DUDE's AI assistant, built in M9; the SQL Server specifics come with it."}
+AI-0110: {milestone: M9, reason: "Needs DUDE's AI assistant, built in M9; the SQL Server specifics come with it."}
+AI-0113: {milestone: M9, reason: "Needs DUDE's AI assistant, built in M9; the SQL Server specifics come with it."}
+AI-0114: {milestone: M9, reason: "Needs DUDE's AI assistant, built in M9; the SQL Server specifics come with it."}
+AI-0116: {milestone: M9, reason: "Needs DUDE's AI assistant, built in M9; the SQL Server specifics come with it."}
+AI-0119: {milestone: M9, reason: "Needs DUDE's AI assistant, built in M9; the SQL Server specifics come with it."}
+NOSQ-0003: {milestone: M9, reason: "Needs notebooks, built in M9; the SQL Server specifics come with them."}
+NOSQ-0010: {milestone: M9, reason: "Needs notebooks, built in M9; the SQL Server specifics come with them."}
+NOSQ-0026: {milestone: M9, reason: "Needs notebooks, built in M9; the SQL Server specifics come with them."}
+DSGN-0116: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}
+DSGN-0117: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}
+DSGN-0118: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}
+DSGN-0119: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}
+DSGN-0120: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}
+DSGN-0121: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}
+CONN-0218: {milestone: M8, reason: "Owner decision 2026-12-05: SQL Server through the Microsoft ODBC driver comes with DUDE's ODBC adapter (M8)."}

@@ -219,6 +219,9 @@ public class ConnectivityUiTests
         {
             start.Environment.Remove(name);
         }
+        // The test host ships its own ICU for SqlClient and may run with globalization on; the app's command line does not
+        // need culture data, and the machine may have no ICU, so the child runs invariant.
+        start.Environment["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1";
         start.ArgumentList.Add(dll);
         foreach (var arg in args)
         {

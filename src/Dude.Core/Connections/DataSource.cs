@@ -78,6 +78,12 @@ public sealed record CloudSignIn
     /// <summary>Let Azure open a browser window to sign in when no other sign-in is available.</summary>
     public bool AzureBrowser { get; init; }
 
+    /// <summary>
+    /// A Microsoft account linked in DUDE (<see cref="CloudServices.LinkedAccount.Id"/>) whose token signs in; null uses
+    /// Azure's own credential chain (environment, managed identity, Azure CLI, …).
+    /// </summary>
+    public Guid? AzureAccountId { get; init; }
+
     /// <summary>A Google credentials file; empty uses Application Default Credentials.</summary>
     public string? GoogleCredentialsFile { get; init; }
 }
@@ -174,6 +180,8 @@ public sealed record ConnectionVariant
 
     public TunnelCommand Tunnel { get; init; } = new();
 
+    public HttpTunnelSettings HttpTunnel { get; init; } = new();
+
     public Guid? NetworkProfileId { get; init; }
 
     /// <summary>The connection settings of <paramref name="source"/> under <paramref name="name"/>.</summary>
@@ -195,6 +203,7 @@ public sealed record ConnectionVariant
             Ssh = source.Ssh,
             Proxy = source.Proxy,
             Tunnel = source.Tunnel,
+            HttpTunnel = source.HttpTunnel,
             NetworkProfileId = source.NetworkProfileId,
         };
     }
@@ -217,6 +226,7 @@ public sealed record ConnectionVariant
             Ssh = Ssh,
             Proxy = Proxy,
             Tunnel = Tunnel,
+            HttpTunnel = HttpTunnel,
             NetworkProfileId = NetworkProfileId,
             VariantName = Name,
         };
@@ -554,6 +564,9 @@ public sealed record DataSource
     public ProxySettings Proxy { get; init; } = new();
 
     public TunnelCommand Tunnel { get; init; } = new();
+
+    /// <summary>A tunnel through DUDE's script on a web server (instead of SSH or a tunnel command); the proxy carries its requests.</summary>
+    public HttpTunnelSettings HttpTunnel { get; init; } = new();
 
     /// <summary>Use the SSH, proxy and tunnel of a shared <see cref="NetworkProfile"/> instead of this data source's own.</summary>
     public Guid? NetworkProfileId { get; init; }

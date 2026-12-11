@@ -38,6 +38,9 @@ public sealed record ConnectionType
 
     /// <summary>Roll back transactions left idle this many minutes (0 = never), unless the data source says otherwise.</summary>
     public int IdleTransactionMinutes { get; init; }
+
+    /// <summary>Close connections left unused this many minutes (0 = never), unless the data source says otherwise.</summary>
+    public int IdleDisconnectMinutes { get; init; }
 }
 
 /// <summary>A watermark as it is drawn: its text, font size and colour (#RRGGBB).</summary>
@@ -133,5 +136,12 @@ public static class ConnectionTypes
     {
         ArgumentNullException.ThrowIfNull(source);
         return source.IdleTransactionMinutes > 0 ? source.IdleTransactionMinutes : Find(source.ConnectionType, custom).IdleTransactionMinutes;
+    }
+
+    /// <summary>Minutes of disuse after which a connection is closed: the data source's own limit, else its type's (0 = never).</summary>
+    public static int IdleDisconnectMinutesOf(DataSource source, IEnumerable<ConnectionType>? custom = null)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return source.IdleDisconnectMinutes > 0 ? source.IdleDisconnectMinutes : Find(source.ConnectionType, custom).IdleDisconnectMinutes;
     }
 }

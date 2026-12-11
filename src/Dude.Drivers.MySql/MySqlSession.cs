@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
+using Dude.Sdk;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Servers;
 using Dude.Sdk.Sessions;
@@ -107,20 +108,24 @@ public sealed partial class MySqlSession : IDbSession
     }
 
     /// <summary>Sets a new password for the logged-in account: ALTER USER (MySQL 5.7.6+, MariaDB 10.2+), else SET PASSWORD.</summary>
-    private static async Task ChangeExpiredPasswordAsync(MySqlConnection connection, string password, CancellationToken cancellationToken)
+    internal static async Task ChangeExpiredPasswordAsync(MySqlConnection connection, string password, CancellationToken cancellationToken)
     {
         var literal = MySqlDialect.Instance.StringLiteral(password);
         try
         {
-            await using var alter = new MySqlCommand($"ALTER USER USER() IDENTIFIED BY {literal}", connection);
-            await alter.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await RunOnAsync(connection, $"ALTER USER USER() IDENTIFIED BY {literal}", cancellationToken).ConfigureAwait(false);
         }
         catch (MySqlException e) when (e.Number != MustChangePassword)
         {
             // Before ALTER USER … IDENTIFIED BY existed (MySQL 5.6), the expired password is replaced with SET PASSWORD.
-            await using var set = new MySqlCommand($"SET PASSWORD = PASSWORD({literal})", connection);
-            await set.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await RunOnAsync(connection, $"SET PASSWORD = PASSWORD({literal})", cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    private static async Task RunOnAsync(MySqlConnection connection, string sql, CancellationToken cancellationToken)
+    {
+        await using var command = new MySqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async IAsyncEnumerable<ExecutionEvent> ExecuteAsync(string sql, ExecutionOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -133,28 +138,31 @@ public sealed partial class MySqlSession : IDbSession
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         _events = channel.Writer;
         var producer = Task.Run(() => RunAsync(sql, options, channel.Writer, stop.Token), CancellationToken.None);
-        try
+        await using var end = new RequestEnd(this, producer, stop, channel.Reader);
+        await foreach (var item in channel.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
         {
-            await foreach (var item in channel.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
-            {
-                yield return item;
-            }
+            yield return item;
         }
-        finally
+    }
+
+    /// <summary>The end of a request, however the reader leaves: the statement is stopped if it still runs, and the session freed.</summary>
+    private sealed class RequestEnd(MySqlSession session, Task producer, CancellationTokenSource stop, ChannelReader<ExecutionEvent> events) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
         {
             // The consumer stopped early (break or cancellation): stop the statement and wait for the producer.
             if (!producer.IsCompleted)
             {
                 await stop.CancelAsync().ConfigureAwait(false);
-                while (await channel.Reader.WaitToReadAsync(CancellationToken.None).ConfigureAwait(false))
+                while (await events.WaitToReadAsync(CancellationToken.None).ConfigureAwait(false))
                 {
-                    channel.Reader.TryRead(out _);
+                    events.TryRead(out _);
                 }
             }
 
             await producer.ConfigureAwait(false);
-            _events = null;
-            _gate.Release();
+            session._events = null;
+            session._gate.Release();
         }
     }
 
@@ -270,7 +278,7 @@ public sealed partial class MySqlSession : IDbSession
     private async Task StreamAsync(string sql, ExecutionOptions options, ChannelWriter<ExecutionEvent> output, CancellationToken cancellationToken)
     {
         await using var command = new MySqlCommand(sql, _connection) { CommandTimeout = 0 };
-        var results = 0;
+        int results;
         _warned = false;
         foreach (var parameter in options.Parameters)
         {
@@ -293,61 +301,15 @@ public sealed partial class MySqlSession : IDbSession
         using var stopping = cancellationToken.Register(() => Kill());
         try
         {
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            var resultIndex = 0;
-            do
-            {
-                if (reader.FieldCount == 0)
-                {
-                    continue;
-                }
-
-                var columns = await MySqlValues.ColumnsAsync(reader, cancellationToken).ConfigureAwait(false);
-                await output.WriteAsync(new ResultSetStarted(resultIndex, columns), cancellationToken).ConfigureAwait(false);
-                long count = 0;
-                var truncated = false;
-                var chunk = new List<object?[]>(options.ChunkSize);
-                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                {
-                    if (options.MaxRows > 0 && count >= options.MaxRows)
-                    {
-                        // Keep reading (and discarding) so the statement finishes normally.
-                        truncated = true;
-                        continue;
-                    }
-
-                    chunk.Add(MySqlValues.ReadRow(reader, columns, options.MaxValueLength));
-                    count++;
-                    if (chunk.Count >= options.ChunkSize)
-                    {
-                        await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
-                        chunk = new List<object?[]>(options.ChunkSize);
-                    }
-                }
-
-                if (chunk.Count > 0)
-                {
-                    await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
-                }
-
-                await output.WriteAsync(new ResultSetCompleted(resultIndex, count, truncated), cancellationToken).ConfigureAwait(false);
-                resultIndex++;
-            }
-            while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
-
-            // MySqlConnector sums the rows changed by every statement of the text; -1 means none changed rows.
-            if (reader.RecordsAffected >= 0)
-            {
-                await output.WriteAsync(new RowsAffected(reader.RecordsAffected, MySqlText.CommandTag(sql, reader.RecordsAffected)), cancellationToken).ConfigureAwait(false);
-            }
-
-            results = resultIndex;
+            results = await ReadResultsAsync(command, sql, options, output, cancellationToken).ConfigureAwait(false);
         }
-        finally
+        catch (Exception e)
         {
-            _running = null;
-            await _killing.ConfigureAwait(false);
+            await EndRunningAsync().ConfigureAwait(false);
+            throw e.Rethrow();
         }
+
+        await EndRunningAsync().ConfigureAwait(false);
 
         // MySqlConnector reports the warnings of statements without rows; those of a query are read here.
         if (results > 0 && !_warned && !MySqlText.IsDiagnostics(sql))
@@ -399,11 +361,74 @@ public sealed partial class MySqlSession : IDbSession
         }
     }
 
+    /// <summary>Streams every result of the running command; the number of results that had columns.</summary>
+    private static async Task<int> ReadResultsAsync(MySqlCommand command, string sql, ExecutionOptions options, ChannelWriter<ExecutionEvent> output, CancellationToken cancellationToken)
+    {
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        var resultIndex = 0;
+        do
+        {
+            if (reader.FieldCount == 0)
+            {
+                continue;
+            }
+
+            var columns = await MySqlValues.ColumnsAsync(reader, cancellationToken).ConfigureAwait(false);
+            await output.WriteAsync(new ResultSetStarted(resultIndex, columns), cancellationToken).ConfigureAwait(false);
+            long count = 0;
+            var truncated = false;
+            var chunk = new List<object?[]>(options.ChunkSize);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (options.MaxRows > 0 && count >= options.MaxRows)
+                {
+                    // Keep reading (and discarding) so the statement finishes normally.
+                    truncated = true;
+                    continue;
+                }
+
+                chunk.Add(MySqlValues.ReadRow(reader, columns, options.MaxValueLength));
+                count++;
+                if (chunk.Count >= options.ChunkSize)
+                {
+                    await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
+                    chunk = new List<object?[]>(options.ChunkSize);
+                }
+            }
+
+            if (chunk.Count > 0)
+            {
+                await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
+            }
+
+            await output.WriteAsync(new ResultSetCompleted(resultIndex, count, truncated), cancellationToken).ConfigureAwait(false);
+            resultIndex++;
+        }
+        while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
+
+        // MySqlConnector sums the rows changed by every statement of the text; -1 means none changed rows.
+        if (reader.RecordsAffected >= 0)
+        {
+            await output.WriteAsync(new RowsAffected(reader.RecordsAffected, MySqlText.CommandTag(sql, reader.RecordsAffected)), cancellationToken).ConfigureAwait(false);
+        }
+
+        return resultIndex;
+    }
+
+    /// <summary>The statement ended: a kill under way finishes before the next statement can start.</summary>
+    private async Task EndRunningAsync()
+    {
+        _running = null;
+        await _killing.ConfigureAwait(false);
+    }
+
+    /// <summary>The isolation variable: transaction_isolation from MySQL 5.7.20 and MariaDB 11.1, tx_isolation before (MySQL 8.0 removed it).</summary>
+    internal static string IsolationVariable(ServerProfile server) => server.Supports("transaction-isolation-variable") ? "transaction_isolation" : "tx_isolation";
+
     /// <summary>Reads the session's isolation level ("REPEATABLE-READ" becomes "REPEATABLE READ"), which the transaction probe repeats.</summary>
     private async Task ReadIsolationAsync(CancellationToken cancellationToken)
     {
-        var variable = Server.Supports("transaction-isolation-variable") ? "transaction_isolation" : "tx_isolation";
-        await using var command = new MySqlCommand($"SELECT @@SESSION.{variable}", _connection);
+        await using var command = new MySqlCommand($"SELECT @@SESSION.{IsolationVariable(Server)}", _connection);
         _isolation = ((string)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!).Replace('-', ' ');
     }
 
@@ -429,16 +454,21 @@ public sealed partial class MySqlSession : IDbSession
     {
         try
         {
-            await using var killer = _owned.OfType<MySqlDataSource>().First().CreateConnection();
-            await killer.OpenAsync().ConfigureAwait(false);
-            await using var kill = new MySqlCommand($"KILL QUERY {_connection.ServerThread}", killer);
-            await kill.ExecuteNonQueryAsync().ConfigureAwait(false);
+            await KillQueryAsync().ConfigureAwait(false);
             return true;
         }
         catch (Exception e) when (e is MySqlException or ObjectDisposedException or InvalidOperationException or IOException or System.Security.Authentication.AuthenticationException)
         {
             return false;
         }
+    }
+
+    private async Task KillQueryAsync()
+    {
+        await using var killer = _owned.OfType<MySqlDataSource>().First().CreateConnection();
+        await killer.OpenAsync().ConfigureAwait(false);
+        await using var kill = new MySqlCommand($"KILL QUERY {_connection.ServerThread}", killer);
+        await kill.ExecuteNonQueryAsync().ConfigureAwait(false);
     }
 
     public async Task<bool> PingAsync(CancellationToken cancellationToken = default)
@@ -480,7 +510,7 @@ public sealed partial class MySqlSession : IDbSession
         {
             if (level == IsolationLevel.Default)
             {
-                var variable = Server.Supports("transaction-isolation-variable") ? "transaction_isolation" : "tx_isolation";
+                var variable = IsolationVariable(Server);
                 await RunSilentAsync($"SET SESSION {variable} = @@GLOBAL.{variable}", cancellationToken).ConfigureAwait(false);
             }
             else

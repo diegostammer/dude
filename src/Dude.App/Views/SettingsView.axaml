@@ -79,6 +79,22 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
+          <TextBlock Text="{l:Tr Settings.SyntaxColors}" />
+          <ItemsControl ItemsSource="{Binding SyntaxColorRows}" Name="SyntaxColorRows">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemSpacing="12" LineSpacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SyntaxColorRow">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding Color}" Width="100" PlaceholderText="#RRGGBB" AutomationProperties.Name="{Binding Label}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <TextBlock Text="{l:Tr Settings.FallbackFonts}" />
           <TextBox AutomationProperties.Name="{l:Tr Settings.FallbackFonts}" c:SettingLock.Path="appearance.fallbackFontFamilies" Text="{Binding FallbackFontFamilies}" Width="520" HorizontalAlignment="Left" />
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.FallbackFontsHelp}" />
@@ -175,6 +191,10 @@
                          Width="160" HorizontalAlignment="Left" />
           <CheckBox IsChecked="{Binding UseEditorConfig}" Content="{l:Tr Settings.UseEditorConfig}" c:SettingLock.Path="text.useEditorConfig" />
           <CheckBox IsChecked="{Binding FormatSqlOnSave}" Content="{l:Tr Settings.FormatSqlOnSave}" c:SettingLock.Path="text.formatSqlOnSave" />
+          <TextBlock Text="{l:Tr Settings.FileAssociations}" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.FileAssociationsHelp}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.FileAssociations}" c:SettingLock.Path="text.fileAssociations" Text="{Binding FileAssociations, UpdateSourceTrigger=LostFocus}"
+                   AcceptsReturn="True" Height="90" Width="520" HorizontalAlignment="Left" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText=".prc = sql" />
           <TextBlock Text="{l:Tr Settings.OfflineDialect}" />
           <ComboBox AutomationProperties.Name="{l:Tr Settings.OfflineDialect}" c:SettingLock.Path="text.offlineDialect" ItemsSource="{Binding OfflineDialects}" SelectedItem="{Binding OfflineDialect}" MinWidth="240" />
         </StackPanel>
@@ -309,6 +329,9 @@
           <CheckBox IsChecked="{Binding AllowMultipleTabsPerObject}" Content="{l:Tr Settings.MultipleTabs}" c:SettingLock.Path="tabs.allowMultipleTabsPerObject" />
           <TextBlock Text="{l:Tr Settings.ClosedTabHistory}" />
           <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ClosedTabHistory}" c:SettingLock.Path="tabs.closedTabHistory" Value="{Binding ClosedTabHistory}" Minimum="0" Maximum="200" Width="160" HorizontalAlignment="Left" />
+          <CheckBox IsChecked="{Binding PreviewTabs}" Content="{l:Tr Settings.PreviewTabs}" c:SettingLock.Path="tabs.previewTabs" AutomationProperties.Name="{l:Tr Settings.PreviewTabs}" />
+          <TextBlock Text="{l:Tr Settings.MaxOpenTabs}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.MaxOpenTabs}" c:SettingLock.Path="tabs.maxOpenTabs" Value="{Binding MaxOpenTabs}" Minimum="0" Maximum="500" Width="160" HorizontalAlignment="Left" />
           <CheckBox IsChecked="{Binding FullDataSourceNames}" Content="{l:Tr Settings.FullDataSourceNames}" c:SettingLock.Path="tabs.fullDataSourceNames" AutomationProperties.Name="{l:Tr Settings.FullDataSourceNames}" />
           <TextBlock Text="{l:Tr Settings.LabelPattern}" />
           <TextBox AutomationProperties.Name="{l:Tr Settings.LabelPattern}" c:SettingLock.Path="tabs.labelPattern" Text="{Binding TabLabelPattern}" Width="420" HorizontalAlignment="Left"
@@ -441,11 +464,38 @@
           <TextBox AutomationProperties.Name="{l:Tr Settings.SharedFolders}" c:SettingLock.Path="connectivity.sharedFolders" Text="{Binding SharedFolders}" AcceptsReturn="True" Height="80" Width="520" HorizontalAlignment="Left" PlaceholderText="/mnt/team/databases" />
           <Button Content="{l:Tr Settings.AddSharedFolder}" Command="{Binding AddSharedFolderCommand}" AutomationProperties.Name="{l:Tr Settings.AddSharedFolder}" HorizontalAlignment="Left" />
           <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.SharedFoldersHelp}" />
+          <CheckBox IsChecked="{Binding ConfirmCommandLineConnections}" Content="{l:Tr Settings.ConfirmCommandLineConnections}" c:SettingLock.Path="connectivity.confirmCommandLineConnections"
+                    AutomationProperties.Name="{l:Tr Settings.ConfirmCommandLineConnections}" />
+          <TextBlock Text="{l:Tr Settings.ServerAliases}" />
+          <TextBox Text="{Binding ServerAliases}" AcceptsReturn="True" MinHeight="70" MaxWidth="640" HorizontalAlignment="Stretch" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                   PlaceholderText="sqlserver:prod = db1\SQLEXPRESS,1433" c:SettingLock.Path="connectivity.serverAliases" AutomationProperties.Name="{l:Tr Settings.ServerAliases}" />
+          <TextBlock Text="{Binding AliasProblems}" Classes="error" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
+                     IsVisible="{Binding AliasProblems, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.ServerAliasesHelp}" />
+          <TextBlock Text="{l:Tr Settings.ClientAliases}" IsVisible="{Binding HasClientAliases}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
+          <TextBox Text="{Binding ClientAliases, Mode=OneWay}" IsReadOnly="True" IsVisible="{Binding HasClientAliases}" AcceptsReturn="True" MaxWidth="640" HorizontalAlignment="Stretch"
+                   FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Settings.ClientAliases}" />
         </StackPanel>
 
         <!-- Startup -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=startup}">
           <CheckBox IsChecked="{Binding ShowWelcomeOnStartup}" Content="{l:Tr Settings.ShowWelcome}" c:SettingLock.Path="startup.showWelcomeOnStartup" />
+          <CheckBox IsChecked="{Binding ShowExplorerOnStartup}" Content="{l:Tr Settings.ShowExplorer}" c:SettingLock.Path="startup.showExplorerOnStartup"
+                    AutomationProperties.Name="{l:Tr Settings.ShowExplorer}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="{l:Tr Settings.ConnectionsLayout}" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding ConnectionsLayouts}" SelectedItem="{Binding ConnectionsLayout}" MinWidth="200" c:SettingLock.Path="startup.connectionsLayout"
+                      AutomationProperties.Name="{l:Tr Settings.ConnectionsLayout}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.ConnectionsLayoutHelp}" />
+          <CheckBox IsChecked="{Binding SelectLastConnection}" Content="{l:Tr Settings.SelectLastConnection}" c:SettingLock.Path="startup.selectLastConnection"
+                    AutomationProperties.Name="{l:Tr Settings.SelectLastConnection}" />
           <CheckBox IsChecked="{Binding RestoreLayout}" Content="{l:Tr Settings.RestoreLayout}" c:SettingLock.Path="startup.restoreLayout" />
           <CheckBox IsChecked="{Binding ReopenLastWorkspace}" Content="{l:Tr Settings.ReopenWorkspace}" c:SettingLock.Path="startup.reopenLastWorkspace" />
           <CheckBox IsChecked="{Binding AllowMultipleInstances}" Content="{l:Tr Settings.MultipleInstances}" c:SettingLock.Path="startup.allowMultipleInstances" />

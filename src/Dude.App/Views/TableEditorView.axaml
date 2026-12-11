@@ -164,6 +164,9 @@
                 ToolTip.Tip="{l:Tr Table.DeleteView}" AutomationProperties.Name="{l:Tr Table.DeleteView}">
           <c:Icon Kind="Trash" />
         </Button>
+        <ToggleButton Classes="icon" IsChecked="{Binding ShowQueryPanes}" ToolTip.Tip="{l:Tr Table.QueryPanes}" AutomationProperties.Name="{l:Tr Table.QueryPanes}">
+          <c:Icon Kind="SlidersHorizontal" />
+        </ToggleButton>
         <Button Name="KeyButton" Height="26" Padding="6,0" Margin="4,0" ToolTip.Tip="{l:Tr Table.ChooseKey}" AutomationProperties.Name="{l:Tr Table.ChooseKey}">
           <StackPanel Orientation="Horizontal" Spacing="4">
             <c:Icon Kind="KeyRound" />
@@ -186,6 +189,53 @@
       </Button>
     </Grid>
 
+    <!-- The SQL and criteria panes: the query behind the rows, edited as SQL or as a condition and sort per column -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding ShowQueryPanes}" Margin="6,2" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4">
+      <Grid ColumnDefinitions="*,8,*">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,4,0,0">
+            <Button Content="{l:Tr Table.ApplyCriteria}" Command="{Binding ApplyCriteriaCommand}" AutomationProperties.Name="{l:Tr Table.ApplyCriteria}" />
+          </StackPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="140,*,130,50" Margin="0,0,0,2">
+            <TextBlock Text="{l:Tr Table.CriteriaColumn}" Classes="muted" />
+            <TextBlock Grid.Column="1" Text="{l:Tr Table.CriteriaFilter}" Classes="muted" />
+            <TextBlock Grid.Column="2" Text="{l:Tr Table.CriteriaSort}" Classes="muted" />
+            <TextBlock Grid.Column="3" Text="{l:Tr Table.CriteriaOrder}" Classes="muted" />
+          </Grid>
+          <ScrollViewer MaxHeight="180">
+            <ItemsControl ItemsSource="{Binding Criteria}" AutomationProperties.Name="{l:Tr Table.Criteria}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:GridCriterionRow">
+                  <Grid ColumnDefinitions="140,*,130,50" Margin="0,1">
+                    <TextBlock Text="{Binding Column}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBox Grid.Column="1" Text="{Binding Filter}" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="{l:Tr Table.CriteriaHint}"
+                             AutomationProperties.Name="{Binding FilterName}" />
+                    <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:TableEditorViewModel.CriterionSorts}" SelectedItem="{Binding Sort}" HorizontalAlignment="Stretch" Margin="4,0"
+                              AutomationProperties.Name="{Binding SortName}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Grid.Column="3" Text="{Binding SortOrder}" IsVisible="{Binding HasSort}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+        <DockPanel Grid.Column="2">
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+            <Button Content="{l:Tr Table.ApplyQuery}" Command="{Binding ApplyQueryTextCommand}" AutomationProperties.Name="{l:Tr Table.ApplyQuery}" />
+            <TextBlock Text="{Binding QueryError}" Classes="error" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </StackPanel>
+          <TextBox Text="{Binding QueryText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                   AutomationProperties.Name="{l:Tr Table.QuerySql}" />
+        </DockPanel>
+      </Grid>
+    </Border>
+
     <!-- Filters on the loaded rows -->
     <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,240,*,Auto,Auto" Margin="6,2,6,4">
       <c:Icon Kind="Funnel" Margin="0,0,6,0" VerticalAlignment="Center" />
@@ -200,7 +250,7 @@
 
     <!-- Find in the loaded cells -->
     <Border DockPanel.Dock="Top" IsVisible="{Binding IsFindOpen}" BorderThickness="0,1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="6,3">
-      <StackPanel Orientation="Horizontal" Spacing="4">
+      <WrapPanel ItemSpacing="4" LineSpacing="3">
         <TextBox Name="FindBox" Width="240" Text="{Binding FindText}" PlaceholderText="{l:Tr Table.FindHint}" AutomationProperties.Name="{l:Tr Table.FindText}" />
         <Button Classes="icon" Command="{Binding FindPreviousCommand}" ToolTip.Tip="{l:Tr Table.FindPrevious}" AutomationProperties.Name="{l:Tr Table.FindPrevious}">
           <c:Icon Kind="ChevronLeft" />
@@ -208,11 +258,24 @@
         <Button Classes="icon" Command="{Binding FindNextCommand}" ToolTip.Tip="{l:Tr Table.FindNext}" AutomationProperties.Name="{l:Tr Table.FindNext}">
           <c:Icon Kind="ChevronRight" />
         </Button>
+        <ComboBox ItemsSource="{Binding FindHistory}" SelectedItem="{Binding FindHistoryChoice}" Width="34" ToolTip.Tip="{l:Tr Table.FindHistory}" AutomationProperties.Name="{l:Tr Table.FindHistory}" />
+        <ToggleButton Content="Aa" Padding="6,2" IsChecked="{Binding FindMatchCase}" ToolTip.Tip="{l:Tr Files.MatchCase}" AutomationProperties.Name="{l:Tr Files.MatchCase}" />
+        <ToggleButton Content="W" Padding="6,2" IsChecked="{Binding FindWholeWord}" ToolTip.Tip="{l:Tr Table.FindWholeWord}" AutomationProperties.Name="{l:Tr Table.FindWholeWord}" />
+        <ToggleButton Content=".*" Padding="6,2" IsChecked="{Binding FindRegex}" ToolTip.Tip="{l:Tr Files.Regex}" AutomationProperties.Name="{l:Tr Files.Regex}" />
+        <ToggleButton Padding="6,2" IsChecked="{Binding FindInSelection}" ToolTip.Tip="{l:Tr Table.FindInSelection}" AutomationProperties.Name="{l:Tr Table.FindInSelection}">
+          <c:Icon Kind="TextCursorInput" />
+        </ToggleButton>
+        <ToggleButton Padding="6,2" IsChecked="{Binding FindFilterRows}" ToolTip.Tip="{l:Tr Table.FindFilterRows}" AutomationProperties.Name="{l:Tr Table.FindFilterRows}">
+          <c:Icon Kind="Funnel" />
+        </ToggleButton>
+        <TextBox Width="160" Text="{Binding ReplaceText}" PlaceholderText="{l:Tr Files.ReplaceWith}" IsVisible="{Binding CanEdit}" AutomationProperties.Name="{l:Tr Files.ReplaceWith}" />
+        <Button Padding="8,2" Content="{l:Tr Files.Replace}" Command="{Binding ReplaceCommand}" IsVisible="{Binding CanEdit}" AutomationProperties.Name="{l:Tr Files.Replace}" />
+        <Button Padding="8,2" Content="{l:Tr Files.ReplaceAll}" Command="{Binding ReplaceAllCommand}" IsVisible="{Binding CanEdit}" AutomationProperties.Name="{l:Tr Files.ReplaceAll}" />
         <TextBlock Text="{Binding FindStatus}" Classes="muted" VerticalAlignment="Center" />
         <Button Classes="icon" Command="{Binding CloseFindCommand}" ToolTip.Tip="{l:Tr Table.CloseFind}" AutomationProperties.Name="{l:Tr Table.CloseFind}">
           <c:Icon Kind="X" />
         </Button>
-      </StackPanel>
+      </WrapPanel>
     </Border>
 
     <!-- The pager, when the settings put it under the grid -->
@@ -541,6 +604,7 @@
               <MenuItem Name="CopyJson" Header="{l:Tr Table.CopyJson}" />
               <MenuItem Header="{l:Tr Table.OpenSave}">
                 <MenuItem Name="OpenValue" Header="{l:Tr Table.OpenValue}" />
+                <MenuItem Name="OpenXmlEditor" Header="{l:Tr Table.OpenXmlEditor}" />
                 <MenuItem Name="ShowOnMap" Header="{l:Tr Table.ShowOnMap}" />
                 <MenuItem Name="OpenOnlineMap" Header="{l:Tr Table.OpenOnlineMap}" />
                 <MenuItem Name="LoadFull" Header="{l:Tr Table.LoadFull}" />

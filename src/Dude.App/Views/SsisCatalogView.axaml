@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:t="using:Dude.Tools.SqlServer"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.SsisCatalogView"
+             x:DataType="vm:SsisCatalogViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <Button Content="{l:Tr Ssis.CreateFolder}" Command="{Binding CreateFolderCommand}" IsEnabled="{Binding HasCatalog}" AutomationProperties.Name="{l:Tr Ssis.CreateFolder}" />
+        <Button Content="{l:Tr Ssis.Deploy}" Command="{Binding DeployCommand}" IsEnabled="{Binding FolderName, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="{l:Tr Ssis.Deploy}" />
+        <Button Content="{l:Tr Ssis.CreateEnvironment}" Command="{Binding CreateEnvironmentCommand}" IsEnabled="{Binding FolderName, Converter={x:Static ObjectConverters.IsNotNull}}"
+                AutomationProperties.Name="{l:Tr Ssis.CreateEnvironment}" />
+        <Button Content="{l:Tr Ssis.Delete}" Command="{Binding DeleteCommand}" IsEnabled="{Binding CanDelete}" AutomationProperties.Name="{l:Tr Ssis.Delete}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextWrapping="Wrap" />
+      </WrapPanel>
+    </Border>
+    <Grid RowDefinitions="*,4,*">
+      <Grid ColumnDefinitions="260,4,*">
+        <TreeView ItemsSource="{Binding Nodes}" SelectedItem="{Binding Selected}" Margin="6" AutomationProperties.Name="{l:Tr Ssis.Catalog}">
+          <TreeView.ItemTemplate>
+            <TreeDataTemplate ItemsSource="{Binding Children}" x:DataType="vm:SsisNode">
+              <TextBlock Text="{Binding Label}" />
+            </TreeDataTemplate>
+          </TreeView.ItemTemplate>
+        </TreeView>
+        <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+        <ScrollViewer Grid.Column="2" Margin="6">
+          <StackPanel Spacing="6">
+            <WrapPanel ItemSpacing="6" IsVisible="{Binding IsFolder}">
+              <Button Content="{l:Tr Ssis.Describe}" Command="{Binding DescribeFolderCommand}" AutomationProperties.Name="{l:Tr Ssis.Describe}" />
+            </WrapPanel>
+
+            <!-- Parameters of the project or package -->
+            <StackPanel Spacing="4" IsVisible="{Binding HasParameters}">
+              <TextBlock Text="{l:Tr MsReports.Parameters}" FontWeight="SemiBold" />
+              <DataGrid ItemsSource="{Binding Parameters}" SelectedItem="{Binding Parameter}" IsReadOnly="True" MaxHeight="200" GridLinesVisibility="Horizontal"
+                        AutomationProperties.Name="{l:Tr MsReports.Parameters}">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="{l:Tr Templates.Parameter}" Binding="{Binding Name}" x:DataType="t:SsisParameter" />
+                  <DataGridTextColumn Header="{l:Tr Console.FieldType}" Binding="{Binding DataType}" x:DataType="t:SsisParameter" />
+                  <DataGridTextColumn Header="{l:Tr Inspector.Value}" Binding="{Binding Value}" x:DataType="t:SsisParameter" />
+                </DataGrid.Columns>
+              </DataGrid>
+              <WrapPanel ItemSpacing="6" LineSpacing="4" IsEnabled="{Binding HasParameter}">
+                <TextBox Text="{Binding ParameterValue}" Width="220" PlaceholderText="{l:Tr Inspector.Value}" AutomationProperties.Name="{l:Tr Ssis.ParameterValue}" />
+                <Button Content="{l:Tr Ssis.SetParameter}" Command="{Binding SetParameterCommand}" AutomationProperties.Name="{l:Tr Ssis.SetParameter}" />
+                <ComboBox ItemsSource="{Binding ReferencedVariables}" SelectedItem="{Binding ParameterVariable}" MinWidth="180" PlaceholderText="{l:Tr Ssis.Variable}"
+                          AutomationProperties.Name="{l:Tr Ssis.Variable}" />
+                <Button Content="{l:Tr Ssis.UseVariable}" Command="{Binding UseVariableCommand}" AutomationProperties.Name="{l:Tr Ssis.UseVariable}" />
+                <Button Content="{l:Tr Ssis.ClearParameter}" Command="{Binding ClearParameterCommand}" AutomationProperties.Name="{l:Tr Ssis.ClearParameter}" />
+              </WrapPanel>
+            </StackPanel>
+
+            <!-- Environment references of the project -->
+            <StackPanel Spacing="4" IsVisible="{Binding IsProject}">
+              <TextBlock Text="{l:Tr Ssis.References}" FontWeight="SemiBold" />
+              <ListBox ItemsSource="{Binding References}" SelectedItem="{Binding Reference}" MaxHeight="120" AutomationProperties.Name="{l:Tr Ssis.References}" />
+              <WrapPanel ItemSpacing="6" LineSpacing="4">
+                <ComboBox ItemsSource="{Binding Environments}" SelectedItem="{Binding ReferenceEnvironment}" MinWidth="220" PlaceholderText="{l:Tr Ssis.Environment}"
+                          AutomationProperties.Name="{l:Tr Ssis.Environment}" />
+                <Button Content="{l:Tr Ssis.AddReference}" Command="{Binding AddReferenceCommand}" AutomationProperties.Name="{l:Tr Ssis.AddReference}" />
+                <Button Content="{l:Tr Ssis.RemoveReference}" Command="{Binding RemoveReferenceCommand}" IsEnabled="{Binding HasReference}" AutomationProperties.Name="{l:Tr Ssis.RemoveReference}" />
+              </WrapPanel>
+            </StackPanel>
+
+            <!-- Running the package -->
+            <StackPanel Spacing="4" IsVisible="{Binding IsPackage}">
+              <TextBlock Text="{l:Tr Ssis.Execute}" FontWeight="SemiBold" />
+              <WrapPanel ItemSpacing="6" LineSpacing="4">
+                <ComboBox ItemsSource="{Binding ExecuteReferences}" SelectedIndex="{Binding ExecuteReference}" MinWidth="200" AutomationProperties.Name="{l:Tr Ssis.ExecuteEnvironment}" />
+                <ComboBox ItemsSource="{x:Static vm:SsisCatalogViewModel.LoggingLevels}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding LoggingLevel}" MinWidth="140"
+                          AutomationProperties.Name="{l:Tr Ssis.LoggingLevel}" ToolTip.Tip="{l:Tr Ssis.LoggingLevel}" />
+                <CheckBox IsChecked="{Binding Use32Bit}" Content="{l:Tr Agent.Use32Bit}" AutomationProperties.Name="{l:Tr Agent.Use32Bit}" />
+                <CheckBox IsChecked="{Binding Synchronized}" Content="{l:Tr Ssis.Synchronized}" AutomationProperties.Name="{l:Tr Ssis.Synchronized}" />
+                <Button Classes="accent" Content="{l:Tr Ssis.Execute}" Command="{Binding ExecuteCommand}" AutomationProperties.Name="{l:Tr Ssis.Execute}" />
+              </WrapPanel>
+            </StackPanel>
+
+            <!-- Variables of the environment -->
+            <StackPanel Spacing="4" IsVisible="{Binding IsEnvironment}">
+              <TextBlock Text="{l:Tr Variables.List}" FontWeight="SemiBold" />
+              <DataGrid ItemsSource="{Binding Variables}" SelectedItem="{Binding Variable}" IsReadOnly="True" MaxHeight="200" GridLinesVisibility="Horizontal"
+                        AutomationProperties.Name="{l:Tr Variables.List}">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="{l:Tr Ssis.Variable}" Binding="{Binding Name}" x:DataType="t:SsisVariable" />
+                  <DataGridTextColumn Header="{l:Tr Console.FieldType}" Binding="{Binding Type}" x:DataType="t:SsisVariable" />
+                  <DataGridTextColumn Header="{l:Tr Inspector.Value}" Binding="{Binding Value}" x:DataType="t:SsisVariable" />
+                  <DataGridCheckBoxColumn Header="{l:Tr Ssis.Sensitive}" Binding="{Binding Sensitive}" x:DataType="t:SsisVariable" />
+                  <DataGridTextColumn Header="{l:Tr Agent.Description}" Binding="{Binding Description}" x:DataType="t:SsisVariable" />
+                </DataGrid.Columns>
+              </DataGrid>
+              <WrapPanel ItemSpacing="6" LineSpacing="4">
+                <TextBox Text="{Binding VariableName}" Width="160" PlaceholderText="{l:Tr Ssis.Variable}" AutomationProperties.Name="{l:Tr Ssis.VariableName}" />
+                <ComboBox ItemsSource="{x:Static vm:SsisCatalogViewModel.Types}" SelectedItem="{Binding VariableType}" MinWidth="110" AutomationProperties.Name="{l:Tr Console.FieldType}" />
+                <TextBox Text="{Binding VariableValue}" Width="160" PlaceholderText="{l:Tr Inspector.Value}" AutomationProperties.Name="{l:Tr Ssis.VariableValue}" />
+                <CheckBox IsChecked="{Binding VariableSensitive}" Content="{l:Tr Ssis.Sensitive}" AutomationProperties.Name="{l:Tr Ssis.Sensitive}" />
+                <TextBox Text="{Binding VariableDescription}" Width="200" PlaceholderText="{l:Tr Agent.Description}" AutomationProperties.Name="{l:Tr Agent.Description}" />
+                <Button Content="{l:Tr Ssis.AddVariable}" Command="{Binding AddVariableCommand}" AutomationProperties.Name="{l:Tr Ssis.AddVariable}" />
+                <Button Content="{l:Tr Ssis.DeleteVariable}" Command="{Binding DeleteVariableCommand}" IsEnabled="{Binding HasVariable}" AutomationProperties.Name="{l:Tr Ssis.DeleteVariable}" />
+              </WrapPanel>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+      <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+      <TabControl Grid.Row="2" Margin="6,0,6,6">
+        <TabItem Header="{l:Tr Ssis.Executions}" AutomationProperties.Name="{l:Tr Ssis.Executions}">
+          <Grid ColumnDefinitions="*,4,*">
+            <DockPanel>
+              <WrapPanel DockPanel.Dock="Top" ItemSpacing="6" Margin="0,4">
+                <Button Content="{l:Tr Ssis.RefreshReports}" Command="{Binding RefreshReportsCommand}" AutomationProperties.Name="{l:Tr Ssis.RefreshReports}" />
+                <Button Content="{l:Tr Agent.Stop}" Command="{Binding StopCommand}" IsEnabled="{Binding CanStop}" AutomationProperties.Name="{l:Tr Agent.Stop}" />
+              </WrapPanel>
+              <DataGrid ItemsSource="{Binding Executions}" SelectedItem="{Binding Execution}" IsReadOnly="True" GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Ssis.Executions}">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="ID" Binding="{Binding Id}" x:DataType="vm:SsisExecutionRow" />
+                  <DataGridTextColumn Header="{l:Tr Ssis.Package}" Binding="{Binding Package}" x:DataType="vm:SsisExecutionRow" />
+                  <DataGridTextColumn Header="{l:Tr Agent.Status}" Binding="{Binding Status}" x:DataType="vm:SsisExecutionRow" />
+                  <DataGridTextColumn Header="{l:Tr MsReports.Col.started}" Binding="{Binding Start}" x:DataType="vm:SsisExecutionRow" />
+                  <DataGridTextColumn Header="{l:Tr Ssis.End}" Binding="{Binding End}" x:DataType="vm:SsisExecutionRow" />
+                  <DataGridTextColumn Header="{l:Tr Ssis.ExecutedAs}" Binding="{Binding ExecutedAs}" x:DataType="vm:SsisExecutionRow" />
+                </DataGrid.Columns>
+              </DataGrid>
+            </DockPanel>
+            <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+            <c:TextTableGrid Grid.Column="2" Table="{Binding Messages}" AutomationProperties.Name="{l:Tr Ssis.Messages}" />
+          </Grid>
+        </TabItem>
+        <TabItem Header="{l:Tr Properties.Title}" AutomationProperties.Name="{l:Tr Properties.Title}">
+          <DockPanel>
+            <WrapPanel DockPanel.Dock="Top" ItemSpacing="6" Margin="0,4">
+              <TextBox Text="{Binding PropertyName}" Width="240" AutomationProperties.Name="{l:Tr Inspector.Property}" />
+              <TextBox Text="{Binding PropertyValue}" Width="160" PlaceholderText="{l:Tr Inspector.Value}" AutomationProperties.Name="{l:Tr Ssis.PropertyValue}" />
+              <Button Content="{l:Tr Ssis.Configure}" Command="{Binding ConfigureCommand}" AutomationProperties.Name="{l:Tr Ssis.Configure}" />
+            </WrapPanel>
+            <c:TextTableGrid Table="{Binding Properties}" AutomationProperties.Name="{l:Tr Properties.Title}" />
+          </DockPanel>
+        </TabItem>
+      </TabControl>
+    </Grid>
+  </DockPanel>
+</UserControl>

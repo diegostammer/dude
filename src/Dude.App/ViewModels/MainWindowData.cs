@@ -24,7 +24,15 @@ public sealed partial class MainWindowViewModel
         editor.OpenTableRequested += (_, target) => OpenTableFiltered(editor.Source, target.Table, target.Where);
         editor.CompareRequested += (_, other) => OpenCompare(editor.Source, editor.Table, other);
         editor.MapRequested += (_, map) => Factory.OpenDocument(map);
+        editor.XmlEditorRequested += (_, xml) => Factory.OpenDocument(Wire(xml));
         return editor;
+    }
+
+    /// <summary>Connects an XML editor to the window: the file picker for schemas.</summary>
+    private XmlEditorViewModel Wire(XmlEditorViewModel xml)
+    {
+        xml.PickFile = PickFileAsync;
+        return xml;
     }
 
     /// <summary>Opens a data editor at the row whose key has a value (a goto query magic without a column).</summary>

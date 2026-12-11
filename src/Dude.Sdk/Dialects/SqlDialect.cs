@@ -96,6 +96,39 @@ public class SqlDialect
     /// <summary>The mysql client's \g (send) and \G (send, show the rows vertically) end a statement wherever they stand.</summary>
     public bool ClientTerminators { get; init; }
 
+    /// <summary>Money constants: a currency symbol before a number ($12.50, £3, €-1.5), as in SQL Server.</summary>
+    public bool MoneyLiterals { get; init; }
+
+    /// <summary>
+    /// #name and ##name are names (local and global temporary tables), and @, # and $ may follow the first character of
+    /// a name, as in SQL Server.
+    /// </summary>
+    public bool TempTableNames { get; init; }
+
+    /// <summary>
+    /// @name is a local variable (declared with DECLARE, or a routine's parameter) and @@name a system function
+    /// (@@ROWCOUNT), as in SQL Server; both read as <c>ServerVariable</c> tokens.
+    /// </summary>
+    public bool LocalVariables { get; init; }
+
+    /// <summary>
+    /// sqlcmd scripting: lines starting with ":" are commands (:setvar, :r, :connect, :on error, :out), "!!" lines run
+    /// operating system commands, and $(name) is a scripting variable.
+    /// </summary>
+    public bool SqlCmdCommands { get; init; }
+
+    /// <summary>
+    /// Statements need no terminator: a batch holds many statements, told apart by the words that start them (SQL
+    /// Server). Batches end at <see cref="BatchSeparator"/>.
+    /// </summary>
+    public bool OptionalTerminators { get; init; }
+
+    /// <summary>
+    /// The <see cref="LimitClause"/> is only valid after an ORDER BY (SQL Server's OFFSET … FETCH): queries without an
+    /// order of their own add "ORDER BY (SELECT NULL)" before it.
+    /// </summary>
+    public bool LimitNeedsOrderBy { get; init; }
+
     /// <summary>The product of the server the text is written for ("MySQL", "MariaDB"); null when not tied to a server.</summary>
     public string? Product { get; init; }
 
@@ -180,14 +213,15 @@ public class SqlDialect
             return true;
         }
 
-        if (!(char.IsAsciiLetter(identifier[0]) || identifier[0] == '_'))
+        // SQL Server's temporary tables (#t, ##t) are plain names, which may also hold # and @.
+        if (!(char.IsAsciiLetter(identifier[0]) || identifier[0] == '_' || (TempTableNames && identifier[0] == '#')))
         {
             return true;
         }
 
         foreach (var c in identifier)
         {
-            if (!(char.IsAsciiLetterOrDigit(c) || c == '_' || c == '$'))
+            if (!(char.IsAsciiLetterOrDigit(c) || c == '_' || c == '$' || (TempTableNames && c is '#' or '@')))
             {
                 return true;
             }

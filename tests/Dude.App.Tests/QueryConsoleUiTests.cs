@@ -1003,8 +1003,10 @@ public class QueryConsoleUiTests(PostgresUi pg)
 
         // The diagram, zoomed; the text form; statistics per operation and table.
         u.Click(h.In<TabItem>(console, T("Plan.Diagram")));
-        u.Click(h.In<Slider>(console, T("Plan.Zoom")));
-        plan.Zoom.ShouldNotBe(1);
+        // Clicked towards its right end: the slider reaches down to 10 % now, so its middle is about where 100 % sits.
+        var zoom = h.In<Slider>(console, T("Plan.Zoom"));
+        u.ClickAt(zoom, new Point(zoom.Bounds.Width - 4, zoom.Bounds.Height / 2));
+        plan.Zoom.ShouldBeGreaterThan(1);
         u.Click(h.ViewOf(console).GetVisualDescendants().OfType<Dude.App.Controls.PlanDiagram>().Single());
         h.Screenshot("81-plan-diagram");
         u.Click(h.In<TabItem>(console, T("Plan.Text")));

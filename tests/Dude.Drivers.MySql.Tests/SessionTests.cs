@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Editing;
@@ -239,6 +240,25 @@ public abstract class SessionTests(ServerFixture server)
         events.OfType<RequestCompleted>().Single().Cancelled.ShouldBeTrue();
         session.IsOpen.ShouldBeFalse();
         (await session.KillAsync()).ShouldBeFalse("a closed session has no data source to open a second connection from");
+    }
+
+    [Fact]
+    public async Task Leaving_while_the_batch_still_runs_stops_the_rest_of_it()
+    {
+        await using var session = await server.OpenAsync();
+        var batch = string.Join("; ", Enumerable.Range(1, 12).Select(i => $"SELECT {i} AS a")) + "; DO SLEEP(30); SELECT 2";
+        var left = Stopwatch.StartNew();
+        await foreach (var e in session.ExecuteAsync(batch, null, Ct))
+        {
+            if (e is ResultSetStarted)
+            {
+                await Task.Delay(500, Ct); // the next events wait unread meanwhile
+                break;
+            }
+        }
+
+        left.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20), "the rest of the batch is stopped, not waited for");
+        L((await RowsAsync(session, "SELECT 7"))[0][0]).ShouldBe(7);
     }
 
     [Fact]
@@ -506,6 +526,109 @@ public abstract class SessionTests(ServerFixture server)
         (await session.PingAsync(Ct)).ShouldBeFalse();
         await session.DisposeAsync();
         Should.Throw<ObjectDisposedException>(() => session.ExecuteAsync("SELECT 1", null, Ct).GetAsyncEnumerator(Ct).MoveNextAsync().AsTask().GetAwaiter().GetResult());
+    }
+
+    [Fact]
+    [Feature("EXEC-0010")]
+    public async Task The_token_of_the_call_and_of_the_enumerator_both_reach_the_request()
+    {
+        await using var session = await server.OpenAsync();
+        using var enumeration = new CancellationTokenSource();
+        var events = new List<ExecutionEvent>();
+        await foreach (var e in session.ExecuteAsync("SELECT 1", null, Ct).WithCancellation(enumeration.Token))
+        {
+            events.Add(e);
+        }
+
+        events.OfType<RequestCompleted>().Single().Error.ShouldBeNull();
+
+        // Either token cancels: the enumerator's stops the request before it starts.
+        await enumeration.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var e in session.ExecuteAsync("SELECT 1", null, Ct).WithCancellation(enumeration.Token))
+            {
+                events.Add(e);
+            }
+        });
+        (await RowsAsync(session, "SELECT 1"))[0][0].ShouldNotBeNull("the session is free again");
+    }
+
+    [Fact]
+    [Feature("CONN-0225")]
+    public async Task A_session_whose_connection_is_killed_reports_it_and_fails_the_next_request()
+    {
+        await using var killer = await server.OpenAsync();
+        await using var victim = await server.OpenAsync();
+        var run = RunAsync(victim, "SELECT SLEEP(10)");
+        await Task.Delay(500, Ct);
+        await OkAsync(killer, $"KILL {victim.SessionId}");
+        var killed = (await run).OfType<RequestCompleted>().Single();
+        killed.Error.ShouldNotBeNull();
+        var next = (await RunAsync(victim, "SELECT 1")).OfType<RequestCompleted>().Single();
+        next.Error.ShouldNotBeNull("the connection is gone");
+        victim.IsOpen.ShouldBeFalse();
+        (await victim.PingAsync(Ct)).ShouldBeFalse();
+
+        // An analysis whose connection is killed fails without trying to roll back on it (where the server measures plans).
+        if (killer.Server.Supports("explain-analyze"))
+        {
+            await using var analyzed = await server.OpenAsync();
+            var explain = analyzed.ExplainAsync("SELECT SLEEP(10)", new Dude.Sdk.Plans.ExplainOptions { Analyze = true }, Ct);
+            await Task.Delay(500, Ct);
+            await OkAsync(killer, $"KILL {analyzed.SessionId}");
+            await Should.ThrowAsync<MySqlException>(() => explain);
+            analyzed.IsOpen.ShouldBeFalse();
+        }
+
+        // A request that ends its own connection: the error is reported, and the transaction probe after it finds the connection gone.
+        await using var suicidal = await server.OpenAsync();
+        var own = (await RunAsync(suicidal, "KILL CONNECTION_ID()")).OfType<RequestCompleted>().Single();
+        own.Error.ShouldNotBeNull();
+        suicidal.IsOpen.ShouldBeFalse();
+    }
+
+    [Fact]
+    [Feature("EXEC-0010")]
+    public async Task Null_parameters_bind_as_null_and_a_value_the_library_cannot_send_fails_the_request()
+    {
+        await using var session = await server.OpenAsync();
+        var rows = (await OkAsync(session, "SELECT ? IS NULL, @named IS NULL", new ExecutionOptions { Parameters = [new QueryParameter(null, null), new QueryParameter("@named", null)] }))
+            .OfType<RowsChunk>().Single().Rows;
+        rows[0].Select(L).ShouldBe([1L, 1L]);
+        await Should.ThrowAsync<NotSupportedException>(() => RunAsync(session, "SELECT ?", new ExecutionOptions { Parameters = [new QueryParameter(null, new Uri("https://x"))] }));
+        (await RowsAsync(session, "SELECT 1"))[0][0].ShouldNotBeNull("the session is free again");
+    }
+
+    [Fact]
+    [Feature("CONN-0225")]
+    public async Task The_probe_reads_null_values_as_empty_and_a_password_changes_through_alter_user_or_set_password()
+    {
+        await using (var connection = new MySqlConnection(MySqlDriver.ConnectionString(server.Settings).ConnectionString))
+        {
+            await connection.OpenAsync(Ct);
+            (await MySqlServerProbe.RowsAsync(connection, "SELECT NULL, 'x'", Ct)).Single().ShouldBe([string.Empty, "x"]);
+        }
+
+        await using var root = await server.OpenAsync();
+        await RunAsync(root, "DROP USER 'pw_user'@'%'");
+        await OkAsync(root, "CREATE USER 'pw_user'@'%' IDENTIFIED BY 'pw-old-1'");
+        try
+        {
+            var settings = server.Settings with { User = "pw_user", Password = "pw-old-1", Database = null };
+            await using (var own = new MySqlConnection(MySqlDriver.ConnectionString(settings).ConnectionString))
+            {
+                await own.OpenAsync(Ct);
+                await MySqlSession.ChangeExpiredPasswordAsync(own, "pw-new-1", Ct);
+            }
+
+            await using var changed = await server.OpenAsync(settings with { Password = "pw-new-1" });
+            changed.IsOpen.ShouldBeTrue();
+        }
+        finally
+        {
+            await OkAsync(root, "DROP USER 'pw_user'@'%'");
+        }
     }
 
     [Fact]

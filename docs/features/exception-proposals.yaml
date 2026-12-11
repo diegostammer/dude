@@ -77,7 +77,6 @@ EXTN-0014: {decision: approved, proposal: equivalent, reason: "DUDE plugin manag
 EXTN-0029: {decision: approved, proposal: implement, reason: "Remote file browser (SFTP/S3) for scripts and dumps (M9)."}
 EXTN-0048: {decision: approved, proposal: equivalent, reason: "dotnet new plugin template, signing tool and plugin index (M8)."}
 EXTN-0058: {decision: approved, proposal: implement, reason: "ORDS is configured through PL/SQL packages in the database (M5)."}
-PLAT-0002: {decision: approved, proposal: equivalent, reason: "Arc-enabled SQL Managed Instance connects as a normal SQL Server endpoint; Arc control plane is Azure-only."}
 PLAT-0007: {decision: approved, proposal: implement, reason: "False positive: Windows, Linux and macOS builds (M1)."}
 PLAT-0014: {decision: approved, proposal: equivalent, reason: "No JVM: .NET runtime/GC settings at launch."}
 PLAT-0027: {decision: approved, proposal: equivalent, reason: "Startup options: workspace path, language, runtime settings."}
@@ -121,6 +120,12 @@ CONN-0231: {decision: approved, proposal: implement, reason: "Native Kerberos au
 CONN-0215: {decision: proposed, proposal: equivalent, reason: "DUDE ships one managed client library (MySqlConnector, MIT) for MySQL and MariaDB, with every protocol option exposed; choosing a native libmysql/libmariadb is not needed."}
 EXTN-0057: {decision: proposed, proposal: equivalent, reason: "MySQL Utilities reached end of life and is replaced by MySQL Shell; DUDE opens MySQL Shell with the current session instead."}
 
+# M4 triage: decided by the owner on 2026-12-05.
+PLAT-0002: {decision: approved, proposal: implement, reason: "Owner decision 2026-12-05: build Azure Arc data services (M4) (was approved as equivalent on 2026-12-01: connect only); tested against simulated Azure services, live with opt-in credentials."}
+EXTN-0008: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-05: third-party commercial extensions (SQL Prompt, IntelliCode, Plan Explorer, Idera) are other vendors' products; DUDE builds its own formatting, completion, plan analysis and monitoring."}
+ADMN-0001: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-05: the Admin Pack is an extension bundle; DUDE has its parts built in (Agent, Profiler, import, DACPAC, schema compare) (M4)."}
+EXTN-0073: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-05: SMO and DacFx as script libraries; DUDE's own scripting and automation API covers this (M9)."}
+EDIT-0213: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-05: the editor component gives every line the same height, so blank lines cannot be drawn shorter."}
 # Remaining M2 and M3 candidates: decided by the owner on 2026-12-07 (the coordinator's recommendations, approved).
 ADMN-0029: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: a web administration page of a hosted team server; DUDE is desktop-only."}
 ADMN-0030: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: sign-in methods of a hosted team server; DUDE is desktop-only."}

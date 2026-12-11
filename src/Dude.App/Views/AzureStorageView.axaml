@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:v="using:Dude.App.Views"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.AzureStorageView"
+             x:DataType="vm:AzureStorageViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="12" Spacing="8">
+      <v:StorageBrowserView DataContext="{Binding Storage}" />
+      <WrapPanel ItemSpacing="6" LineSpacing="4">
+        <Button Content="{l:Tr Storage.Upload}" Command="{Binding UploadCommand}" IsEnabled="{Binding Storage.HasContainer}" AutomationProperties.Name="{l:Tr Storage.Upload}" />
+        <Button Content="{l:Tr Storage.Download}" Command="{Binding DownloadCommand}" IsEnabled="{Binding HasItem}" AutomationProperties.Name="{l:Tr Storage.Download}" />
+        <Button Content="{l:Tr Storage.Delete}" Command="{Binding DeleteCommand}" IsEnabled="{Binding HasItem}" AutomationProperties.Name="{l:Tr Storage.Delete}" />
+      </WrapPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

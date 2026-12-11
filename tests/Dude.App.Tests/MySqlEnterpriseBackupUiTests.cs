@@ -236,7 +236,18 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         u.Fill(T("MebHistory.From"), "2999-01-01");
         history.Backups.ShouldBeEmpty();
         u.Fill(T("MebHistory.From"), DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        u.Fill(T("MebHistory.To"), "2000-01-01");
+        history.Backups.ShouldBeEmpty();
         u.Fill(T("MebHistory.To"), DateTime.Now.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        history.Backups.Count.ShouldBe(1);
+
+        // The search also finds the error text; no backup failed.
+        u.Fill(T("MebHistory.Search"), "no_error");
+        history.Backups.ShouldNotBeEmpty();
+        u.Pick(T("MebHistory.State"), "FAILURE");
+        history.Backups.ShouldBeEmpty();
+        u.Pick(T("MebHistory.State"), "SUCCESS");
+        u.Fill(T("MebHistory.Search"), $"pitr-{run}");
         history.Backups.Count.ShouldBe(1);
         u.Click(u.Find<Button>(T("Monitor.Refresh")));
         await Until(() => !history.IsBusy, "the history to reload");

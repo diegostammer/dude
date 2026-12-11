@@ -71,6 +71,28 @@ public enum TabTarget
     DataSourceWindow,
 }
 
+/// <summary>How the welcome page lists the connections.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ConnectionsLayout>))]
+public enum ConnectionsLayout
+{
+    /// <summary>Tiles of every data source, by folder.</summary>
+    Classic,
+
+    /// <summary>Folding sections: pinned and recent connections, every data source, servers found on the network.</summary>
+    Modern,
+}
+
+/// <summary>The order of the recent connections.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<RecentSort>))]
+public enum RecentSort
+{
+    /// <summary>The latest first.</summary>
+    Date,
+
+    /// <summary>By name.</summary>
+    Name,
+}
+
 /// <summary>What the next start shows.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<StartupTabs>))]
 public enum StartupTabs
@@ -136,6 +158,9 @@ public sealed class AppearanceSettings
     /// <summary>The colours of SQL in editors (a custom theme can still set each one).</summary>
     public SyntaxScheme SyntaxScheme { get; set; } = SyntaxScheme.Default;
 
+    /// <summary>Colours of the SQL elements chosen by the user (keyword, string, number, comment, special); "" keeps the scheme's.</summary>
+    public List<string> SyntaxColorOverrides { get; set; } = [];
+
     /// <summary>Fonts tried, in order, for characters the main fonts lack (CJK, Arabic, emoji...).</summary>
     public string FallbackFontFamilies { get; set; } = "Noto Sans CJK SC, Microsoft YaHei, PingFang SC, Noto Sans, Segoe UI Emoji, Noto Color Emoji";
 
@@ -162,6 +187,15 @@ public sealed class TabSettings
 
     /// <summary>How many closed tabs "Reopen closed tab" remembers.</summary>
     public int ClosedTabHistory { get; set; } = 20;
+
+    /// <summary>
+    /// A single click on a table or view in the explorer opens it in a preview tab, which the next single click
+    /// reuses; opening it for good (a double click) or changing what it shows keeps the tab.
+    /// </summary>
+    public bool PreviewTabs { get; set; }
+
+    /// <summary>Most tabs open at once (0 for no limit): opening one more closes the least recently used tab that is neither pinned nor holding unsaved work.</summary>
+    public int MaxOpenTabs { get; set; }
 
     /// <summary>Show data source names in full in tab titles (otherwise long names are shortened).</summary>
     public bool FullDataSourceNames { get; set; }
@@ -211,6 +245,9 @@ public sealed class TextSettings
 
     /// <summary>The SQL dialect of files not attached to a data source ("postgresql", "mysql" or "sql").</summary>
     public string OfflineDialect { get; set; } = "postgresql";
+
+    /// <summary>Extensions (lower case, no dot) the user opens in a chosen editor; see <see cref="FileAssociations"/>.</summary>
+    public Dictionary<string, FileEditorKind> FileAssociations { get; set; } = [];
 }
 
 /// <summary>A shell the terminal can start.</summary>
@@ -276,6 +313,12 @@ public sealed class ModelingSettings
 
     /// <summary>The LOCK clause the table designer's ALTER TABLE uses by default (DEFAULT leaves it out).</summary>
     public string AlterLock { get; set; } = "DEFAULT";
+
+    /// <summary>
+    /// The table designer may make a change the engine cannot make in place by rebuilding the table (its rows copied aside
+    /// and back); off, such changes are refused.
+    /// </summary>
+    public bool AllowRebuild { get; set; } = true;
 
     /// <summary>Table templates: new tables can start from one (one column per line: name TYPE [PK NN UQ AI UN ZF B DEFAULT x]).</summary>
     public List<TableTemplate> TableTemplates { get; set; } = [new() { Name = "audit", Columns = "id BIGINT PK AI UN\ncreated_at TIMESTAMP NN DEFAULT CURRENT_TIMESTAMP\nupdated_at TIMESTAMP" }];
@@ -347,6 +390,17 @@ public sealed class StartupSettings
 {
     public bool ShowWelcomeOnStartup { get; set; } = true;
 
+    /// <summary>Whether the explorer is shown when DUDE starts.</summary>
+    public bool ShowExplorerOnStartup { get; set; } = true;
+
+    /// <summary>How the welcome page lists the connections.</summary>
+    public ConnectionsLayout ConnectionsLayout { get; set; }
+
+    /// <summary>The welcome page opens with the connection used last selected (Enter connects).</summary>
+    public bool SelectLastConnection { get; set; }
+
+    public RecentSort RecentSort { get; set; }
+
     public bool RestoreLayout { get; set; } = true;
 
     public bool AllowMultipleInstances { get; set; }
@@ -390,8 +444,17 @@ public sealed class ConnectivitySettings
     /// <summary>Shared folders (network drive, Git repository) whose data sources DUDE lists too.</summary>
     public List<string> SharedFolders { get; set; } = [];
 
+    /// <summary>Names that stand for servers (SQL Server's client aliases, for any engine): a data source's host can be one.</summary>
+    public List<Dude.Core.Connections.ServerAlias> ServerAliases { get; set; } = [];
+
     /// <summary>Cloud accounts the cloud explorer lists databases of.</summary>
     public List<Connections.Cloud.CloudAccount> CloudAccounts { get; set; } = [];
+
+    /// <summary>Linked Microsoft and GitHub accounts, and the registered Azure clouds.</summary>
+    public CloudServices.AccountSettings Accounts { get; set; } = new();
+
+    /// <summary>Ask before connecting to what a command line or a dude:// link names (it may come from a web page or a script).</summary>
+    public bool ConfirmCommandLineConnections { get; set; }
 }
 
 public sealed class SecuritySettings
@@ -504,6 +567,12 @@ public sealed class AppSettings
     /// <summary>The user's live templates (they replace built-in ones of the same name).</summary>
     public List<Dude.Sql.Editing.SqlTemplate> Templates { get; set; } = [];
 
+    /// <summary>The user's own script templates of the template explorer (in folders of their own or the built-in ones).</summary>
+    public List<Dude.Sql.Editing.ScriptTemplate> ScriptTemplates { get; set; } = [];
+
+    /// <summary>Template explorer folders the user made (they show even while empty).</summary>
+    public List<string> ScriptTemplateFolders { get; set; } = [];
+
     /// <summary>Saved run configurations (Settings, Run configurations).</summary>
     public List<Dude.Core.Execution.RunConfiguration> RunConfigurations { get; set; } = [];
 
@@ -523,6 +592,9 @@ public sealed class AppSettings
     public List<QuickList> QuickLists { get; set; } = [];
 
     public List<string> RecentWorkspaces { get; set; } = [];
+
+    /// <summary>The data sources connected to lately, the latest first (at most <see cref="Dude.Core.Connections.RecentConnections.Limit"/>).</summary>
+    public List<Dude.Core.Connections.RecentConnection> RecentConnections { get; set; } = [];
 
     /// <summary>Script files opened or saved lately, the last one first.</summary>
     public List<string> RecentScripts { get; set; } = [];

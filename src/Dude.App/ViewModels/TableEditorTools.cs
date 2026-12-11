@@ -588,7 +588,7 @@ public sealed partial class TableEditorViewModel
         }
 
         var features = rows.Select(r => new GeoFeature(shapesOf(r), [.. columns.Select(c => $"{c.Name}: {r.Display[c.Ordinal]}")])).Where(f => f.Shapes.Count > 0).ToList();
-        MapRequested?.Invoke(this, new GeoMapViewModel(Loc.Instance.Format("Map.Title", Title), Loc.Instance.Format("Map.Description", features.Count, rows.Count, from), features));
+        MapRequested?.Invoke(this, new GeoMapViewModel(Loc.Instance.Format("Map.Title", Title), Loc.Instance.Format("Map.Description", features.Count, rows.Count, from), features, _services));
     }
 
     private void RefreshMap()
@@ -623,7 +623,7 @@ public sealed partial class TableEditorViewModel
         : string.Join(" · ", _columnFilters.Select(f => $"{Buffer.Columns[f.Key].Name}: {f.Value}"));
 
     private bool Shown(EditRow row) =>
-        row.State == RowState.Inserted || LocalFilter.Matches(row.Values, ShownText, QuickFilter, _columnFilters);
+        row.State == RowState.Inserted || (LocalFilter.Matches(row.Values, ShownText, QuickFilter, _columnFilters) && FindMatches(row));
 
     private string ShownText(object? value) => GridRow.Text(value, CultureInfo.CurrentCulture);
 
@@ -695,6 +695,72 @@ public sealed partial class TableEditorViewModel
         FindStatus = null;
     }
 
+    /// <summary>The find compares case.</summary>
+    [ObservableProperty]
+    public partial bool FindMatchCase { get; set; }
+
+    /// <summary>The find matches whole words only.</summary>
+    [ObservableProperty]
+    public partial bool FindWholeWord { get; set; }
+
+    /// <summary>The find text is a regular expression.</summary>
+    [ObservableProperty]
+    public partial bool FindRegex { get; set; }
+
+    /// <summary>The find (and Replace all) stays in the cells selected when this was switched on.</summary>
+    [ObservableProperty]
+    public partial bool FindInSelection { get; set; }
+
+    /// <summary>Only rows with a match are shown.</summary>
+    [ObservableProperty]
+    public partial bool FindFilterRows { get; set; }
+
+    /// <summary>What replaces a match.</summary>
+    [ObservableProperty]
+    public partial string ReplaceText { get; set; } = string.Empty;
+
+    /// <summary>Earlier finds of this grid, newest first.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<string> FindHistory { get; } = [];
+
+    /// <summary>An earlier find picked from the history: it becomes the find text.</summary>
+    [ObservableProperty]
+    public partial string? FindHistoryChoice { get; set; }
+
+    partial void OnFindHistoryChoiceChanged(string? value)
+    {
+        if (value is not null)
+        {
+            FindText = value;
+        }
+    }
+
+    private HashSet<(GridRow Row, int Column)> _findScope = [];
+
+    partial void OnFindInSelectionChanged(bool value) => _findScope = value ? [.. SelectedCells] : [];
+
+    partial void OnFindFilterRowsChanged(bool value) => ApplyLocalFilters();
+
+    partial void OnFindTextChanged(string value)
+    {
+        if (FindFilterRows)
+        {
+            ApplyLocalFilters();
+        }
+    }
+
+    partial void OnFindMatchCaseChanged(bool value) => OnFindTextChanged(FindText);
+
+    partial void OnFindWholeWordChanged(bool value) => OnFindTextChanged(FindText);
+
+    partial void OnFindRegexChanged(bool value) => OnFindTextChanged(FindText);
+
+    private GridFindOptions FindOptions => new(FindMatchCase, FindWholeWord, FindRegex);
+
+    /// <summary>A row has a match in one of its shown columns (rows hidden by the find's filter have none).</summary>
+    private bool FindMatches(EditRow row) =>
+        !FindFilterRows || FindText.Length == 0 || GridFind.Pattern(FindText, FindOptions) is not { } pattern
+        || VisibleColumns.Any(c => row.Values[c.Ordinal] is { } value && pattern.IsMatch(ShownText(value)));
+
     [RelayCommand]
     public void FindNext() => Find(forward: true);
 
@@ -703,12 +769,25 @@ public sealed partial class TableEditorViewModel
 
     private void Find(bool forward)
     {
+        if (FindText.Length > 0)
+        {
+            FindHistory.Remove(FindText);
+            FindHistory.Insert(0, FindText);
+        }
+
         var columns = VisibleColumns.Select(c => c.Ordinal).ToList();
         var rows = Rows.ToList();
         (int, int)? from = CurrentRow is { } current && CurrentColumn is { } column && rows.IndexOf(current) is >= 0 and var index && columns.IndexOf(column) is >= 0 and var at
             ? (index, at)
             : null;
-        var match = GridFind.Next([.. rows.Select(r => (IReadOnlyList<object?>)r.Row.Values)], columns, ShownText, FindText, from, forward);
+        if (GridFind.Pattern(FindText, FindOptions) is null)
+        {
+            FindStatus = Loc.Instance["Table.BadPattern"];
+            return;
+        }
+
+        Func<int, int, bool>? scope = FindInSelection ? (r, c) => _findScope.Contains((rows[r], c)) : null;
+        var match = GridFind.Next([.. rows.Select(r => (IReadOnlyList<object?>)r.Row.Values)], columns, ShownText, FindText, from, forward, FindOptions, scope);
         if (match is { } found)
         {
             FindStatus = null;
@@ -717,6 +796,58 @@ public sealed partial class TableEditorViewModel
         else
         {
             FindStatus = Loc.Instance["Table.NoMatch"];
+        }
+    }
+
+    /// <summary>Replaces the matches in the selected cell (or cells), then finds the next one.</summary>
+    [RelayCommand]
+    public void Replace()
+    {
+        if (Guard() && FindText.Length > 0 && GridFind.Pattern(FindText, FindOptions) is { } pattern)
+        {
+            ReplaceIn(Matching(SelectedCells, pattern), pattern);
+        }
+
+        Find(forward: true);
+    }
+
+    /// <summary>Replaces every match in the shown rows (or in the selection the find keeps to); the changes wait for Submit.</summary>
+    [RelayCommand]
+    public void ReplaceAll()
+    {
+        if (!Guard() || FindText.Length == 0)
+        {
+            return;
+        }
+
+        if (GridFind.Pattern(FindText, FindOptions) is not { } pattern)
+        {
+            FindStatus = Loc.Instance["Table.BadPattern"];
+            return;
+        }
+
+        var cells = Matching(
+            from row in Rows.ToList()
+            from column in VisibleColumns.Select(c => c.Ordinal)
+            where !FindInSelection || _findScope.Contains((row, column))
+            select (row, column),
+            pattern);
+        ReplaceIn(cells, pattern);
+        FindStatus = Loc.Instance.Format("Table.Replaced", cells.Count);
+    }
+
+    /// <summary>The cells whose shown text has a match, with that text.</summary>
+    private List<(GridRow Row, int Column, string Text)> Matching(IEnumerable<(GridRow Row, int Column)> cells, System.Text.RegularExpressions.Regex pattern) =>
+        [.. from cell in cells
+            let value = cell.Row.Row.Values[cell.Column]
+            where value is not null && pattern.IsMatch(ShownText(value))
+            select (cell.Row, cell.Column, ShownText(value))];
+
+    private void ReplaceIn(List<(GridRow Row, int Column, string Text)> cells, System.Text.RegularExpressions.Regex pattern)
+    {
+        foreach (var (row, column, text) in cells)
+        {
+            Buffer!.SetValue(row.Row, column, GridFind.Replace(text, pattern, ReplaceText, FindOptions));
         }
     }
 
@@ -886,9 +1017,11 @@ public sealed partial class TableEditorViewModel
 
         foreach (var child in _root?.Descendants().Where(o => o.Kind == ObjectKind.ForeignKey && o.Key?.ReferencedTable == Table.Name && o.Key.ReferencedSchema == Table.Schema) ?? [])
         {
-            if (child.Ancestor(ObjectKind.Table) is { } owner && Condition(child.Key!.Columns, child.Key.ReferencedColumns) is { } where)
+            // A foreign key is a table's, in a schema (the detail links read the same keys so when the rows load).
+            var owner = child.Ancestor(ObjectKind.Table)!;
+            if (Condition(child.Key!.Columns, child.Key.ReferencedColumns) is { } where)
             {
-                yield return new ReferenceLink(Loc.Instance.Format("Table.ChildLink", owner.Name, where), new TableRef(owner.Ancestor(ObjectKind.Schema)?.Name, owner.Name), where, false, child.Key.Columns);
+                yield return new ReferenceLink(Loc.Instance.Format("Table.ChildLink", owner.Name, where), new TableRef(owner.Ancestor(ObjectKind.Schema)!.Name, owner.Name), where, false, child.Key.Columns);
             }
         }
     }
@@ -1080,6 +1213,10 @@ public sealed partial class TableEditorViewModel
     /// </summary>
     public Task<IReadOnlyList<LookupItem>> LookupAsync(int ordinal, string filter) => LookupAsync(ordinal, filter, null);
 
+    /// <summary>A type holding text on any engine (text, ntext, longtext, char, varchar, nvarchar, character varying…).</summary>
+    private static bool IsCharacterType(string type) =>
+        type.Contains("char", StringComparison.OrdinalIgnoreCase) || type.Contains("text", StringComparison.OrdinalIgnoreCase);
+
     /// <param name="keys">When given, only the rows with these keys (relation hints) instead of the first 200.</param>
     private async Task<IReadOnlyList<LookupItem>> LookupAsync(int ordinal, string filter, IEnumerable<object?>? keys)
     {
@@ -1089,15 +1226,17 @@ public sealed partial class TableEditorViewModel
         }
 
         var target = new TableRef(key.ReferencedSchema, table);
-        var label = _root?.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Table && o.Name == table && o.Ancestor(ObjectKind.Schema)?.Name == key.ReferencedSchema)?
-            .ChildrenOf(ObjectKind.Column).OrderBy(c => c.Column!.Position).FirstOrDefault(c => c.Column!.DataType is "text" || c.Column.DataType.StartsWith("character", StringComparison.Ordinal))?.Name;
+        // A foreign key comes from the table's metadata, so the metadata's root is there.
+        var label = _root!.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Table && o.Name == table && o.Ancestor(ObjectKind.Schema)?.Name == key.ReferencedSchema)?
+            .ChildrenOf(ObjectKind.Column).OrderBy(c => c.Column!.Position).FirstOrDefault(c => IsCharacterType(c.Column!.DataType))?.Name;
         var keyColumn = key.ReferencedColumns[0];
         var columns = label is null ? Dialect.QuoteIfNeeded(keyColumn) : Dialect.ColumnList([keyColumn, label]);
         var where = filter.Trim().Length == 0 ? null : label is null
             ? TableDataSql.Contains(keyColumn, filter.Trim(), Dialect)
             : $"({TableDataSql.Contains(keyColumn, filter.Trim(), Dialect)} OR {TableDataSql.Contains(label, filter.Trim(), Dialect)})";
         where = keys is null ? where : TableDataSql.In(keyColumn, keys, Dialect);
-        var sql = $"SELECT {columns} FROM {target.ToSql(Dialect)}{(where is null ? string.Empty : " WHERE " + where)} ORDER BY 1{(keys is null ? " LIMIT 200" : string.Empty)}";
+        var top = keys is null && ObjectSql.IsSqlServer(Dialect) ? "TOP (200) " : string.Empty;
+        var sql = $"SELECT {top}{columns} FROM {target.ToSql(Dialect)}{(where is null ? string.Empty : " WHERE " + where)} ORDER BY 1{(keys is null && top.Length == 0 ? " LIMIT 200" : string.Empty)}";
         var items = new List<LookupItem>();
         await foreach (var e in connection.Session.ExecuteAsync(sql).ConfigureAwait(true))
         {
@@ -1128,8 +1267,8 @@ public sealed partial class TableEditorViewModel
                 case ResultSetStarted started:
                     columns = started.Columns;
                     break;
-                case RowsChunk { Rows: [var row, ..] } when fields.Count == 0:
-                    fields.AddRange(columns.Select((c, i) => new ReferencedField(c.Name, row[i] is null ? "NULL" : CellValues.FullText(row[i]!))));
+                case RowsChunk chunk: // one row at most (MaxRows = 1)
+                    fields.AddRange(chunk.Rows.Take(1).SelectMany(row => columns.Select((c, i) => new ReferencedField(c.Name, row[i] is null ? "NULL" : CellValues.FullText(row[i]!)))));
                     break;
             }
         }
@@ -1519,6 +1658,13 @@ public sealed partial class TableEditorViewModel
 
     /// <summary>One automatic reload, skipped while edits are pending or a load runs.</summary>
     public Task AutoRefreshAsync() => HasChanges || IsBusy ? Task.CompletedTask : ReloadAsync();
+
+    /// <summary>Ends the automatic reloads of this grid and of its detail grid.</summary>
+    public void EndAutoRefresh()
+    {
+        AutoRefreshSeconds = 0;
+        Detail?.EndAutoRefresh();
+    }
 
     private void StopAutoRefresh()
     {

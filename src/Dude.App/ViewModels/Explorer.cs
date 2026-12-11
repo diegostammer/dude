@@ -41,6 +41,13 @@ public abstract partial class ExplorerNode : ObservableObject
     [ObservableProperty]
     public partial bool IsLoading { get; set; }
 
+    /// <summary>The failing policies of the server's health state on this node (shown with the policy health option), or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHealthIssue))]
+    public partial string? HealthIssue { get; set; }
+
+    public bool HasHealthIssue => HealthIssue is not null;
+
     /// <summary>Error from the last load, shown as a child node.</summary>
     [ObservableProperty]
     public partial string? Error { get; set; }
@@ -49,6 +56,9 @@ public abstract partial class ExplorerNode : ObservableObject
     public virtual bool HasLazyChildren => false;
 
     private bool _loaded;
+
+    /// <summary>The children that load on demand have been read.</summary>
+    public bool IsLoaded => _loaded;
 
     partial void OnIsExpandedChanged(bool value)
     {
@@ -75,7 +85,8 @@ public abstract partial class ExplorerNode : ObservableObject
         Error = null;
         try
         {
-            var children = await LoadChildrenAsync().ConfigureAwait(true);
+            var load = LoadChildrenAsync();
+            var children = ExpandTimeout is { } limit ? await load.WaitAsync(limit).ConfigureAwait(true) : await load.ConfigureAwait(true);
             Children.Clear();
             foreach (var child in children)
             {
@@ -86,8 +97,8 @@ public abstract partial class ExplorerNode : ObservableObject
         {
             _loaded = false; // opening the node again tries again
             Children.Clear();
-            Error = e.Message;
-            Children.Add(new MessageNode(e.Message, "CircleX"));
+            Error = e is TimeoutException ? Loc.Instance.Format("Explorer.ExpandTimedOut", (int)ExpandTimeout!.Value.TotalSeconds) : e.Message;
+            Children.Add(new MessageNode(Error, "CircleX"));
         }
         finally
         {
@@ -107,6 +118,9 @@ public abstract partial class ExplorerNode : ObservableObject
     }
 
     protected virtual Task<IReadOnlyList<ExplorerNode>> LoadChildrenAsync() => Task.FromResult<IReadOnlyList<ExplorerNode>>([]);
+
+    /// <summary>How long loading the children may take before the node gives up (the explorer's setting); null waits.</summary>
+    protected virtual TimeSpan? ExpandTimeout => null;
 
     /// <summary>This node and every node below it, depth first.</summary>
     public IEnumerable<ExplorerNode> SelfAndDescendants() => Children.SelectMany(c => c.SelfAndDescendants()).Prepend(this);
@@ -132,6 +146,9 @@ public sealed class MessageNode(string text, string icon) : ExplorerNode
 
     public override string Icon => icon;
 }
+
+/// <summary>A console wanted on a folder's data sources: the folder's name and its members.</summary>
+public sealed record GroupConsoleRequest(string Folder, IReadOnlyList<DataSource> Members);
 
 /// <summary>A folder of data sources, with its own colour (inherited by subfolders) and icon.</summary>
 public sealed class FolderNode(string path, string? color = null, string? icon = null) : ExplorerNode
@@ -220,6 +237,25 @@ public sealed partial class ExplorerToolViewModel : Tool
     /// <summary>Raised to query a table or view in a new console.</summary>
     public event EventHandler<ObjectNode>? QueryRequested;
 
+    /// <summary>A console on every data source of a folder (with its subfolders) is wanted.</summary>
+    public event EventHandler<GroupConsoleRequest>? GroupConsoleRequested;
+
+    /// <summary>Opens a console that runs on every data source of the selected folder and its subfolders.</summary>
+    [RelayCommand]
+    public void QueryGroup()
+    {
+        if (Selected is not FolderNode folder)
+        {
+            return;
+        }
+
+        var members = Services.DataSources.InFolder(folder.Path, recursive: true).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        if (members.Count > 0)
+        {
+            GroupConsoleRequested?.Invoke(this, new GroupConsoleRequest(folder.Label, members));
+        }
+    }
+
     /// <summary>The filter narrows data sources by name and, in loaded data sources, objects by name (opening what matches).</summary>
     partial void OnFilterChanged(string value)
     {
@@ -276,14 +312,14 @@ public sealed partial class ExplorerToolViewModel : Tool
     {
         foreach (var name in new[]
         {
-            nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(ShowsTreeCommands), nameof(IsSourceSelected), nameof(IsMySqlSource), nameof(IsNotMySqlSource), nameof(IsObjectSelected), nameof(CanTag),
+            nameof(IsFolderSelected), nameof(IsGroupOrSourceSelected), nameof(IsDataSourceNodeSelected), nameof(ShowsTreeCommands), nameof(IsSourceSelected), nameof(IsMySqlSource), nameof(IsNotMySqlSource), nameof(IsSqlServerSource), nameof(CanViewDependencies), nameof(IsObjectSelected), nameof(CanTag),
             nameof(CanChangeAppearance), nameof(CanMove), nameof(IsSingleDataSourceSelected), nameof(HasDefinition), nameof(IsStarredSelected),
             nameof(SelectedSourceNodes), nameof(CanCopyName), nameof(CanStar),
             nameof(IsPinnedSelected), nameof(CanPinObject), nameof(CanLocate), nameof(IsHiddenSelected), nameof(CanHide),
             nameof(HasObjectFilters), nameof(CanEditPrivileges), nameof(IsColumnSelected), nameof(CanListObjects),
             nameof(IsFileSelected), nameof(HasDatabaseFile), nameof(CanOpenCli), nameof(CanOpenMySqlCli), nameof(CanAddVirtual), nameof(HasVirtualMenu), nameof(CanAddVirtualView), nameof(IsVirtualSelected), nameof(HasVirtualColumns), nameof(CanGoToReferenced),
             nameof(CanFilterHere), nameof(CanInspect), nameof(CanCompareSchemas), nameof(CanImportShapefile), nameof(HasLabel), nameof(CanGroup), nameof(IsVirtualFolderSelected),
-            nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment), nameof(HasChangeMenu),
+            nameof(IsPolicyFolderSelected), nameof(IsPolicySelected), nameof(IsPolicyItemSelected), nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsTableLikeSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment), nameof(HasChangeMenu),
         })
         {
             OnPropertyChanged(name);
@@ -369,6 +405,7 @@ public sealed partial class ExplorerToolViewModel : Tool
             .Where(s => options.ShowHidden || !options.HiddenDataSources.Contains(s.Id))
             .Where(s => s.Project is null || s.Project == Services.Workspaces.Current?.Directory)
             .Where(s => !options.ShowConnectedOnly || Services.Connections.IsConnected(s.Id))
+            .Where(s => options.EngineFilter is null || s.DriverId == options.EngineFilter)
             .OrderBy(s => s.Starred ? 0 : 1) // starred first, each part in the user's order
             .ToList();
         var folders = new Dictionary<string, FolderNode>(StringComparer.Ordinal);
@@ -388,7 +425,7 @@ public sealed partial class ExplorerToolViewModel : Tool
 
         if (Filter.Length == 0 && !ShowOnlyFavourites && !options.ShowConnectedOnly)
         {
-            foreach (var folder in store.Folders)
+            foreach (var folder in store.Folders.Where(_ => options.EngineFilter is null)) // one engine shown: only its data sources' folders
             {
                 FolderFor(folder); // empty folders show too
             }
@@ -404,6 +441,7 @@ public sealed partial class ExplorerToolViewModel : Tool
         FoldersFirst(Roots);
         OnPropertyChanged(nameof(HasNoDataSources));
         OnPropertyChanged(nameof(ConnectionTypeChoices));
+        OnPropertyChanged(nameof(EngineChoices));
         SelectionChanged(); // starred and read-only state of the selection may have changed
     }
 
@@ -566,6 +604,30 @@ public sealed partial class ExplorerToolViewModel : Tool
         {
             await DisconnectAsync(node).ConfigureAwait(true);
             Services.DataSources.Remove(node.Source.Id, Services.Secrets);
+        }
+    }
+
+    /// <summary>Raised to query a table's or view's first rows in a new console (SELECT TOP on SQL Server).</summary>
+    public event EventHandler<ObjectNode>? SelectTopRequested;
+
+    /// <summary>Raised to open a table's first rows in the data editor.</summary>
+    public event EventHandler<ObjectNode>? EditTopRequested;
+
+    [RelayCommand]
+    public void SelectTopRows()
+    {
+        if (Selected is ObjectNode node)
+        {
+            SelectTopRequested?.Invoke(this, node);
+        }
+    }
+
+    [RelayCommand]
+    public void EditTopRows()
+    {
+        if (Selected is ObjectNode node)
+        {
+            EditTopRequested?.Invoke(this, node);
         }
     }
 

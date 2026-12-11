@@ -152,4 +152,32 @@ public class SettingsTests
         s.RecentWorkspaces.ShouldBeEmpty();
         s.LogLevel.ShouldBe(Microsoft.Extensions.Logging.LogLevel.Information);
     }
+
+    [Fact]
+    [Feature("GRID-0116")]
+    public void Data_format_profiles_are_saved_under_a_name_and_used_again()
+    {
+        var settings = new DataEditorSettings { DecimalSeparator = ",", GroupSeparator = ".", DateFormat = "dd.MM.yyyy", NumberFormat = "N2" };
+        var german = settings.SaveProfile("German");
+        (german.Name, german.DecimalSeparator, german.GroupSeparator, german.DateFormat, german.NumberFormat).ShouldBe(("German", ",", ".", "dd.MM.yyyy", "N2"));
+        settings.DecimalSeparator = "'";
+        settings.SaveProfile("German").DecimalSeparator.ShouldBe("'", "saving under the same name replaces the profile");
+        settings.Profiles.ShouldHaveSingleItem();
+
+        settings.Use(new FormatProfile { Name = "US", DecimalSeparator = ".", GroupSeparator = ",", DateFormat = "MM/dd/yyyy", NumberFormat = "N0" });
+        (settings.DecimalSeparator, settings.GroupSeparator, settings.DateFormat, settings.NumberFormat).ShouldBe((".", ",", "MM/dd/yyyy", "N0"));
+        Should.Throw<ArgumentNullException>(() => settings.Use(null!));
+    }
+
+    [Fact]
+    [Feature("EXPL-0133")]
+    public void Tags_of_objects_keep_where_the_object_is()
+    {
+        var id = Guid.NewGuid();
+        var tags = new ObjectTags(id, "shop", ["sales", "orders"], "Table", ["hot"]);
+        (tags.DataSourceId, tags.Database, tags.Kind).ShouldBe((id, "shop", "Table"));
+        tags.Path.ShouldBe(["sales", "orders"]);
+        tags.Tags.ShouldBe(["hot"]);
+        new ExplorerSettings { ObjectTags = [tags] }.ObjectTags.ShouldHaveSingleItem().ShouldBe(tags);
+    }
 }

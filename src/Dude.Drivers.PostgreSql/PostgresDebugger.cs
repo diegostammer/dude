@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Dude.Sdk;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Debugging;
 using Dude.Sdk.Metadata;
@@ -48,11 +49,11 @@ public sealed class PostgresDebugger : IRoutineDebugger
             await session.StartAsync(uint.Parse(routine.Id!, CultureInfo.InvariantCulture), call, cancellationToken).ConfigureAwait(false);
             return session;
         }
-        catch
+        catch (Exception e)
         {
             await target.DisposeAsync().ConfigureAwait(false);
             await proxy.DisposeAsync().ConfigureAwait(false);
-            throw;
+            throw e.Rethrow();
         }
     }
 
@@ -260,8 +261,7 @@ internal sealed class PostgresDebugSession(NpgsqlConnection target, NpgsqlConnec
             await using var reader = await frames.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                stack.Add(new DebugFrame(reader.GetInt32(0), reader.GetString(1), ((uint)reader.GetValue(2)).ToString(CultureInfo.InvariantCulture), reader.GetInt32(3),
-                    reader.IsDBNull(4) ? string.Empty : reader.GetString(4)));
+                stack.Add(Frame(Row(reader)));
             }
         }
 
@@ -273,8 +273,7 @@ internal sealed class PostgresDebugSession(NpgsqlConnection target, NpgsqlConnec
             await using var reader = await vars.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                var value = reader.IsDBNull(4) ? null : reader.GetString(4);
-                variables.Add(new DebugVariable(reader.GetString(0), reader.GetString(1) == "A", reader.GetString(3), value == "NULL" ? null : value, reader.GetInt32(2)));
+                variables.Add(Variable(Row(reader)));
             }
         }
 
@@ -285,6 +284,24 @@ internal sealed class PostgresDebugSession(NpgsqlConnection target, NpgsqlConnec
         }
 
         return new DebugState { Stack = stack, SelectedFrame = level, Variables = variables, Source = source };
+    }
+
+    private static object[] Row(NpgsqlDataReader reader)
+    {
+        var values = new object[reader.FieldCount];
+        reader.GetValues(values);
+        return values;
+    }
+
+    /// <summary>A pldbg_get_stack row (level, target name, routine oid, line, arguments); a frame without arguments may come with none.</summary>
+    internal static DebugFrame Frame(object[] row) =>
+        new((int)row[0], (string)row[1], ((uint)row[2]).ToString(CultureInfo.InvariantCulture), (int)row[3], row[4] as string ?? string.Empty);
+
+    /// <summary>A pldbg_get_variables row (name, class, line, type, value): class A is an argument, and pldebugger writes a NULL value as the text NULL.</summary>
+    internal static DebugVariable Variable(object[] row)
+    {
+        var value = row[4] as string;
+        return new DebugVariable((string)row[0], Convert.ToString(row[1], CultureInfo.InvariantCulture) == "A", (string)row[3], value == "NULL" ? null : value, (int)row[2]);
     }
 
     private async Task<T> ScalarAsync<T>(string sql, CancellationToken cancellationToken, params object[] parameters)
@@ -303,21 +320,24 @@ internal sealed class PostgresDebugSession(NpgsqlConnection target, NpgsqlConnec
     {
         try
         {
-            await using var command = new NpgsqlCommand(call, target);
-            await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
-            var text = new StringBuilder();
-            while (await reader.ReadAsync().ConfigureAwait(false))
-            {
-                var values = new object[reader.FieldCount];
-                reader.GetValues(values);
-                text.AppendLine(string.Join(", ", values.Select(v => v is DBNull ? "NULL" : Convert.ToString(v, CultureInfo.InvariantCulture))));
-            }
-
-            return (text.ToString().TrimEnd(), null);
+            return (await CallAsync(call).ConfigureAwait(false), null);
         }
         catch (PostgresException e)
         {
             return (null, e.MessageText);
         }
+    }
+
+    private async Task<string> CallAsync(string call)
+    {
+        await using var command = new NpgsqlCommand(call, target);
+        await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
+        var text = new StringBuilder();
+        while (await reader.ReadAsync().ConfigureAwait(false))
+        {
+            text.AppendLine(string.Join(", ", Row(reader).Select(v => v is DBNull ? "NULL" : Convert.ToString(v, CultureInfo.InvariantCulture))));
+        }
+
+        return text.ToString().TrimEnd();
     }
 }

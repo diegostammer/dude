@@ -15,6 +15,11 @@
               AutomationProperties.Name="{l:Tr History.Rerun}" />
       <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr History.OpenInConsole}" Command="{Binding OpenInConsoleCommand}" IsEnabled="{Binding HasSelection}"
               AutomationProperties.Name="{l:Tr History.OpenInConsole}" />
+      <CheckBox IsChecked="{Binding ThisConsoleOnly}" Margin="0,0,6,4" Content="{l:Tr History.ThisConsole}" AutomationProperties.Name="{l:Tr History.ThisConsole}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr History.InsertIntoConsole}" Command="{Binding InsertIntoConsoleCommand}" IsEnabled="{Binding HasSelection}"
+              AutomationProperties.Name="{l:Tr History.InsertIntoConsole}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr History.DeleteEntry}" Command="{Binding DeleteEntryCommand}" IsEnabled="{Binding HasSelection}"
+              AutomationProperties.Name="{l:Tr History.DeleteEntry}" />
       <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr History.Clear}" Command="{Binding ClearCommand}" AutomationProperties.Name="{l:Tr History.Clear}" />
       <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr Audit.Title}" Command="{Binding OpenAuditCommand}" AutomationProperties.Name="{l:Tr Audit.Title}" />
     </WrapPanel>

@@ -25,8 +25,39 @@
     <CheckBox IsChecked="{Binding KeepResultFilter}" Content="{l:Tr Settings.KeepResultFilter}" AutomationProperties.Name="{l:Tr Settings.KeepResultFilter}" />
     <TextBlock Text="{l:Tr Settings.MaxShownValueLength}" />
     <NumericUpDown Value="{Binding MaxShownValueLength}" Minimum="0" Maximum="1000000" Increment="10" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.MaxShownValueLength}" />
+    <TextBlock Text="{l:Tr Settings.MaxShownXmlLength}" />
+    <NumericUpDown Value="{Binding MaxShownXmlLength}" Minimum="0" Maximum="100000000" Increment="1024" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.MaxShownXmlLength}" />
+    <TextBlock Text="{l:Tr Settings.MaxTextColumnLength}" />
+    <NumericUpDown Value="{Binding MaxTextColumnLength}" Minimum="0" Maximum="8192" Increment="16" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.MaxTextColumnLength}" />
+    <CheckBox IsChecked="{Binding ShowResultBar}" Content="{l:Tr Settings.ShowResultBar}" AutomationProperties.Name="{l:Tr Settings.ShowResultBar}" />
+    <TextBlock Classes="label" Text="{l:Tr Settings.QueryShortcuts}" Margin="0,8,0,0" TextWrapping="Wrap" />
+    <ItemsControl ItemsSource="{Binding QueryShortcuts}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:QueryShortcutSlot">
+          <Grid ColumnDefinitions="140,*" Margin="0,0,0,4">
+            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" Text="{Binding Text}" Width="380" HorizontalAlignment="Left" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                     AutomationProperties.Name="{Binding Label}" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
     <TextBlock Text="{l:Tr Settings.MaxHistoryLength}" />
     <NumericUpDown Value="{Binding MaxHistoryLength}" Minimum="0" Maximum="100000000" Increment="100" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.MaxHistoryLength}" />
+    <TextBlock Text="{l:Tr Settings.MaxHistoryEntries}" />
+    <NumericUpDown Value="{Binding MaxHistoryEntries}" Minimum="0" Maximum="100000000" Increment="100" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.MaxHistoryEntries}" />
+    <TextBlock Text="{l:Tr Settings.HistoryDoubleClick}" />
+    <ComboBox ItemsSource="{Binding HistoryActions}" SelectedItem="{Binding HistoryDoubleClick}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.HistoryDoubleClick}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <TextBlock Text="{l:Tr Settings.NotifyAfterSeconds}" />
+    <NumericUpDown Value="{Binding NotifyAfterSeconds}" Minimum="0" Maximum="86400" Increment="5" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.NotifyAfterSeconds}" />
+    <TextBlock Text="{l:Tr Settings.KillAfterCancelSeconds}" />
+    <NumericUpDown Value="{Binding KillAfterCancelSeconds}" Minimum="0" Maximum="3600" Increment="5" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.KillAfterCancelSeconds}" />
     <TextBlock Text="{l:Tr Console.ResultLayout}" />
     <ComboBox ItemsSource="{Binding ResultLayouts}" SelectedItem="{Binding ResultLayout}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.ResultLayout}">
       <ComboBox.ItemTemplate>
@@ -50,6 +81,16 @@
     <TextBlock Text="{l:Tr Console.CommandPrefix}" />
     <TextBox Text="{Binding CommandPrefix}" Width="80" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Console.CommandPrefix}" />
     <CheckBox IsChecked="{Binding PsqlCommands}" Content="{l:Tr Console.PsqlCommands}" />
+    <TextBlock Classes="label" Text="{l:Tr Console.SqlServerOptions}" Margin="0,8,0,0" />
+    <CheckBox IsChecked="{Binding SqlCmdMode}" Content="{l:Tr Console.SqlCmdMode}" />
+    <CheckBox IsChecked="{Binding IncludeActualPlan}" Content="{l:Tr Console.IncludeActualPlan}" />
+    <CheckBox IsChecked="{Binding ClientStatistics}" Content="{l:Tr Console.ClientStatistics}" />
+    <TextBlock Text="{l:Tr Console.RowCountLimit}" />
+    <NumericUpDown Value="{Binding SqlServerRowCount}" Minimum="0" Maximum="2147483647" Increment="100" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Console.RowCountLimit}" />
+    <TextBlock Text="{l:Tr Console.TextSize}" />
+    <NumericUpDown Value="{Binding SqlServerTextSize}" Minimum="0" Maximum="2147483647" Increment="1024" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Console.TextSize}" />
     <CheckBox IsChecked="{Binding StripComments}" Content="{l:Tr Console.StripComments}" />
     <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" />
     <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" />

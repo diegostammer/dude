@@ -222,7 +222,7 @@ public class SqlScriptRestoreTests
         session.Executed.Select(e => e.Sql).ShouldBe(["CREATE TABLE a (id int)", "bad one", "INSERT INTO a VALUES (1)"]);
         progress.Count.ShouldBe(3);
         log.ShouldContain("ERROR (line 3): syntax error");
-        (await SqlScriptRestore.RunAsync(new RecordingSession(), "SELECT 1;", PostgresDialect.Instance, Options(), cancellationToken: Ct)).Errors.ShouldBe(0);
+        (await SqlScriptRestore.RunAsync(new RecordingSession { ReportsRows = true }, "SELECT 1;", PostgresDialect.Instance, Options(), cancellationToken: Ct)).Errors.ShouldBe(0);
     }
 
     [Fact]
@@ -237,6 +237,11 @@ public class SqlScriptRestoreTests
         var ok = new RecordingSession();
         await SqlScriptRestore.RunAsync(ok, "SELECT 1;", PostgresDialect.Instance, Options(single: true), cancellationToken: Ct);
         ok.Executed.Select(e => e.Sql).ShouldBe(["BEGIN", "SELECT 1", "COMMIT"]);
+
+        // T-SQL scripts run in GO batches inside BEGIN TRANSACTION.
+        var tsql = new RecordingSession();
+        await SqlScriptRestore.RunAsync(tsql, "SELECT 1;\nSELECT 2\nGO\nSELECT 3\nGO\n", Dude.Sdk.Dialects.TSqlDialect.Instance, Options(single: true), cancellationToken: Ct);
+        tsql.Executed.Select(e => e.Sql).ShouldBe(["BEGIN TRANSACTION", "SELECT 1;\nSELECT 2", "SELECT 3", "COMMIT"]);
 
         var stop = new RecordingSession { Fail = (_, _) => "no" };
         await Should.ThrowAsync<InvalidOperationException>(() => SqlScriptRestore.RunAsync(stop, "x;y;", PostgresDialect.Instance, Options(), cancellationToken: Ct));

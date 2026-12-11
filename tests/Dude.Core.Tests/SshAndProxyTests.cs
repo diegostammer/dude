@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using Dude.Core.Connections;
 using Dude.Core.Secrets;
@@ -203,6 +205,31 @@ public class SshAgentTests
         SshAgent.FromEnvironment(name => name == "SSH_AUTH_SOCK" ? "/tmp/agent.sock" : null, windows: false).ShouldNotBeNull();
         Should.Throw<ArgumentNullException>(() => SshAgent.FromEnvironment(null!, false));
     }
+
+    [Fact]
+    [Feature("CONN-0068")]
+    public async Task The_agent_named_by_ssh_auth_sock_is_reached_through_its_socket()
+    {
+        using var dir = new TempDir();
+        var path = dir.Combine("agent.sock");
+        using var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+        listener.Bind(new UnixDomainSocketEndPoint(path));
+        listener.Listen(1);
+        var serving = Task.Run(async () =>
+        {
+            using var client = await listener.AcceptAsync(TestContext.Current.CancellationToken);
+            var length = new byte[4];
+            await client.ReceiveAsync(length, SocketFlags.None, TestContext.Current.CancellationToken);
+            var request = new byte[BinaryPrimitives.ReadUInt32BigEndian(length)];
+            await client.ReceiveAsync(request, SocketFlags.None, TestContext.Current.CancellationToken);
+            await client.SendAsync(Frame(Identities()), SocketFlags.None, TestContext.Current.CancellationToken);
+            return request[0];
+        }, TestContext.Current.CancellationToken);
+
+        var agent = SshAgent.FromEnvironment(name => name == "SSH_AUTH_SOCK" ? path : null, windows: false)!;
+        agent.ListIdentities().ShouldBeEmpty();
+        (await serving).ShouldBe((byte)11, "the identities were asked for");
+    }
 }
 
 public class TunnelTests
@@ -234,6 +261,88 @@ public class TunnelTests
         }
     }
 
+    /// <summary>A tunnel program that, on its first <paramref name="lost"/> starts, finds its port taken (by another program when <paramref name="taken"/>) and exits.</summary>
+    private sealed class PortLosingRunner(int lost, bool taken = true) : ICommandRunner, IDisposable
+    {
+        private readonly List<TcpListener> _others = [];
+
+        public List<string> Started { get; } = [];
+
+        public Task<CommandResult> RunAsync(string command, TimeSpan timeout, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public IRunningCommand Start(string command, Action<string> onOutput)
+        {
+            Started.Add(command);
+            if (Started.Count > lost)
+            {
+                onOutput("ready");
+                return new Running(false);
+            }
+
+            if (taken)
+            {
+                var other = new TcpListener(IPAddress.Loopback, int.Parse(command.Split(' ')[^1], System.Globalization.CultureInfo.InvariantCulture));
+                other.Start();
+                _others.Add(other);
+            }
+
+            onOutput("bind: address already in use");
+            return new Running(true);
+        }
+
+        public void Dispose() => _others.ForEach(o => o.Dispose());
+
+        private sealed class Running(bool exited) : IRunningCommand
+        {
+            public bool HasExited => exited;
+
+            public int? ExitCode => exited ? 1 : null;
+
+            public void Dispose()
+            {
+            }
+        }
+    }
+
+    [Fact]
+    [Feature("CONN-0216")]
+    public async Task A_tunnel_command_whose_free_port_is_taken_before_it_listens_starts_again_on_another()
+    {
+        var variables = new ConnectionVariables(new FakePlatform(), new DataSource { Name = "x" });
+        var command = new TunnelCommand { Enabled = true, Command = "forward ${localPort}", ReadyText = "ready" };
+
+        // Another program takes the port DUDE chose before the command listens on it: the command starts on another port.
+        using (var once = new PortLosingRunner(1))
+        {
+            await using var tunnel = await Tunnels.StartCommandAsync(command, once, variables, Ct);
+            once.Started.Count.ShouldBe(2);
+            once.Started[1].ShouldBe($"forward {tunnel.Port}");
+            once.Started[0].ShouldNotBe(once.Started[1]);
+        }
+
+        // Every port it is given is taken: it gives up after a few, with the command's own words.
+        using (var always = new PortLosingRunner(int.MaxValue))
+        {
+            (await Should.ThrowAsync<ConnectionException>(() => Tunnels.StartCommandAsync(command, always, variables, Ct)))
+                .Message.ShouldBe("The tunnel command exited (code 1) before it was ready:\nbind: address already in use");
+            always.Started.Count.ShouldBe(Tunnels.PortAttempts);
+        }
+
+        // The data source's own port is never swapped for another.
+        using (var fixedPort = new PortLosingRunner(1))
+        {
+            await Should.ThrowAsync<ConnectionException>(() => Tunnels.StartCommandAsync(command, fixedPort, variables, Ct, Tunnels.FreePort()));
+            fixedPort.Started.Count.ShouldBe(1);
+        }
+
+        // A command that exits for any other reason, its port still free, is not started again.
+        using (var failing = new PortLosingRunner(1, taken: false))
+        {
+            await Should.ThrowAsync<ConnectionException>(() => Tunnels.StartCommandAsync(command, failing, variables, Ct));
+            failing.Started.Count.ShouldBe(1);
+        }
+    }
+
     [Fact]
     public async Task Ssh_tunnels_check_their_settings_before_connecting()
     {
@@ -246,6 +355,11 @@ public class TunnelTests
         (await Should.ThrowAsync<ConnectionException>(() => Tunnels.OpenSshAsync(noKeys, "db", 5432, Ct))).Message.ShouldContain("none was found in ~/.ssh");
         var badKey = noKeys with { Settings = new SshSettings { Hops = [new SshHop { Host = "h", User = "u", KeyFile = "~/missing" }] } };
         (await Should.ThrowAsync<ConnectionException>(() => Tunnels.OpenSshAsync(badKey, "db", 5432, Ct))).Message.ShouldContain("Cannot read the SSH key");
+        var absoluteKey = noKeys with { Settings = new SshSettings { Hops = [new SshHop { Host = "h", User = "u", KeyFile = home.Combine("missing") }] } };
+        (await Should.ThrowAsync<ConnectionException>(() => Tunnels.OpenSshAsync(absoluteKey, "db", 5432, Ct))).Message.ShouldContain(home.Combine("missing"));
+        empty.TrustNewHostKey("h", "SHA256:x").ShouldBeTrue("a tunnel opened on its own trusts a key it sees first");
+        var noAgent = empty with { Settings = new SshSettings { Hops = [new SshHop { Host = "h", User = "u", Auth = SshAuth.Agent }] } };
+        (await Should.ThrowAsync<ConnectionException>(() => Tunnels.OpenSshAsync(noAgent, "db", 5432, Ct))).Message.ShouldContain("No SSH agent is running");
         await Should.ThrowAsync<ArgumentNullException>(() => Tunnels.OpenSshAsync(null!, "db", 5432, Ct));
     }
 
@@ -271,9 +385,148 @@ public class TunnelTests
         using var cancel = new CancellationTokenSource();
         await cancel.CancelAsync();
         await Should.ThrowAsync<OperationCanceledException>(() => Tunnels.StartCommandAsync(new TunnelCommand { Command = "x", ReadyText = "never" }, new ReadyRunner("nothing"), variables, cancel.Token));
+        var fixedPort = Tunnels.FreePort();
+        await using (var onPort = await Tunnels.StartCommandAsync(new TunnelCommand { Enabled = true, Command = "forward ${localPort}", ReadyText = "ready" }, runner, variables, Ct, fixedPort))
+        {
+            onPort.Port.ShouldBe(fixedPort, "the data source's own local port");
+        }
+
+        // A command that never gets ready: by its text, or by its port when it names no text.
+        (await Should.ThrowAsync<ConnectionException>(() => Tunnels.StartCommandAsync(new TunnelCommand { Command = "x", ReadyText = "never", StartTimeoutSeconds = 1 }, new ReadyRunner("starting"), variables, Ct)))
+            .Message.ShouldBe("The tunnel command was not ready within 1 seconds:\nstarting");
+        (await Should.ThrowAsync<ConnectionException>(() => Tunnels.StartCommandAsync(new TunnelCommand { Command = "x", StartTimeoutSeconds = 0 }, new ReadyRunner("starting"), variables, Ct)))
+            .Message.ShouldStartWith("The tunnel command was not ready within 0 seconds");
+
         await Should.ThrowAsync<ArgumentNullException>(() => Tunnels.StartCommandAsync(null!, runner, variables, Ct));
         await Should.ThrowAsync<ArgumentNullException>(() => Tunnels.StartCommandAsync(new TunnelCommand(), null!, variables, Ct));
         await Should.ThrowAsync<ArgumentNullException>(() => Tunnels.StartCommandAsync(new TunnelCommand(), runner, null!, Ct));
+    }
+
+    [Fact]
+    public async Task A_server_that_does_not_speak_ssh_fails_the_tunnel()
+    {
+        var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var server = Task.Run(async () =>
+            {
+                using var client = await listener.AcceptTcpClientAsync(Ct);
+                await client.GetStream().WriteAsync("HTTP/1.1 400 Bad Request\r\n\r\n"u8.ToArray(), Ct);
+            }, Ct);
+            var request = new SshTunnelRequest
+            {
+                Settings = new SshSettings { KeepAliveSeconds = 0, TimeoutSeconds = 5, UseSshConfig = false, Hops = [new SshHop { Host = "127.0.0.1", Port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port, User = "me", Auth = SshAuth.Password }] },
+            };
+            await Should.ThrowAsync<Renci.SshNet.Common.SshConnectionException>(() => Tunnels.OpenSshAsync(request, "db", 5432, Ct));
+            await server;
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+
+    [Fact]
+    [Feature("CONN-0141")]
+    public async Task Ssh_through_a_proxy_that_fails_reports_the_proxy()
+    {
+        var request = new SshTunnelRequest
+        {
+            Settings = new SshSettings { KeepAliveSeconds = 0, TimeoutSeconds = 5, UseSshConfig = false, Hops = [new SshHop { Host = "bastion", User = "me", Auth = SshAuth.Password }] },
+            Proxy = new ProxySettings { Kind = ProxyKind.Socks5, Host = "127.0.0.1", Port = Tunnels.FreePort() },
+        };
+        (await Should.ThrowAsync<ConnectionException>(() => Tunnels.OpenSshAsync(request, "db", 5432, Ct))).Message.ShouldStartWith("The proxy in front of bastion failed: ");
+    }
+
+    /// <summary>A proxy that accepts one connection, answers its handshake and then echoes what it gets.</summary>
+    private static async Task<byte[]> EchoProxyAsync(TcpListener listener, ProxyKind kind)
+    {
+        using var client = await listener.AcceptTcpClientAsync(Ct);
+        var stream = client.GetStream();
+        var received = new MemoryStream();
+        if (kind == ProxyKind.Socks5)
+        {
+            var greeting = new byte[3];
+            await stream.ReadExactlyAsync(greeting, Ct);
+            await stream.WriteAsync(new byte[] { 5, 0 }, Ct);
+            var head = new byte[5];
+            await stream.ReadExactlyAsync(head, Ct);
+            var rest = new byte[head[4] + 2];
+            await stream.ReadExactlyAsync(rest, Ct);
+            received.Write(rest.AsSpan(0, head[4]));
+            await stream.WriteAsync(new byte[] { 5, 0, 0, 1, 0, 0, 0, 0, 0, 0 }, Ct);
+        }
+        else if (kind == ProxyKind.Http)
+        {
+            var one = new byte[1];
+            while (!Encoding.ASCII.GetString(received.ToArray()).EndsWith("\r\n\r\n", StringComparison.Ordinal))
+            {
+                await stream.ReadExactlyAsync(one, Ct);
+                received.Write(one);
+            }
+
+            await stream.WriteAsync("HTTP/1.1 200 Connection established\r\n\r\n"u8.ToArray(), Ct);
+        }
+
+        var buffer = new byte[4];
+        await stream.ReadExactlyAsync(buffer, Ct);
+        await stream.WriteAsync(buffer, Ct);
+        return received.ToArray();
+    }
+
+    [Theory]
+    [InlineData(ProxyKind.Socks5, "db")]
+    [InlineData(ProxyKind.Http, "CONNECT db:5432 HTTP/1.1")]
+    [Feature("CONN-0141")]
+    public async Task A_proxy_relay_carries_a_connection_through_the_proxy(ProxyKind kind, string handshake)
+    {
+        var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var proxy = EchoProxyAsync(listener, kind);
+            await using var relay = Tunnels.OpenProxy(new ProxySettings { Kind = kind, Host = "127.0.0.1", Port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port }, null, "db", 5432);
+            using var client = new TcpClient();
+            await client.ConnectAsync(relay.Host, relay.Port, Ct);
+            var stream = client.GetStream();
+            await stream.WriteAsync("ping"u8.ToArray(), Ct);
+            var echo = new byte[4];
+            await stream.ReadExactlyAsync(echo, Ct);
+            Encoding.ASCII.GetString(echo).ShouldBe("ping");
+            Encoding.ASCII.GetString(await proxy).ShouldStartWith(handshake);
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+
+    [Fact]
+    [Feature("CONN-0026")]
+    public async Task A_tunnel_shared_with_the_network_relays_from_every_interface_to_its_local_port()
+    {
+        var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var target = EchoProxyAsync(listener, ProxyKind.None);
+            var targetPort = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            var port = Tunnels.FreePort();
+            await using var relay = Tunnels.OpenNetworkRelay(port, targetPort);
+            (relay.Port, relay.Description).ShouldBe((port, $"Relay on port {port} → 127.0.0.1:{targetPort}"));
+            using var client = new TcpClient();
+            await client.ConnectAsync(relay.Host, relay.Port, Ct);
+            await client.GetStream().WriteAsync("ping"u8.ToArray(), Ct);
+            var echo = new byte[4];
+            await client.GetStream().ReadExactlyAsync(echo, Ct);
+            Encoding.ASCII.GetString(echo).ShouldBe("ping");
+            (await target).ShouldBeEmpty("no handshake without a proxy");
+        }
+        finally
+        {
+            listener.Stop();
+        }
     }
 
     /// <summary>A stream that replays a proxy's scripted answers and records what the client sent.</summary>
@@ -326,6 +579,9 @@ public class TunnelTests
         var withLogin = new ProxyStream([5, 2, 1, 0, 5, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
         await ProxyHandshake.Socks5Async(withLogin, "db", 5432, "ann", "pw", Ct);
         withLogin.Sent.ToArray()[..4].ShouldBe([5, 2, 0, 2]);
+        var unasked = new ProxyStream([5, 2, 1, 0, 5, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
+        await ProxyHandshake.Socks5Async(unasked, "db", 5432, null, null, Ct);
+        unasked.Sent.ToArray()[3..6].ShouldBe([1, 0, 0], "a proxy that wants a login it was not offered gets an empty one");
         (await Should.ThrowAsync<ConnectionException>(() => ProxyHandshake.Socks5Async(new ProxyStream([5, 0xFF]), "db", 1, null, null, Ct))).Message.ShouldContain("none of DUDE's login methods");
         (await Should.ThrowAsync<ConnectionException>(() => ProxyHandshake.Socks5Async(new ProxyStream([4, 0]), "db", 1, null, null, Ct))).Message.ShouldContain("login methods");
         (await Should.ThrowAsync<ConnectionException>(() => ProxyHandshake.Socks5Async(new ProxyStream([5, 2, 1, 1]), "db", 1, "ann", null, Ct))).Message.ShouldContain("rejected the user name");

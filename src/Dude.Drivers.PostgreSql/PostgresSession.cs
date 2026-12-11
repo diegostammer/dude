@@ -38,7 +38,7 @@ public sealed partial class PostgresSession : IDbSession
 
     public ConnectionSettings Settings { get; }
 
-    public ServerProfile Server { get; private set; } = null!;
+    public ServerProfile Server { get; internal set; } = null!;
 
     public string SessionId { get; private set; } = string.Empty;
 
@@ -73,40 +73,33 @@ public sealed partial class PostgresSession : IDbSession
         var channel = Channel.CreateBounded<ExecutionEvent>(new BoundedChannelOptions(8) { SingleReader = true, SingleWriter = true });
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _closing.Token);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        Task producer;
-        try
+        _events = channel.Writer;
+        var producer = Task.Run(() => RunAsync(sql, options, channel.Writer, stop.Token), CancellationToken.None);
+        await using var end = new RequestEnd(this, producer, stop, channel.Reader);
+        await foreach (var item in channel.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
         {
-            _events = channel.Writer;
-            producer = Task.Run(() => RunAsync(sql, options, channel.Writer, stop.Token), CancellationToken.None);
+            yield return item;
         }
-        catch
-        {
-            _gate.Release();
-            throw;
-        }
+    }
 
-        try
-        {
-            await foreach (var item in channel.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
-            {
-                yield return item;
-            }
-        }
-        finally
+    /// <summary>The end of a request, however the reader leaves: the statement is stopped if it still runs, and the session freed.</summary>
+    private sealed class RequestEnd(PostgresSession session, Task producer, CancellationTokenSource stop, ChannelReader<ExecutionEvent> events) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
         {
             // The consumer stopped early (break or cancellation): stop the statement and wait for the producer.
             if (!producer.IsCompleted)
             {
                 await stop.CancelAsync().ConfigureAwait(false);
-                while (await channel.Reader.WaitToReadAsync(CancellationToken.None).ConfigureAwait(false))
+                while (await events.WaitToReadAsync(CancellationToken.None).ConfigureAwait(false))
                 {
-                    channel.Reader.TryRead(out _);
+                    events.TryRead(out _);
                 }
             }
 
             await producer.ConfigureAwait(false);
-            _events = null;
-            _gate.Release();
+            session._events = null;
+            session._gate.Release();
         }
     }
 
@@ -260,46 +253,56 @@ public sealed partial class PostgresSession : IDbSession
             // Its lookup uses pg_column_is_updatable (9.3+); older servers get results without column sources.
             var behavior = Server.AtLeast(9, 3) ? System.Data.CommandBehavior.KeyInfo : System.Data.CommandBehavior.Default;
             await using var reader = await command.ExecuteReaderAsync(behavior, cancellationToken).ConfigureAwait(false);
-            var resultIndex = 0;
-            do
+            try
             {
-                if (reader.FieldCount == 0)
+                var resultIndex = 0;
+                do
                 {
-                    continue;
-                }
-
-                var columns = await ResultColumns.ReadAsync(reader, this, cancellationToken).ConfigureAwait(false);
-                await output.WriteAsync(new ResultSetStarted(resultIndex, columns), cancellationToken).ConfigureAwait(false);
-                long count = 0;
-                var truncated = false;
-                var chunk = new List<object?[]>(options.ChunkSize);
-                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                {
-                    if (options.MaxRows > 0 && count >= options.MaxRows)
+                    if (reader.FieldCount == 0)
                     {
-                        // Keep reading (and discarding) so the statement finishes normally.
-                        truncated = true;
                         continue;
                     }
 
-                    chunk.Add(ValueReader.ReadRow(reader, columns, options.MaxValueLength));
-                    count++;
-                    if (chunk.Count >= options.ChunkSize)
+                    var columns = await ResultColumns.ReadAsync(reader, this, cancellationToken).ConfigureAwait(false);
+                    await output.WriteAsync(new ResultSetStarted(resultIndex, columns), cancellationToken).ConfigureAwait(false);
+                    long count = 0;
+                    var truncated = false;
+                    var chunk = new List<object?[]>(options.ChunkSize);
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        if (options.MaxRows > 0 && count >= options.MaxRows)
+                        {
+                            // Keep reading (and discarding) so the statement finishes normally.
+                            truncated = true;
+                            continue;
+                        }
+
+                        chunk.Add(ValueReader.ReadRow(reader, columns, options.MaxValueLength));
+                        count++;
+                        if (chunk.Count >= options.ChunkSize)
+                        {
+                            await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
+                            chunk = new List<object?[]>(options.ChunkSize);
+                        }
+                    }
+
+                    if (chunk.Count > 0)
                     {
                         await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
-                        chunk = new List<object?[]>(options.ChunkSize);
                     }
-                }
 
-                if (chunk.Count > 0)
-                {
-                    await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
+                    await output.WriteAsync(new ResultSetCompleted(resultIndex, count, truncated), cancellationToken).ConfigureAwait(false);
+                    resultIndex++;
                 }
-
-                await output.WriteAsync(new ResultSetCompleted(resultIndex, count, truncated), cancellationToken).ConfigureAwait(false);
-                resultIndex++;
+                while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
             }
-            while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
+            catch (OperationCanceledException)
+            {
+                // A stop while the batch waits for the reader of its events (not for the server) must still end it: closing
+                // the data reader would otherwise read every remaining result first, however long the batch still runs.
+                command.Cancel();
+                throw;
+            }
 
             // NpgsqlDataReader.Statements is marked obsolete in favour of NpgsqlBatch, but a batch needs one statement
             // per command, and DUDE also sends multi-statement text in one round trip (only NpgsqlCommand splits it).
@@ -397,18 +400,23 @@ public sealed partial class PostgresSession : IDbSession
                 return await LegacyInTransactionBlockAsync().ConfigureAwait(false);
             }
 
-            await using (var mark = new NpgsqlCommand("SELECT set_config('dude.transaction_probe', 'open', true)", _connection))
-            {
-                await mark.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false);
-            }
-
-            await using var read = new NpgsqlCommand("SELECT current_setting('dude.transaction_probe')", _connection);
-            return await read.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false) is "open";
+            return await ReadTransactionProbeAsync().ConfigureAwait(false);
         }
         catch (PostgresException e) when (e.SqlState == "25P02")
         {
             return null;
         }
+    }
+
+    private async Task<bool> ReadTransactionProbeAsync()
+    {
+        await using (var mark = new NpgsqlCommand("SELECT set_config('dude.transaction_probe', 'open', true)", _connection))
+        {
+            await mark.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+
+        await using var read = new NpgsqlCommand("SELECT current_setting('dude.transaction_probe')", _connection);
+        return await read.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false) is "open";
     }
 
     /// <summary>
@@ -470,8 +478,7 @@ public sealed partial class PostgresSession : IDbSession
 
         try
         {
-            await using var command = new NpgsqlCommand("SELECT 1", _connection) { CommandTimeout = 10 };
-            await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            await SelectOneAsync(cancellationToken).ConfigureAwait(false);
             return true;
         }
         catch (Exception e) when (e is NpgsqlException or InvalidOperationException or TimeoutException)
@@ -482,6 +489,12 @@ public sealed partial class PostgresSession : IDbSession
         {
             _gate.Release();
         }
+    }
+
+    private async Task SelectOneAsync(CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT 1", _connection) { CommandTimeout = 10 };
+        await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task SetTransactionModeAsync(TransactionMode mode, CancellationToken cancellationToken = default)

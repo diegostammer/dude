@@ -28,7 +28,7 @@ The format is DUDE's own and engine-neutral. Engine-specific SQL is produced onl
 |---|---|---|---|
 | `formatVersion` | int | 1 | Storage format version |
 | `name` | string | `"Model"` | The model's name |
-| `engine` | string | `"mysql"` | Driver id whose forward and reverse engineering the model uses |
+| `engine` | string | `"mysql"` | Driver id whose forward and reverse engineering the model uses: `mysql` (MySQL and MariaDB) or `sqlserver` (SQL Server and Azure SQL). Files without it are MySQL models |
 | `schemas` | [Schema] | [] | Schemas and their objects |
 | `diagrams` | [Diagram] | [] | Diagrams that show objects of the schemas |
 | `scripts` | [Script] | [] | SQL scripts kept with the model |
@@ -41,7 +41,7 @@ The format is DUDE's own and engine-neutral. Engine-specific SQL is produced onl
 
 | Property | Default | Meaning |
 |---|---|---|
-| `targetVersion` | `"8.0"` | Server version generated scripts target |
+| `targetVersion` | `"8.0"` | Server version generated scripts target (SQL Server: `2016` … `2025`, `Azure SQL Database` or `Azure SQL Managed Instance`; new models `2022`) |
 | `primaryKeyColumn`, `primaryKeyType` | `"id"`, `"INT"` | Primary key column of new tables |
 | `columnName`, `columnType` | `"column{n}"`, `"VARCHAR(45)"` | New columns |
 | `foreignKeyName` | `"fk_{stable}_{dtable}{n}"` | Names of new foreign keys |
@@ -66,7 +66,9 @@ Name templates use these placeholders:
 
 ## Schemas and their objects
 
-**Schema:** `id`, `name`, `charset`, `collation`, `comment`, `tables`, `views`, `routines`, `routineGroups`.
+**Schema:** `id`, `name`, `charset`, `collation`, `comment`, `tables`, `views`, `routines`, `routineGroups`, `sequences`, `synonyms`.
+
+New SQL Server models start with the schema `dbo` and name their defaults its way (`NVARCHAR(50)` columns, `FK_{stable}_{dtable}{n}`, `IX_{table}_{column}`).
 
 **Table:**
 
@@ -78,6 +80,11 @@ Name templates use these placeholders:
 | `indexes` | [Index]; the primary key is the index of kind `primary` |
 | `foreignKeys`, `checks`, `triggers` | See below |
 | `partitioning` | Partitioning, or absent |
+| `memoryOptimized`, `durability` | SQL Server In-Memory OLTP; `durability` is `SCHEMA_ONLY`, absent for SCHEMA_AND_DATA |
+| `systemVersioned`, `historyTable` | A temporal table and its history table (`schema.name` or `name`; absent for the server's own name). Its period columns are the two with `generatedAlways` |
+| `graph` | `node` or `edge` (SQL Server graph tables) |
+| `filegroup` | Filegroup (SQL Server) the table is stored on; absent for the default |
+| `compression` | `NONE`, `ROW` or `PAGE` (SQL Server data compression) |
 | `inserts` | Rows forward engineering writes as INSERTs: each row is a list of SQL literals, `null` for NULL |
 
 **Column:**
@@ -92,15 +99,20 @@ Name templates use these placeholders:
 | `generated` | | Expression of a generated column |
 | `stored` | false | The generated column is stored rather than virtual |
 | `charset`, `collation`, `comment` | | Column options |
+| `identitySeed`, `identityIncrement` | | Seed and step of an identity (`autoIncrement`) column; absent for 1 |
+| `sparse` | false | A SQL Server sparse column |
+| `generatedAlways` | | `ROW START` or `ROW END`: a period column of a temporal table |
+| `hidden` | false | Left out of `SELECT *` (temporal period columns) |
 
 **Index:**
 
 - `name`
-- `kind`: `primary`, `unique`, `index`, `fullText` or `spatial`
+- `kind`: `primary`, `unique`, `index`, `fullText`, `spatial`, and on SQL Server `columnstore`, `json` and `vector`
 - `columns`: [{`column`, `length` (prefix length), `descending`}]
 - `using`: `BTREE` or `HASH`
 - `comment`, `keyBlockSize`, `parser`
 - `visible` (default true)
+- SQL Server: `clustered` (true or false; absent for the server's default, the primary key clustered), `included` (INCLUDE columns), `filter` (the WHERE of a filtered index), `bucketCount` (a HASH index of a memory-optimized table), `options` (a JSON index's `FOR ('$.path', …)` or a vector index's `WITH (…)`). A full-text index names its key index in `name`
 
 **Foreign key:**
 
@@ -121,7 +133,7 @@ Name templates use these placeholders:
 **Trigger:**
 
 - `name`
-- `timing`: `BEFORE` or `AFTER`
+- `timing`: `BEFORE` or `AFTER` (MySQL), `AFTER` or `INSTEAD OF` (SQL Server)
 - `event`: `INSERT`, `UPDATE` or `DELETE`
 - `body`: a single statement or `BEGIN … END`
 - `order`: `FOLLOWS other` or `PRECEDES other`
@@ -133,6 +145,7 @@ Name templates use these placeholders:
 - `count`: PARTITIONS n
 - `subMethod`, `subExpression`, `subCount`
 - `partitions`: [{`name`, `values`, `comment`}]. `values` is `LESS THAN (10)`, `LESS THAN MAXVALUE` or `IN (1, 2)`, and empty for HASH and KEY.
+- SQL Server: `method` is `RANGE LEFT` or `RANGE RIGHT` (each partition's `values` is a boundary; forward engineering creates the function `pf_<table>` and the scheme `ps_<table>`) or `SCHEME` with `scheme`, an existing partition scheme. `expression` is the partitioning column.
 
 **View:**
 
@@ -141,6 +154,7 @@ Name templates use these placeholders:
 - `algorithm`: `MERGE` or `TEMPTABLE`; absent for UNDEFINED
 - `security`: `INVOKER`; absent for DEFINER
 - `checkOption`: `CASCADED` or `LOCAL`; absent for none
+- `schemaBinding`: SQL Server WITH SCHEMABINDING
 - `comment`
 
 **Routine:**
@@ -149,6 +163,10 @@ Name templates use these placeholders:
 - `kind`: `procedure` or `function`
 - `definition`: the whole CREATE statement
 - `comment`
+
+**Sequence (SQL Server):** `id`, `name`, `type` (default `"BIGINT"`), `start`, `increment` (absent for 1), `minimum`, `maximum`, `cycle`, `cache` (a count, `"0"` for NO CACHE, absent for the server's default), `comment`.
+
+**Synonym (SQL Server):** `id`, `name`, `target` (the object it names, as written: `dbo.orders`, `otherdb.dbo.t`), `comment`.
 
 **Routine group:** `id`, `name`, `routines` (names of routines in the same schema), `comment`.
 

@@ -27,6 +27,12 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
         _services = services;
         ShowOnStartup = services.Settings.Current.Startup.ShowWelcomeOnStartup;
         services.DataSources.Changed += (_, _) => ConnectionsChanged();
+        services.RecentConnectionsChanged += (_, _) =>
+        {
+            SelectedRecent = null; // the connection used last is selected again
+            RefreshConnections();
+        };
+        services.Settings.Changed += (_, _) => RefreshConnections();
         services.RecentModelsChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(RecentModels));
@@ -39,6 +45,7 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
                 OnPropertyChanged(nameof(Actions));
             }
         };
+        RefreshConnections();
     }
 
     public string Version => _services.Version;
@@ -118,6 +125,7 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
     {
         OnPropertyChanged(nameof(ConnectionGroups));
         OnPropertyChanged(nameof(HasConnections));
+        RefreshConnections();
     }
 
     [RelayCommand]
@@ -179,30 +187,84 @@ public sealed class NotificationRowViewModel(Notification notification)
         [.. notification.Actions.Select(a => new NotificationActionViewModel(a.Key, $"{a.Key} · {notification.Title}", a.Value))];
 }
 
-/// <summary>Live application log with a level filter.</summary>
+/// <summary>The channels of the log window.</summary>
+public enum LogChannel
+{
+    /// <summary>Every entry.</summary>
+    All,
+
+    /// <summary>DUDE's own entries.</summary>
+    Application,
+
+    /// <summary>The database client libraries' events: the commands the drivers ran.</summary>
+    DatabaseClient,
+}
+
+/// <summary>Live application log, by channel; the database client libraries' events are recorded on demand.</summary>
 public sealed partial class LogToolViewModel : Tool
 {
-    public LogToolViewModel(DudeLoggerProvider logs)
+    private readonly ClientEventChannel _clientEvents;
+
+    public LogToolViewModel(DudeLoggerProvider logs, ClientEventChannel clientEvents)
     {
+        _clientEvents = clientEvents;
         Id = "log";
         Title = Loc.Instance["Log.Title"];
         CanClose = false;
         foreach (var entry in logs.Recent)
         {
-            Entries.Add(entry);
+            Add(entry);
         }
 
-        logs.EntryWritten += (_, e) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            Entries.Add(e);
-            while (Entries.Count > 2000)
-            {
-                Entries.RemoveAt(0);
-            }
-        });
+        logs.EntryWritten += (_, e) => Avalonia.Threading.Dispatcher.UIThread.Post(() => Add(e));
     }
 
+    public static IReadOnlyList<LogChannel> Channels { get; } = Enum.GetValues<LogChannel>();
+
     public ObservableCollection<LogEntry> Entries { get; } = [];
+
+    /// <summary>The entries of the channel chosen.</summary>
+    public ObservableCollection<LogEntry> Shown { get; } = [];
+
+    [ObservableProperty]
+    public partial LogChannel Channel { get; set; }
+
+    /// <summary>Whether the database client libraries' events are recorded (they are many: off until asked for).</summary>
+    [ObservableProperty]
+    public partial bool RecordClientEvents { get; set; }
+
+    partial void OnRecordClientEventsChanged(bool value) => _clientEvents.Enabled = value;
+
+    partial void OnChannelChanged(LogChannel value)
+    {
+        Shown.Clear();
+        foreach (var entry in Entries.Where(InChannel))
+        {
+            Shown.Add(entry);
+        }
+    }
+
+    private bool InChannel(LogEntry entry) => Channel switch
+    {
+        LogChannel.Application => entry.Category != ClientEventChannel.Category,
+        LogChannel.DatabaseClient => entry.Category == ClientEventChannel.Category,
+        _ => true,
+    };
+
+    private void Add(LogEntry entry)
+    {
+        Entries.Add(entry);
+        if (InChannel(entry))
+        {
+            Shown.Add(entry);
+        }
+
+        if (Entries.Count > 2000)
+        {
+            Shown.Remove(Entries[0]);
+            Entries.RemoveAt(0);
+        }
+    }
 }
 
 /// <summary>Running and finished background tasks with cancel buttons.</summary>
@@ -272,9 +334,15 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public FilesToolViewModel Files { get; } = new(services);
 
+    public SqlProjectsToolViewModel SqlProjects { get; } = new(services);
+
     public NotificationsToolViewModel NotificationsTool { get; } = new(services.Notifications);
 
-    public LogToolViewModel LogTool { get; } = new(services.Logs);
+    public TemplateExplorerToolViewModel TemplateExplorer { get; } = new(services);
+
+    public BookmarksToolViewModel Bookmarks { get; } = new();
+
+    public LogToolViewModel LogTool { get; } = new(services.Logs, services.ClientEvents);
 
     public TasksToolViewModel TasksTool { get; } = new(services.Tasks);
 
@@ -318,8 +386,11 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     {
         Explorer.Title = Loc.Instance["Explorer.Title"];
         Files.Title = Loc.Instance["Files.Title"];
+        SqlProjects.Title = Loc.Instance["SqlProj.Title"];
         Properties.Title = Loc.Instance["Properties.Title"];
         NotificationsTool.Title = Loc.Instance["Notifications.Title"];
+        TemplateExplorer.Title = Loc.Instance["Templates.Title"];
+        Bookmarks.Title = Loc.Instance["Bookmarks.Title"];
         LogTool.Title = Loc.Instance["Log.Title"];
         TasksTool.Title = Loc.Instance["Tasks.Title"];
         HistoryTool.Title = Loc.Instance["History.Title"];
@@ -332,8 +403,8 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     public override IRootDock CreateLayout()
     {
         Documents = NewDocumentDock("documents", Welcome);
-        LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer, Files);
-        RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool);
+        LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer, Files, SqlProjects);
+        RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool, TemplateExplorer, Bookmarks);
         BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool);
         var center = new ProportionalDock
         {
@@ -422,6 +493,15 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public IReadOnlyList<DudeDocument> OpenDocuments => [.. Walk().OfType<DudeDocument>()];
 
+    /// <summary>Turns off every automatic refresh of the open tabs (the window is closing).</summary>
+    public void EndAutoRefresh()
+    {
+        foreach (var document in OpenDocuments.OfType<IAutoRefreshing>())
+        {
+            document.EndAutoRefresh();
+        }
+    }
+
     internal IEnumerable<IDockable> AllDockables() =>
         Walk().Where(d => d is not IDock && d is not IProportionalDockSplitter);
 
@@ -432,6 +512,19 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         _recent.OfType<DudeDocument>().FirstOrDefault(IsOpen) ?? Documents.ActiveDockable as DudeDocument ?? OpenDocuments.FirstOrDefault();
 
     // ---- Activation and history --------------------------------------------------------------
+
+    /// <summary>The Bookmarks window follows the bookmarks of every console added (once per console, wherever it moves).</summary>
+    public override void OnDockableAdded(IDockable? dockable)
+    {
+        base.OnDockableAdded(dockable);
+        if (dockable is QueryConsoleViewModel console)
+        {
+            console.BookmarksChanged -= RefreshBookmarks;
+            console.BookmarksChanged += RefreshBookmarks;
+        }
+    }
+
+    private void RefreshBookmarks(object? sender, EventArgs e) => Bookmarks.Refresh();
 
     public override void OnActiveDockableChanged(IDockable? dockable)
     {
@@ -461,6 +554,34 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         }
 
         ActiveChanged?.Invoke(this, dockable);
+    }
+
+    /// <summary>Whether a tab must ask before it closes (an open transaction, unsaved changes); set by the window.</summary>
+    public Func<DudeDocument, bool> NeedsConfirmClose { get; set; } = _ => false;
+
+    /// <summary>Asks before a tab closes and settles what it holds; true lets it close. Set by the window.</summary>
+    public Func<DudeDocument, Task<bool>> ConfirmClose { get; set; } = _ => Task.FromResult(true);
+
+    private readonly HashSet<IDockable> _confirmedClose = [];
+
+    public override bool OnDockableClosing(IDockable? dockable)
+    {
+        if (dockable is DudeDocument document && !_confirmedClose.Remove(document) && NeedsConfirmClose(document))
+        {
+            _ = ConfirmThenCloseAsync(document);
+            return false;
+        }
+
+        return base.OnDockableClosing(dockable);
+    }
+
+    private async Task ConfirmThenCloseAsync(DudeDocument document)
+    {
+        if (await ConfirmClose(document).ConfigureAwait(true))
+        {
+            _confirmedClose.Add(document);
+            CloseDockable(document);
+        }
     }
 
     public override void OnDockableClosed(IDockable? dockable)
@@ -539,6 +660,14 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     public DudeDocument OpenDocument(DudeDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
+        if (OpenDocuments.FirstOrDefault(d => d.IsPreview && d.ObjectKey == document.ObjectKey && d != document) is { } previewed)
+        {
+            // Opened for good: the preview tab stays.
+            previewed.IsPreview = false;
+            Show(previewed);
+            return previewed;
+        }
+
         if (!services.Settings.Current.Tabs.AllowMultipleTabsPerObject
             && OpenDocuments.FirstOrDefault(d => d.ObjectKey == document.ObjectKey && d != document) is { } existing)
         {
@@ -552,7 +681,48 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         }
 
         Show(document);
+        LimitTabs(document);
         return document;
+    }
+
+    /// <summary>
+    /// Opens a document in the preview tab: a tab already showing the object comes forward; otherwise the previous
+    /// preview tab closes and this one takes its place.
+    /// </summary>
+    public DudeDocument OpenPreview(DudeDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (OpenDocuments.FirstOrDefault(d => d.ObjectKey == document.ObjectKey && d != document) is { } existing)
+        {
+            Show(existing);
+            return existing;
+        }
+
+        foreach (var old in OpenDocuments.Where(d => d.IsPreview).ToList())
+        {
+            CloseDockable(old);
+        }
+
+        document.IsPreview = true;
+        return OpenDocument(document);
+    }
+
+    /// <summary>With a tab limit set, closes the least recently used tabs beyond it that are neither pinned nor hold unsaved work (never the one just opened).</summary>
+    private void LimitTabs(DudeDocument opened)
+    {
+        var open = OpenDocuments;
+        var limit = services.Settings.Current.Tabs.MaxOpenTabs;
+        if (limit <= 0 || open.Count <= limit)
+        {
+            return;
+        }
+
+        // Pinned tabs cannot close; a tab never activated counts as the oldest ((uint)-1 is the largest index).
+        var spare = open.Where(d => d != opened && d.CanClose && !NeedsConfirmClose(d)).OrderByDescending(d => (uint)_recent.IndexOf(d));
+        foreach (var old in spare.Take(open.Count - limit).ToList())
+        {
+            CloseDockable(old);
+        }
     }
 
     // ---- Tab operations ----------------------------------------------------------------------
@@ -674,6 +844,29 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         }
     }
 
+    /// <summary>Sorts the tabs of the active tab's group by title; pinned tabs stay first, in their order.</summary>
+    public void SortTabs()
+    {
+        if (ActiveDocument is not { Owner: IDock owner } active)
+        {
+            return;
+        }
+
+        var tabs = owner.VisibleDockables!;
+        var documents = tabs.OfType<DudeDocument>().ToList();
+        var sorted = documents.Where(d => d.IsPinned)
+            .Concat(documents.Where(d => !d.IsPinned).OrderBy(d => d.Title, StringComparer.CurrentCultureIgnoreCase)).ToList();
+        for (var i = 0; i < sorted.Count; i++)
+        {
+            if (tabs.IndexOf(sorted[i]) != i)
+            {
+                MoveDockable(owner, sorted[i], tabs[i]);
+            }
+        }
+
+        SetActiveDockable(active);
+    }
+
     /// <summary>Moves the active tab into a new group beside the current one (side-by-side editing).</summary>
     public void Split(DockOperation operation, DudeDocument? document = null)
     {
@@ -726,8 +919,8 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     /// <summary>The tool windows of a side, visible or hidden, in their stripe order.</summary>
     public IReadOnlyList<IDockable> ToolsOf(string side) => side switch
     {
-        "left" => [Explorer, Files],
-        "right" => [Properties, NotificationsTool],
+        "left" => [Explorer, Files, SqlProjects],
+        "right" => [Properties, NotificationsTool, TemplateExplorer, Bookmarks],
         _ => [LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool],
     };
 
@@ -894,5 +1087,5 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     }
 
     /// <summary>Every tool window, whether shown or hidden.</summary>
-    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, Properties, NotificationsTool, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool];
+    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, SqlProjects, Properties, NotificationsTool, TemplateExplorer, Bookmarks, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool];
 }

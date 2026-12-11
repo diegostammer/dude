@@ -100,7 +100,7 @@ public sealed partial class PostgresDesigner : IObjectDesigner
                 };
             case ObjectKind.Table when target.Subtype == "partition" && target.Properties.TryGetValue("partition_of", out var parent):
                 var context = target.Ancestor(ObjectKind.Schema)?.Ancestor(ObjectKind.Database) is { } database
-                    ? database.Descendants().FirstOrDefault(d => d.Kind == ObjectKind.Table && $"{d.Ancestor(ObjectKind.Schema)?.Name}.{d.Name}" == parent)
+                    ? database.Descendants().FirstOrDefault(d => d.Kind == ObjectKind.Table && $"{d.Ancestor(ObjectKind.Schema)!.Name}.{d.Name}" == parent) // tables are read inside their schema
                     : null;
                 return new DesignForm(Partition, PartitionFields(context, target.Name, target.Properties.GetValueOrDefault("partition_bound")))
                 {

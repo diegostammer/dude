@@ -11,6 +11,25 @@ public sealed class SqlColorizer(SqlDialect dialect) : DocumentColorizingTransfo
 {
     /// <summary>A syntax colour of the scheme in use (Settings › Appearance, or the custom theme).</summary>
     private static IBrush Brush(int kind) => Services.ThemeService.SyntaxBrushes[kind];
+
+    /// <summary>The syntax colour of each kind of token that has one.</summary>
+    private static readonly Dictionary<TokenKind, int> Colours = new()
+    {
+        [TokenKind.Keyword] = 0,
+        [TokenKind.String] = 1,
+        [TokenKind.Number] = 2,
+        [TokenKind.LineComment] = 3,
+        [TokenKind.BlockComment] = 3,
+        [TokenKind.Parameter] = 4,
+        [TokenKind.Variable] = 4,
+        [TokenKind.QuotedIdentifier] = 4,
+        [TokenKind.ServerVariable] = 4,
+        [TokenKind.ClientCommand] = 4,
+    };
+
+    /// <summary>The shading behind sqlcmd command lines (:setvar, :r, !! …): the tool runs them, not the server.</summary>
+    public static readonly IImmutableSolidColorBrush CommandShade = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromArgb(0x38, 0x80, 0x80, 0x80));
+
     private IReadOnlyList<Token> _tokens = [];
     private ITextSourceVersion? _version;
 
@@ -30,24 +49,22 @@ public sealed class SqlColorizer(SqlDialect dialect) : DocumentColorizingTransfo
                 continue;
             }
 
-            var brush = token.Kind switch
-            {
-                TokenKind.Keyword => Brush(0),
-                TokenKind.String => Brush(1),
-                TokenKind.Number => Brush(2),
-                TokenKind.LineComment or TokenKind.BlockComment => Brush(3),
-                TokenKind.Parameter or TokenKind.Variable or TokenKind.QuotedIdentifier => Brush(4),
-                _ => null,
-            };
-            if (brush is null)
+            if (!Colours.TryGetValue(token.Kind, out var colour))
             {
                 continue;
             }
 
+            var brush = Brush(colour);
             var italic = token.Kind is TokenKind.LineComment or TokenKind.BlockComment;
+            var shaded = token.Kind == TokenKind.ClientCommand;
             ChangeLinePart(Math.Max(token.Start, line.Offset), Math.Min(token.End, line.EndOffset), element =>
             {
                 element.TextRunProperties.SetForegroundBrush(brush);
+                if (shaded)
+                {
+                    element.TextRunProperties.SetBackgroundBrush(CommandShade);
+                }
+
                 if (italic)
                 {
                     element.TextRunProperties.SetTypeface(new Typeface(element.TextRunProperties.Typeface.FontFamily, FontStyle.Italic));

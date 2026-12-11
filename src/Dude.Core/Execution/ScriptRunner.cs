@@ -169,6 +169,12 @@ public interface IScriptHost
 
     /// <summary>@accept name [prompt]: ask for a variable value; null stops the script.</summary>
     Task<string?> AcceptAsync(string name, string prompt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// sqlcmd's ":connect server[\instance] [-l timeout] [-U login [-P password]]": a session on that server for the
+    /// batches after it (the host closes it when the script ends); null when the host cannot connect, which stops the script.
+    /// </summary>
+    Task<IDbSession?> ConnectAsync(string arguments, CancellationToken cancellationToken) => Task.FromResult<IDbSession?>(null);
 }
 
 /// <summary>Something that happened while a script ran.</summary>
@@ -199,14 +205,35 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
     private static readonly HashSet<string> HarmlessOther = new(StringComparer.OrdinalIgnoreCase)
     {
         "set", "reset", "show", "listen", "unlisten", "discard", "deallocate", "fetch", "move", "close", "declare", "load",
+
+        // Transact-SQL control of flow and session statements.
+        "print", "use", "open", "throw", "raiserror", "waitfor", "if", "while", "begin", "end", "return", "break", "continue", "goto", "revert",
     };
 
     public ScriptVariables Variables { get; } = variables ?? new ScriptVariables();
+
+    /// <summary>The session statements run on: the runner's own, or the one of the script's last ":connect".</summary>
+    private IDbSession _session = session;
+
+    /// <summary>The runner's own session, which every run starts on.</summary>
+    private readonly IDbSession _own = session;
+
+    /// <summary>The dialect scripts are split and expanded in (a console changes it with sqlcmd mode or the session's SQL mode).</summary>
+    public SqlDialect Dialect { get; set; } = dialect;
 
     /// <summary>Parameter values given earlier in this runner's life, offered again on the next prompt.</summary>
     public Dictionary<string, object?> RememberedParameters { get; } = new(StringComparer.Ordinal);
 
     private string _directory = Environment.CurrentDirectory;
+
+    /// <summary>The error policy in force (sqlcmd's ":on error" changes it while the script runs).</summary>
+    private ErrorPolicy _onError;
+
+    /// <summary>Where sqlcmd's ":out file" sends result sets; null shows them.</summary>
+    private TextFileCapture? _out;
+
+    /// <summary>Where sqlcmd's ":error file" writes errors too; null when not redirected.</summary>
+    private string? _errorFile;
 
     public async IAsyncEnumerable<ScriptEvent> RunAsync(string script, RunOptions options, IScriptHost host, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
@@ -216,8 +243,11 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         var clock = Stopwatch.StartNew();
         var queue = new Queue<ScriptStatement>(options.SingleBatch
             ? [new ScriptStatement(script.Trim(), script.Length - script.TrimStart().Length, script.TrimEnd().Length)]
-            : ScriptSplitter.Split(script, dialect, options.Split));
+            : Repeated(ScriptSplitter.Split(script, Dialect, options.Split)));
         _directory = options.BaseDirectory ?? Environment.CurrentDirectory;
+        _onError = options.OnError;
+        (_out, _errorFile) = (null, null);
+        _session = _own;
         if (options.BlockScripts && queue.Count > 1)
         {
             yield return new ScriptMessage("Scripts may not run on this connection: run one statement at a time.");
@@ -243,19 +273,19 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 continue;
             }
 
-            var sql = Variables.Expand(statement.Text, dialect);
-            var info = StatementAnalyzer.Analyze(sql, dialect);
+            var sql = Variables.Expand(statement.Text, Dialect);
+            var info = StatementAnalyzer.Analyze(sql, Dialect);
             var refusal = await GuardAsync(statement with { Text = sql }, info, options, host, cancellationToken).ConfigureAwait(false);
             if (refusal is not null)
             {
                 blocked++;
                 Record(sql, TimeSpan.Zero, 0, RunStatus.Blocked, refusal, options, info);
                 yield return new StatementFinished(index++, RunStatus.Blocked, TimeSpan.Zero, 0, new ServerMessage(MessageSeverity.Warning, refusal)) { Statement = statement };
-                stopped = options.OnError != ErrorPolicy.Continue;
+                stopped = _onError != ErrorPolicy.Continue;
                 continue;
             }
 
-            var markers = Parameters.Find(sql, dialect, options.Parameters);
+            var markers = Parameters.Find(sql, Dialect, options.Parameters);
             var execution = options.Execution;
             if (markers.Count > 0)
             {
@@ -272,7 +302,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                     RememberedParameters[name] = value;
                 }
 
-                var (bound, parameters) = Parameters.Bind(sql, markers, values, dialect.ParameterPlaceholder);
+                var (bound, parameters) = Parameters.Bind(sql, markers, values, Dialect.ParameterPlaceholder);
                 sql = bound;
                 execution = execution with { Parameters = parameters };
             }
@@ -286,9 +316,9 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 var started = Stopwatch.StartNew();
                 long rows = 0;
                 RequestCompleted? done = null;
-                var capture = options.Commands?.Capture(sql);
+                var capture = options.Commands?.Capture(sql) ?? (IResultCapture?)_out;
                 var capturing = false;
-                await foreach (var e in session.ExecuteAsync(sql, capture is null ? execution : execution with { MaxRows = 0 }, cancellationToken).ConfigureAwait(false))
+                await foreach (var e in _session.ExecuteAsync(sql, capture is null ? execution : execution with { MaxRows = 0 }, cancellationToken).ConfigureAwait(false))
                 {
                     rows += e switch
                     {
@@ -329,22 +359,27 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 executed++;
                 if (status == RunStatus.Succeeded)
                 {
-                    if (options.CommitMode == ScriptCommitMode.CommitEachStatement && session.TransactionStatus == TransactionStatus.Active)
+                    if (options.CommitMode == ScriptCommitMode.CommitEachStatement && _session.TransactionStatus == TransactionStatus.Active)
                     {
-                        await session.CommitAsync(cancellationToken).ConfigureAwait(false);
+                        await _session.CommitAsync(cancellationToken).ConfigureAwait(false);
                     }
 
                     continue;
                 }
 
                 failed++;
+                if (_errorFile is not null && done.Error is { } error)
+                {
+                    await File.AppendAllTextAsync(_errorFile, error.Text + Environment.NewLine, cancellationToken).ConfigureAwait(false);
+                }
+
                 if (status == RunStatus.Cancelled)
                 {
                     stopped = true;
                     break;
                 }
 
-                var decision = options.OnError switch
+                var decision = _onError switch
                 {
                     ErrorPolicy.Continue => ErrorDecision.Continue,
                     ErrorPolicy.Stop => ErrorDecision.Stop,
@@ -361,16 +396,16 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             }
         }
 
-        if (options.CommitMode == ScriptCommitMode.CommitAtEnd && session.TransactionStatus != TransactionStatus.Idle)
+        if (options.CommitMode == ScriptCommitMode.CommitAtEnd && _session.TransactionStatus != TransactionStatus.Idle)
         {
             if (failed == 0 && blocked == 0 && !stopped)
             {
-                await session.CommitAsync(cancellationToken).ConfigureAwait(false);
+                await _session.CommitAsync(cancellationToken).ConfigureAwait(false);
                 yield return new ScriptMessage("Committed.");
             }
             else
             {
-                await session.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                await _session.RollbackAsync(cancellationToken).ConfigureAwait(false);
                 yield return new ScriptMessage("Rolled back because the script did not finish cleanly.");
             }
         }
@@ -389,7 +424,8 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             return "Structure changes are not allowed on this connection.";
         }
 
-        var changes = info.Modifies || (info.Kind == StatementKind.Other && !HarmlessOther.Contains(info.Verb ?? string.Empty));
+        // The analyzer gives every statement of kind Other its verb.
+        var changes = info.Modifies || (info.Kind == StatementKind.Other && !HarmlessOther.Contains(info.Verb!));
         switch (options.Permission?.Invoke(info))
         {
             case PermissionAction.Deny:
@@ -433,7 +469,10 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         Danger.AlwaysTrueWhere => $"The WHERE clause is always true: {info.Verb!.ToUpperInvariant()} changes every row of {info.Target}.",
         Danger.Drop => "DROP removes the object and its data.",
         Danger.Truncate => $"TRUNCATE removes every row of {info.Target}.",
-        _ => "ALTER … DROP removes part of the object and its data.",
+        Danger.AlterDatabase => $"ALTER DATABASE changes the whole database {info.Target}.",
+        Danger.Shutdown => "SHUTDOWN stops the server.",
+        Danger.AlterDrop => "ALTER … DROP removes part of the object and its data.",
+        _ => $"KILL ends session {info.Target} and rolls its work back.",
     };
 
     private sealed record CommandOutcome(string? Message, bool Stop);
@@ -448,22 +487,29 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                     // psql spells it "\set name value".
                     Variables[name] = value.Trim();
                 }
-                else
+                else if (statement.Arguments.IndexOf('=', StringComparison.Ordinal) > 0)
                 {
                     Variables.Set(statement.Arguments);
+                }
+                else
+                {
+                    return new CommandOutcome(
+                        $"set: a variable needs a name and a value, as \"@set name = value\" or \"\\set name value\"; got \"{statement.Arguments.Trim()}\".", _onError != ErrorPolicy.Continue);
                 }
 
                 return new CommandOutcome(null, false);
             case "echo":
-                return new CommandOutcome(Variables.Expand(statement.Arguments, dialect), false);
+                return new CommandOutcome(Variables.Expand(statement.Arguments, Dialect), false);
             case "include" or "i":
-                return await IncludeAsync(statement.ClientCommand, statement.Arguments.Trim('\'', '"'), options, queue, cancellationToken).ConfigureAwait(false);
+                return await IncludeAsync("@" + statement.ClientCommand, statement.Arguments.Trim('\'', '"'), options, queue, cancellationToken).ConfigureAwait(false);
+            case "r" or "setvar" or "on error" or "out" or "error" or "connect" or "exit" or "quit" or "listvar" or "!!" when Dialect.SqlCmdCommands:
+                return await SqlCmdAsync(statement, options, host, queue, cancellationToken).ConfigureAwait(false);
             case "run":
                 // @run file [name=value …]: the values become variables, then the file runs like @include.
                 var words = Words(statement.Arguments);
                 if (words.Count == 0)
                 {
-                    return new CommandOutcome("@run: no file given.", options.OnError != ErrorPolicy.Continue);
+                    return new CommandOutcome("@run: no file given.", _onError != ErrorPolicy.Continue);
                 }
 
                 foreach (var assignment in words.Skip(1))
@@ -471,12 +517,12 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                     Variables.Set(assignment);
                 }
 
-                return await IncludeAsync("run", words[0], options, queue, cancellationToken).ConfigureAwait(false);
+                return await IncludeAsync("@run", words[0], options, queue, cancellationToken).ConfigureAwait(false);
             case "cd":
                 var folder = Path.GetFullPath(Path.Combine(_directory, statement.Arguments.Trim().Trim('\'', '"')));
                 if (!Directory.Exists(folder))
                 {
-                    return new CommandOutcome($"@cd: {folder} not found.", options.OnError != ErrorPolicy.Continue);
+                    return new CommandOutcome($"@cd: {folder} not found.", _onError != ErrorPolicy.Continue);
                 }
 
                 _directory = folder;
@@ -494,12 +540,103 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 Variables[parts[0]] = answer;
                 return new CommandOutcome(null, false);
             case { } command when options.Commands is { } commands && commands.Handles(command):
-                var result = await commands.RunAsync(command, Variables.Expand(statement.Arguments, dialect), new ClientCommandContext(session, dialect, _directory, source), cancellationToken).ConfigureAwait(false);
-                return new CommandOutcome(result.Message, result.Failed && options.OnError != ErrorPolicy.Continue);
+                var result = await commands.RunAsync(command, Variables.Expand(statement.Arguments, Dialect), new ClientCommandContext(_session, Dialect, _directory, source), cancellationToken).ConfigureAwait(false);
+                return new CommandOutcome(result.Message, result.Failed && _onError != ErrorPolicy.Continue);
             default:
-                return new CommandOutcome($"Unknown client command @{statement.ClientCommand}; skipped.", false);
+                return new CommandOutcome($"Unknown client command {(statement.Text.StartsWith(':') ? ":" : "@")}{statement.ClientCommand}; skipped.", false);
         }
     }
+
+    /// <summary>
+    /// sqlcmd commands: :setvar name [value] (no value removes the variable), :r file (runs it next), :on error exit |
+    /// ignore, :out file | stdout (result sets go to the file as tab-separated text), :error file | stdout (errors are
+    /// written there too), :listvar, :exit and :quit (stop), :connect (the batches after it run on the session the host
+    /// opens there; the script stops when the host cannot) and !! command (an operating system command, after the user agrees).
+    /// </summary>
+    private async Task<CommandOutcome> SqlCmdAsync(ScriptStatement statement, RunOptions options, IScriptHost host, Queue<ScriptStatement> queue, CancellationToken cancellationToken)
+    {
+        var arguments = Variables.Expand(statement.Arguments, Dialect);
+        var words = Words(arguments);
+        switch (statement.ClientCommand)
+        {
+            case "setvar":
+                if (words.Count == 0)
+                {
+                    return new CommandOutcome(":setvar: no variable name given.", _onError != ErrorPolicy.Continue);
+                }
+
+                Variables[words[0]] = words.Count > 1 ? string.Join(' ', words.Skip(1)) : null;
+                return new CommandOutcome(null, false);
+            case "r":
+                return await IncludeAsync(":r", arguments.Trim().Trim('\'', '"'), options, queue, cancellationToken).ConfigureAwait(false);
+            case "on error":
+                _onError = arguments.Trim().ToLowerInvariant() switch
+                {
+                    "exit" => ErrorPolicy.Stop,
+                    "ignore" => ErrorPolicy.Continue,
+                    _ => _onError,
+                };
+                return new CommandOutcome($"On error: {(_onError == ErrorPolicy.Continue ? "ignore" : "exit")}.", false);
+            case "out":
+                _out = Redirected(words) is { } file ? new TextFileCapture(file) : null;
+                return new CommandOutcome(_out is null ? "Results: shown here." : $"Results: written to {_out.Path}.", false);
+            case "error":
+                _errorFile = Redirected(words);
+                return new CommandOutcome(_errorFile is null ? "Errors: shown here." : $"Errors: also written to {_errorFile}.", false);
+            case "listvar":
+                return new CommandOutcome(string.Join('\n', Variables.All.OrderBy(v => v.Key, StringComparer.OrdinalIgnoreCase).Select(v => $"{v.Key} = \"{v.Value}\"")), false);
+            case "connect":
+                if (await host.ConnectAsync(arguments.Trim(), cancellationToken).ConfigureAwait(false) is not { } connected)
+                {
+                    return new CommandOutcome($":connect {arguments}: the script stops here; open a console on that server to run the rest.", true);
+                }
+
+                _session = connected;
+                return new CommandOutcome($"Connected to {words.FirstOrDefault()}: the batches after :connect run there.", false);
+            case "!!":
+                return await ShellAsync(statement, arguments, host, cancellationToken).ConfigureAwait(false);
+            default:
+                return new CommandOutcome($"Stopped at :{statement.ClientCommand}.", true);
+        }
+    }
+
+    /// <summary>The file of ":out file" / ":error file" (relative to the script's folder); null for stdout and stderr.</summary>
+    private string? Redirected(List<string> words) =>
+        words.Count == 0 || words[0].Equals("stdout", StringComparison.OrdinalIgnoreCase) || words[0].Equals("stderr", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : Path.GetFullPath(Path.Combine(_directory, words[0]));
+
+    /// <summary>"!! command": runs it in the system shell once the user agrees, and shows what it printed.</summary>
+    private static async Task<CommandOutcome> ShellAsync(ScriptStatement statement, string command, IScriptHost host, CancellationToken cancellationToken)
+    {
+        var request = new ConfirmationRequest(statement, new StatementInfo(StatementKind.Other, "!!"), $"The script runs the operating system command: {command}");
+        if (!await host.ConfirmAsync(request, cancellationToken).ConfigureAwait(false))
+        {
+            return new CommandOutcome("Not run: the confirmation was declined.", false);
+        }
+
+        var start = Shell(command);
+        start.RedirectStandardOutput = true;
+        start.RedirectStandardError = true;
+        start.UseShellExecute = false;
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var errors = process.StandardError.ReadToEndAsync(cancellationToken);
+        await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        var text = ((await output.ConfigureAwait(false)) + (await errors.ConfigureAwait(false))).TrimEnd();
+        return new CommandOutcome(process.ExitCode == 0 ? text : $"{text}\n(exit code {process.ExitCode})".TrimStart(), false);
+    }
+
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Each arm runs only on its own OS; the tests run the Unix shell.")]
+    private static ProcessStartInfo Shell(string command)
+    {
+        var start = OperatingSystem.IsWindows() ? new ProcessStartInfo("cmd.exe") { ArgumentList = { "/c", command } } : new ProcessStartInfo("/bin/sh") { ArgumentList = { "-c", command } };
+        return start;
+    }
+
+    /// <summary>Each batch as many times as its separator's count says ("GO 3").</summary>
+    private static IEnumerable<ScriptStatement> Repeated(IEnumerable<ScriptStatement> statements) =>
+        statements.SelectMany(s => Enumerable.Repeat(s, Math.Max(1, s.Repeat)));
 
     /// <summary>Queues the statements of a file to run next, before the rest of the script.</summary>
     private async Task<CommandOutcome> IncludeAsync(string command, string file, RunOptions options, Queue<ScriptStatement> queue, CancellationToken cancellationToken)
@@ -507,10 +644,10 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         var path = Path.Combine(_directory, file);
         if (!File.Exists(path))
         {
-            return new CommandOutcome($"@{command}: {path} not found.", options.OnError != ErrorPolicy.Continue);
+            return new CommandOutcome($"{command}: {path} not found.", _onError != ErrorPolicy.Continue);
         }
 
-        var included = ScriptSplitter.Split(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false), dialect, options.Split);
+        var included = Repeated(ScriptSplitter.Split(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false), Dialect, options.Split)).ToList();
         var rest = queue.ToList();
         queue.Clear();
         foreach (var item in included.Concat(rest))
@@ -565,7 +702,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         if (status == RunStatus.Succeeded && info.Modifies && history is not null)
         {
             // Data and structure changes also go to the tamper-evident audit log.
-            history.Audit(options.Actor, info.Kind == StatementKind.Structure ? "ddl" : "dml", source?.Name ?? session.CurrentDatabase, sql);
+            history.Audit(options.Actor, info.Kind == StatementKind.Structure ? "ddl" : "dml", source?.Name ?? _session.CurrentDatabase, sql);
         }
     }
 
@@ -573,8 +710,8 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
     {
         DataSourceId = source?.Id,
         DataSourceName = source?.Name,
-        Database = session.CurrentDatabase,
-        Schema = session.CurrentSchema,
+        Database = _session.CurrentDatabase,
+        Schema = _session.CurrentSchema,
         Sql = sql,
         Duration = duration,
         Rows = rows,
@@ -582,4 +719,35 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         Error = error,
         Origin = options.Origin,
     });
+}
+
+/// <summary>sqlcmd's ":out file": result sets appended to a text file, a header line and tab-separated values per row.</summary>
+internal sealed class TextFileCapture(string path) : IResultCapture
+{
+    private readonly System.Text.StringBuilder _text = new();
+    private int _rows;
+
+    public string Path { get; } = path;
+
+    public void Start(IReadOnlyList<ColumnInfo> columns)
+    {
+        _rows = 0;
+        _text.AppendJoin('\t', columns.Select(c => c.Name)).Append(Environment.NewLine);
+    }
+
+    public void Add(IReadOnlyList<object?[]> rows)
+    {
+        foreach (var row in rows)
+        {
+            _text.AppendJoin('\t', row.Select(v => v is null or DBNull ? "NULL" : Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture))).Append(Environment.NewLine);
+            _rows++;
+        }
+    }
+
+    public async Task<string> FinishAsync(CancellationToken cancellationToken)
+    {
+        await File.AppendAllTextAsync(Path, _text.Append(Environment.NewLine).ToString(), cancellationToken).ConfigureAwait(false);
+        _text.Clear();
+        return $"{_rows} rows written to {Path}.";
+    }
 }

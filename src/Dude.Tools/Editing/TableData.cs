@@ -60,6 +60,10 @@ public static class TableDataSql
         {
             sql.Append(" ORDER BY ").Append(order);
         }
+        else if (request.PageSize > 0 && dialect.LimitNeedsOrderBy)
+        {
+            sql.Append(" ORDER BY (SELECT NULL)");
+        }
 
         if (request.PageSize > 0)
         {

@@ -103,6 +103,9 @@ public class TableDataSqlTests
         TableDataSql.Select(request, Pg).ShouldBe("SELECT * FROM sales.\"Orders\" OFFSET 100 ROWS FETCH NEXT 50 ROWS ONLY");
         TableDataSql.Select(request with { IncludeRowId = true }, Pg).ShouldBe("SELECT ctid::text AS dude_row_id, sales.\"Orders\".* FROM sales.\"Orders\" OFFSET 100 ROWS FETCH NEXT 50 ROWS ONLY");
         TableDataSql.Select(request with { IncludeRowId = true }, Plain).ShouldBe("SELECT * FROM \"sales\".\"Orders\" OFFSET 100 ROWS FETCH NEXT 50 ROWS ONLY");
+        var ordered = new SqlDialect { Name = "tsql", LimitNeedsOrderBy = true };
+        TableDataSql.Select(request, ordered).ShouldBe("SELECT * FROM \"sales\".\"Orders\" ORDER BY (SELECT NULL) OFFSET 100 ROWS FETCH NEXT 50 ROWS ONLY", "OFFSET needs an ORDER BY");
+        TableDataSql.Select(request with { PageSize = 0 }, ordered).ShouldBe("SELECT * FROM \"sales\".\"Orders\"");
 
         var sorted = request with { Where = "  total > 10 ", Order = [new("total", Descending: true), new("Id")], PageSize = 0 };
         TableDataSql.Select(sorted, Pg).ShouldBe("SELECT * FROM sales.\"Orders\" WHERE total > 10 ORDER BY total DESC, \"Id\"");
@@ -604,6 +607,20 @@ public class ChangeSubmitterTests
         Should.Throw<ArgumentNullException>(() => ChangeSubmitter.SubmitAsync(null!, new DmlBuilder(Pg), [], cancellationToken: TestContext.Current.CancellationToken));
         Should.Throw<ArgumentNullException>(() => ChangeSubmitter.SubmitAsync(session, null!, [], cancellationToken: TestContext.Current.CancellationToken));
         Should.Throw<ArgumentNullException>(() => Submit(session, null!));
+    }
+
+    [Fact]
+    [Feature("DATA-0016")]
+    public async Task A_session_that_fails_mid_submit_gets_its_transaction_mode_back()
+    {
+        var auto = new EditorSession { Respond = _ => throw new TimeoutException("lost") };
+        await Should.ThrowAsync<TimeoutException>(() => Submit(auto, [Update(1)]));
+        auto.Log.ShouldBe(["mode Manual", "UPDATE orders SET note = @p1 WHERE id = @p2", "mode Auto"]);
+        auto.TransactionMode.ShouldBe(TransactionMode.Auto);
+
+        var manual = new EditorSession { TransactionMode = TransactionMode.Manual, Respond = _ => throw new TimeoutException("lost") };
+        await Should.ThrowAsync<TimeoutException>(() => Submit(manual, [Update(1)]));
+        manual.Log.ShouldBe(["UPDATE orders SET note = @p1 WHERE id = @p2 [savepoint]"]);
     }
 }
 

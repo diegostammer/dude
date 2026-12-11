@@ -224,6 +224,7 @@ public sealed class WindowManager
 
         var closing = (MainWindowViewModel)window.DataContext!;
         closing.Factory.Terminal.Stop(); // its shell ends with the window
+        closing.Factory.EndAutoRefresh(); // no tab of a closed window reads its server again
         closing.StopFileTimer();
         closing.Factory.Files.StopWatching();
         _windows.Remove(window);

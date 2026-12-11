@@ -1,0 +1,60 @@
+@keys Ms.F.ServiceTier,Ms.F.InElasticPool,Ms.F.ElasticPool,Ms.F.ComputeSize,Ms.F.MaxSizeGb,Ms.F.BackupRedundancy
+en	Service tier	In an elastic pool	Elastic pool	Compute size	Maximum size (GB)	Backup storage redundancy
+de	Dienstebene	In einem elastischen Pool	Elastischer Pool	Computegröße	Maximale Größe (GB)	Redundanz des Sicherungsspeichers
+fr	Niveau de service	Dans un pool élastique	Pool élastique	Taille de calcul	Taille maximale (Go)	Redondance du stockage des sauvegardes
+es	Nivel de servicio	En un grupo elástico	Grupo elástico	Tamaño de proceso	Tamaño máximo (GB)	Redundancia del almacenamiento de copias de seguridad
+it	Livello di servizio	In un pool elastico	Pool elastico	Dimensioni di calcolo	Dimensione massima (GB)	Ridondanza dell’archiviazione dei backup
+pt-BR	Camada de serviço	Em um pool elástico	Pool elástico	Tamanho da computação	Tamanho máximo (GB)	Redundância do armazenamento de backup
+pt-PT	Escalão de serviço	Num conjunto elástico	Conjunto elástico	Tamanho de computação	Tamanho máximo (GB)	Redundância do armazenamento de cópias de segurança
+nl	Servicelaag	In een elastische pool	Elastische pool	Rekengrootte	Maximale grootte (GB)	Redundantie van back-upopslag
+sv	Tjänstnivå	I en elastisk pool	Elastisk pool	Beräkningsstorlek	Största storlek (GB)	Redundans för säkerhetskopieringslagring
+da	Tjenesteniveau	I en elastisk pulje	Elastisk pulje	Beregningsstørrelse	Maksimal størrelse (GB)	Redundans for backuplager
+nb	Tjenestenivå	I en elastisk pool	Elastisk pool	Beregningsstørrelse	Største størrelse (GB)	Redundans for sikkerhetskopilagring
+fi	Palvelutaso	Joustavassa poolissa	Joustava pool	Laskennan koko	Enimmäiskoko (Gt)	Varmuuskopiotallennuksen redundanssi
+is	Þjónustustig	Í teygjanlegum hópi	Teygjanlegur hópur	Reiknistærð	Hámarksstærð (GB)	Afritun öryggisafritageymslu
+fo	Tænastustig	Í einum teygiligum hópi	Teygiligur hópur	Roknistødd	Størsta stødd (GB)	Tvífaldan av trygdaravritsgoymslu
+pl	Warstwa usług	W elastycznej puli	Elastyczna pula	Rozmiar obliczeń	Rozmiar maksymalny (GB)	Nadmiarowość magazynu kopii zapasowych
+cs	Úroveň služby	V elastickém fondu	Elastický fond	Velikost výpočetních prostředků	Maximální velikost (GB)	Redundance úložiště záloh
+sk	Úroveň služby	V elastickej skupine	Elastická skupina	Veľkosť výpočtových prostriedkov	Maximálna veľkosť (GB)	Redundancia úložiska záloh
+sl	Raven storitve	V elastičnem bazenu	Elastični bazen	Velikost računske moči	Največja velikost (GB)	Redundanca shrambe varnostnih kopij
+hr	Razina usluge	U elastičnom skupu	Elastični skup	Veličina računanja	Najveća veličina (GB)	Redundancija pohrane sigurnosnih kopija
+bs	Nivo usluge	U elastičnom skupu	Elastični skup	Veličina računanja	Najveća veličina (GB)	Redundantnost pohrane rezervnih kopija
+sr-Cyrl	Ниво услуге	У еластичном скупу	Еластични скуп	Величина рачунања	Највећа величина (GB)	Редундантност складишта резервних копија
+mk	Ниво на услуга	Во еластичен базен	Еластичен базен	Големина на пресметување	Најголема големина (GB)	Редундантност на складот за резервни копии
+bg	Ниво на услугата	В еластичен пул	Еластичен пул	Изчислителен размер	Максимален размер (GB)	Резервираност на хранилището за архиви
+ru	Уровень служб	В эластичном пуле	Эластичный пул	Размер вычислений	Максимальный размер (ГБ)	Избыточность хранилища резервных копий
+uk	Рівень служби	У еластичному пулі	Еластичний пул	Розмір обчислень	Максимальний розмір (ГБ)	Надлишковість сховища резервних копій
+be	Узровень службы	У эластычным пуле	Эластычны пул	Памер вылічэнняў	Максімальны памер (ГБ)	Залішнасць сховішча рэзервовых копій
+et	Teenusetase	Elastses kogumis	Elastne kogum	Arvutusmaht	Suurim maht (GB)	Varukoopiate salvestuse liiasus
+lv	Pakalpojuma līmenis	Elastīgajā pūlā	Elastīgais pūls	Skaitļošanas lielums	Maksimālais lielums (GB)	Dublējumu krātuves dublēšana
+lt	Paslaugų lygmuo	Elastingame telkinyje	Elastingas telkinys	Skaičiavimo dydis	Didžiausias dydis (GB)	Atsarginių kopijų saugyklos perteklumas
+hu	Szolgáltatási szint	Rugalmas készletben	Rugalmas készlet	Számítási méret	Legnagyobb méret (GB)	Biztonsági mentési tár redundanciája
+ro	Nivel de serviciu	Într-un pool elastic	Pool elastic	Dimensiune de calcul	Dimensiune maximă (GB)	Redundanța stocării copiilor de rezervă
+sq	Niveli i shërbimit	Në një grup elastik	Grup elastik	Madhësia e llogaritjes	Madhësia maksimale (GB)	Teprica e ruajtjes së kopjeve rezervë
+el	Επίπεδο υπηρεσίας	Σε ελαστική ομάδα	Ελαστική ομάδα	Μέγεθος υπολογισμού	Μέγιστο μέγεθος (GB)	Πλεονασμός αποθήκευσης αντιγράφων ασφαλείας
+tr	Hizmet katmanı	Esnek havuzda	Esnek havuz	İşlem boyutu	En büyük boyut (GB)	Yedek depolama yedekliliği
+az	Xidmət səviyyəsi	Elastik hovuzda	Elastik hovuz	Hesablama ölçüsü	Maksimum ölçü (GB)	Ehtiyat nüsxə yaddaşının ehtiyatlılığı
+hy	Ծառայության մակարդակ	Առաձգական լողավազանում	Առաձգական լողավազան	Հաշվարկման չափ	Առավելագույն չափ (ԳԲ)	Պահուստային պահեստի ավելցուկայնություն
+ka	მომსახურების დონე	ელასტიკურ პულში	ელასტიკური პული	გამოთვლის ზომა	მაქსიმალური ზომა (გბ)	სარეზერვო ასლების საცავის სიჭარბე
+ar	مستوى الخدمة	في تجمع مرن	تجمع مرن	حجم الحوسبة	الحجم الأقصى (غيغابايت)	تكرار تخزين النسخ الاحتياطية
+ur	سروس درجہ	لچکدار پول میں	لچکدار پول	کمپیوٹ سائز	زیادہ سے زیادہ سائز (GB)	بیک اپ اسٹوریج کی فالتو نقل
+hi	सेवा स्तर	इलास्टिक पूल में	इलास्टिक पूल	कंप्यूट आकार	अधिकतम आकार (GB)	बैकअप संग्रहण अतिरेक
+mr	सेवा स्तर	लवचिक पूलमध्ये	लवचिक पूल	संगणन आकार	कमाल आकार (GB)	बॅकअप संचय अतिरेक
+bn	পরিষেবা স্তর	ইলাস্টিক পুলে	ইলাস্টিক পুল	কম্পিউট আকার	সর্বোচ্চ আকার (GB)	ব্যাকআপ স্টোরেজ রিডানডেন্সি
+ta	சேவை அடுக்கு	நெகிழ் தொகுப்பில்	நெகிழ் தொகுப்பு	கணினி அளவு	அதிகபட்ச அளவு (GB)	காப்புப்பிரதி சேமிப்பு மிகைமை
+te	సేవా స్థాయి	సాగే పూల్‌లో	సాగే పూల్	కంప్యూట్ పరిమాణం	గరిష్ఠ పరిమాణం (GB)	బ్యాకప్ నిల్వ రిడండెన్సీ
+vi	Cấp dịch vụ	Trong nhóm đàn hồi	Nhóm đàn hồi	Kích thước tính toán	Kích thước tối đa (GB)	Dự phòng lưu trữ bản sao lưu
+id	Tingkat layanan	Dalam kumpulan elastis	Kumpulan elastis	Ukuran komputasi	Ukuran maksimum (GB)	Redundansi penyimpanan cadangan
+ja	サービス レベル	エラスティック プール内	エラスティック プール	コンピューティング サイズ	最大サイズ (GB)	バックアップ ストレージの冗長性
+ko	서비스 계층	탄력적 풀에 포함	탄력적 풀	컴퓨팅 크기	최대 크기(GB)	백업 스토리지 중복성
+zh-Hans	服务层级	在弹性池中	弹性池	计算大小	最大大小 (GB)	备份存储冗余
+zh-Hant	服務層級	在彈性集區中	彈性集區	計算大小	大小上限 (GB)	備份儲存體備援
+ca	Nivell de servei	En un grup elàstic	Grup elàstic	Mida de càlcul	Mida màxima (GB)	Redundància de l’emmagatzematge de còpies de seguretat
+eu	Zerbitzu-maila	Multzo elastiko batean	Multzo elastikoa	Konputazio-tamaina	Gehienezko tamaina (GB)	Babeskopien biltegiaren erredundantzia
+gl	Nivel de servizo	Nun grupo elástico	Grupo elástico	Tamaño de computación	Tamaño máximo (GB)	Redundancia do almacenamento das copias de seguranza
+cy	Haen gwasanaeth	Mewn pwll elastig	Pwll elastig	Maint cyfrifiadura	Maint mwyaf (GB)	Dileu swydd storio copïau wrth gefn
+ga	Leibhéal seirbhíse	I linn leaisteach	Linn leaisteach	Méid ríomhaireachta	Uasmhéid (GB)	Iomarcaíocht stórála cúltacaí
+mt	Livell tas-servizz	F’ġabra elastika	Ġabra elastika	Daqs tal-ipproċessar	Daqs massimu (GB)	Ridondanza tal-ħażna tal-backups
+lb	Déngschtniveau	An engem elastesche Pool	Elastesche Pool	Rechegréisst	Maximal Gréisst (GB)	Redundanz vum Backup-Späicher
+rm	Nivel da servetsch	En in pool elastic	Pool elastic	Grondezza da calculaziun	Grondezza maximala (GB)	Redundanza da la memoria da copias da segirezza
+pcm	Service level	Inside elastic pool	Elastic pool	Compute size	Biggest size (GB)	Backup storage redundancy

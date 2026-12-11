@@ -3,8 +3,17 @@ namespace Dude.Core.Settings;
 /// <summary>How data editors open tables.</summary>
 public sealed class DataEditorSettings
 {
+    /// <summary>What the map of spatial values shows under the shapes (the vector map, tile layers).</summary>
+    public MapSettings Map { get; set; } = new();
+
     /// <summary>Rows read per page (0 reads all).</summary>
     public int PageSize { get; set; } = 500;
+
+    /// <summary>Rows the explorer's "Select first rows" reads (SELECT TOP on SQL Server, LIMIT elsewhere).</summary>
+    public int SelectTopRows { get; set; } = 1000;
+
+    /// <summary>Rows the explorer's "Edit first rows" opens in the data editor.</summary>
+    public int EditTopRows { get; set; } = 200;
 
     /// <summary>Count every row of a table when it opens (exact totals, slower on large tables).</summary>
     public bool CountOnOpen { get; set; }
@@ -50,6 +59,12 @@ public sealed class DataEditorSettings
 
     /// <summary>What double-clicking a cell does.</summary>
     public GridDoubleClick DoubleClick { get; set; }
+
+    /// <summary>The colour of the lines between cells ("#RRGGBB"; empty for the theme's).</summary>
+    public string BorderColor { get; set; } = string.Empty;
+
+    /// <summary>Text that parses as JSON opens as JSON in the value panel; off, only json columns do.</summary>
+    public bool DetectJsonInText { get; set; } = true;
 
     /// <summary>Decimal separator of numbers in cells ("" = ".").</summary>
     public string DecimalSeparator { get; set; } = string.Empty;
@@ -117,4 +132,7 @@ public enum GridDoubleClick
 
     /// <summary>Copies the cell's value.</summary>
     Copy,
+
+    /// <summary>Selects every cell of the row.</summary>
+    SelectRow,
 }

@@ -52,9 +52,20 @@ public static class ConsoleCommandIds
     public const string WordPartLeft = "editor.wordPartLeft";
     public const string WordPartRight = "editor.wordPartRight";
     public const string LookUpObject = "editor.lookUpObject";
+    public const string GoToDefinition = "editor.goToDefinition";
+    public const string PeekDefinition = "editor.peekDefinition";
     public const string InsertTemplate = "editor.insertTemplate";
     public const string PrintScript = "db.printScript";
     public const string RunToFile = "db.runToFile";
+    public const string ResultsToGrid = "db.resultsToGrid";
+    public const string ResultsToText = "db.resultsToText";
+    public const string ResultsToFile = "db.resultsToFile";
+
+    /// <summary>Most query shortcuts (1 to this).</summary>
+    public const int QueryShortcutCount = 9;
+
+    /// <summary>Runs the statement of query shortcut <paramref name="number"/> (1 to 9).</summary>
+    public static string QueryShortcut(int number) => "db.queryShortcut." + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
     public const string ToggleResults = "db.toggleResults";
     public const string MaximizeResults = "db.maximizeResults";
     public const string FocusResults = "db.focusResults";
@@ -62,6 +73,7 @@ public static class ConsoleCommandIds
     public const string RunWithClient = "db.runWithClient";
     public const string RunFile = "db.runFile";
     public const string SaveAsScript = "db.saveAsScript";
+    public const string ExportNotebook = "db.exportNotebook";
     public const string Morph = "editor.morph";
     public const string EditInsertValues = "editor.editInsertValues";
     public const string NewScratch = "file.newScratch";
@@ -73,5 +85,26 @@ public static class ConsoleCommandIds
     public const string SelectNextOccurrence = "editor.selectNextOccurrence";
     public const string SaveTemplate = "editor.saveTemplate";
     public const string VisualizePlan = "db.visualizePlan";
+
+    /// <summary>Sends the selection or the statement at the caret to the SQL Server tuning advisor.</summary>
+    public const string AnalyzeInTuningAdvisor = "db.analyzeInTuningAdvisor";
     public const string OpenRecentScript = "db.openRecentScript";
+    public const string SpecifyTemplateValues = "editor.specifyTemplateValues";
+    public const string SurroundWith = "editor.surroundWith";
+    public const string CommentLines = "editor.commentLines";
+    public const string UncommentLines = "editor.uncommentLines";
+    public const string IndentLines = "editor.indentLines";
+    public const string OutdentLines = "editor.outdentLines";
+    public const string Tabify = "editor.tabify";
+    public const string Untabify = "editor.untabify";
+    public const string ShowTemplates = "view.templates";
+    public const string ParameterInfo = "editor.parameterInfo";
+    public const string QuickInfo = "editor.quickInfo";
+    public const string MatchingBracket = "editor.matchingBracket";
+    public const string NavigateBack = "editor.navigateBack";
+    public const string NavigateForward = "editor.navigateForward";
+    public const string FindInSelection = "editor.findInSelection";
+    public const string ShowBookmarks = "view.bookmarks";
+    public const string CompleteWord = "editor.completeWord";
+    public const string RefreshIntelliSense = "editor.refreshIntelliSense";
 }

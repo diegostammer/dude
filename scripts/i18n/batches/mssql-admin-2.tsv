@@ -1,0 +1,60 @@
+@keys MsDiagram.Open,MsDiagram.AddTables,MsDiagram.Added,MsDiagram.Saved,MsDiagram.CopyImage,MsDiagram.AddRelated,MsDiagram.SaveToDatabase
+en	Database diagram	Add tables	{0} tables added to the diagram.	{0} tables changed in {1}.	Copy as image	Add related tables	Save to database
+de	Datenbankdiagramm	Tabellen hinzufügen	{0} Tabellen zum Diagramm hinzugefügt.	{0} Tabellen in {1} geändert.	Als Bild kopieren	Verknüpfte Tabellen hinzufügen	In Datenbank speichern
+fr	Schéma de base de données	Ajouter des tables	{0} tables ajoutées au schéma.	{0} tables modifiées dans {1}.	Copier comme image	Ajouter les tables associées	Enregistrer dans la base
+es	Diagrama de base de datos	Agregar tablas	{0} tablas agregadas al diagrama.	{0} tablas modificadas en {1}.	Copiar como imagen	Agregar tablas relacionadas	Guardar en la base de datos
+it	Diagramma del database	Aggiungi tabelle	{0} tabelle aggiunte al diagramma.	{0} tabelle modificate in {1}.	Copia come immagine	Aggiungi tabelle correlate	Salva nel database
+pt-BR	Diagrama do banco de dados	Adicionar tabelas	{0} tabelas adicionadas ao diagrama.	{0} tabelas alteradas em {1}.	Copiar como imagem	Adicionar tabelas relacionadas	Salvar no banco de dados
+pt-PT	Diagrama da base de dados	Adicionar tabelas	{0} tabelas adicionadas ao diagrama.	{0} tabelas alteradas em {1}.	Copiar como imagem	Adicionar tabelas relacionadas	Guardar na base de dados
+nl	Databasediagram	Tabellen toevoegen	{0} tabellen aan het diagram toegevoegd.	{0} tabellen gewijzigd in {1}.	Kopiëren als afbeelding	Gerelateerde tabellen toevoegen	Opslaan in database
+sv	Databasdiagram	Lägg till tabeller	{0} tabeller lades till i diagrammet.	{0} tabeller ändrades i {1}.	Kopiera som bild	Lägg till relaterade tabeller	Spara i databasen
+da	Databasediagram	Tilføj tabeller	{0} tabeller tilføjet diagrammet.	{0} tabeller ændret i {1}.	Kopiér som billede	Tilføj relaterede tabeller	Gem i databasen
+nb	Databasediagram	Legg til tabeller	{0} tabeller lagt til i diagrammet.	{0} tabeller endret i {1}.	Kopier som bilde	Legg til relaterte tabeller	Lagre i databasen
+fi	Tietokantakaavio	Lisää tauluja	{0} taulua lisätty kaavioon.	{0} taulua muutettu kohteessa {1}.	Kopioi kuvana	Lisää liittyvät taulut	Tallenna tietokantaan
+is	Gagnagrunnsrit	Bæta við töflum	{0} töflum bætt við ritið.	{0} töflum breytt í {1}.	Afrita sem mynd	Bæta við tengdum töflum	Vista í gagnagrunn
+fo	Dátugrunsmynd	Legg talvur afturat	{0} talvur lagdar afturat myndini.	{0} talvur broyttar í {1}.	Avrita sum mynd	Legg tengdar talvur afturat	Goym í dátugrunnin
+pl	Diagram bazy danych	Dodaj tabele	Dodano tabele do diagramu: {0}.	Zmieniono tabele w {1}: {0}.	Kopiuj jako obraz	Dodaj powiązane tabele	Zapisz w bazie danych
+cs	Diagram databáze	Přidat tabulky	Do diagramu přidány tabulky: {0}.	Změněné tabulky v {1}: {0}.	Kopírovat jako obrázek	Přidat související tabulky	Uložit do databáze
+sk	Diagram databázy	Pridať tabuľky	Do diagramu pridané tabuľky: {0}.	Zmenené tabuľky v {1}: {0}.	Kopírovať ako obrázok	Pridať súvisiace tabuľky	Uložiť do databázy
+sl	Diagram baze	Dodaj tabele	V diagram dodane tabele: {0}.	Spremenjene tabele v {1}: {0}.	Kopiraj kot sliko	Dodaj povezane tabele	Shrani v bazo
+hr	Dijagram baze	Dodaj tablice	U dijagram dodane tablice: {0}.	Promijenjene tablice u {1}: {0}.	Kopiraj kao sliku	Dodaj povezane tablice	Spremi u bazu
+bs	Dijagram baze	Dodaj tabele	U dijagram dodane tabele: {0}.	Promijenjene tabele u {1}: {0}.	Kopiraj kao sliku	Dodaj povezane tabele	Sačuvaj u bazu
+sr-Cyrl	Дијаграм базе	Додај табеле	У дијаграм додате табеле: {0}.	Промењене табеле у {1}: {0}.	Копирај као слику	Додај повезане табеле	Сачувај у базу
+mk	Дијаграм на базата	Додај табели	Во дијаграмот се додадени табели: {0}.	Изменети табели во {1}: {0}.	Копирај како слика	Додај поврзани табели	Зачувај во базата
+bg	Диаграма на базата	Добави таблици	Добавени таблици в диаграмата: {0}.	Променени таблици в {1}: {0}.	Копирай като изображение	Добави свързаните таблици	Запиши в базата
+ru	Диаграмма базы данных	Добавить таблицы	Добавлено таблиц на диаграмму: {0}.	Изменено таблиц в {1}: {0}.	Копировать как изображение	Добавить связанные таблицы	Сохранить в базе данных
+uk	Діаграма бази даних	Додати таблиці	Додано таблиць на діаграму: {0}.	Змінено таблиць у {1}: {0}.	Копіювати як зображення	Додати пов’язані таблиці	Зберегти в базі даних
+be	Дыяграма базы даных	Дадаць табліцы	Дададзена табліц на дыяграму: {0}.	Зменена табліц у {1}: {0}.	Капіяваць як выяву	Дадаць звязаныя табліцы	Захаваць у базе даных
+lt	Duomenų bazės diagrama	Pridėti lentelių	Į diagramą pridėta lentelių: {0}.	{1} pakeista lentelių: {0}.	Kopijuoti kaip paveikslėlį	Pridėti susijusias lenteles	Įrašyti į duomenų bazę
+lv	Datubāzes diagramma	Pievienot tabulas	Diagrammai pievienotas tabulas: {0}.	{1} mainītās tabulas: {0}.	Kopēt kā attēlu	Pievienot saistītās tabulas	Saglabāt datubāzē
+et	Andmebaasi skeem	Lisa tabeleid	Skeemile lisati tabeleid: {0}.	Andmebaasis {1} muudeti tabeleid: {0}.	Kopeeri pildina	Lisa seotud tabelid	Salvesta andmebaasi
+hu	Adatbázisdiagram	Táblák hozzáadása	{0} tábla hozzáadva a diagramhoz.	{0} tábla módosítva itt: {1}.	Másolás képként	Kapcsolódó táblák hozzáadása	Mentés az adatbázisba
+ro	Diagrama bazei de date	Adaugă tabele	{0} tabele adăugate în diagramă.	{0} tabele modificate în {1}.	Copiază ca imagine	Adaugă tabelele asociate	Salvează în baza de date
+el	Διάγραμμα βάσης	Προσθήκη πινάκων	Προστέθηκαν {0} πίνακες στο διάγραμμα.	Άλλαξαν {0} πίνακες στη {1}.	Αντιγραφή ως εικόνα	Προσθήκη σχετικών πινάκων	Αποθήκευση στη βάση
+tr	Veritabanı diyagramı	Tablo ekle	Diyagrama {0} tablo eklendi.	{1} içinde {0} tablo değiştirildi.	Görüntü olarak kopyala	İlişkili tabloları ekle	Veritabanına kaydet
+az	Verilənlər bazası diaqramı	Cədvəl əlavə et	Diaqrama {0} cədvəl əlavə edildi.	{1} daxilində {0} cədvəl dəyişdi.	Şəkil kimi kopyala	Əlaqəli cədvəlləri əlavə et	Bazada saxla
+hy	Տվյալների բազայի դիագրամ	Ավելացնել աղյուսակներ	Դիագրամին ավելացվեց {0} աղյուսակ։	{1}-ում փոխվեց {0} աղյուսակ։	Պատճենել որպես պատկեր	Ավելացնել կապված աղյուսակները	Պահել բազայում
+ka	მონაცემთა ბაზის დიაგრამა	ცხრილების დამატება	დიაგრამას დაემატა {0} ცხრილი.	{1}-ში შეიცვალა {0} ცხრილი.	სურათად კოპირება	დაკავშირებული ცხრილების დამატება	ბაზაში შენახვა
+ar	مخطط قاعدة البيانات	إضافة جداول	أُضيفت {0} جداول إلى المخطط.	تغيّرت {0} جداول في {1}.	نسخ كصورة	إضافة الجداول المرتبطة	الحفظ في قاعدة البيانات
+ur	ڈیٹا بیس ڈایاگرام	ٹیبلز شامل کریں	ڈایاگرام میں {0} ٹیبلز شامل ہوئیں۔	{1} میں {0} ٹیبلز بدلی گئیں۔	تصویر کے طور پر کاپی کریں	متعلقہ ٹیبلز شامل کریں	ڈیٹا بیس میں محفوظ کریں
+hi	डेटाबेस आरेख	टेबल जोड़ें	आरेख में {0} टेबल जोड़ी गईं।	{1} में {0} टेबल बदली गईं।	छवि के रूप में कॉपी करें	संबंधित टेबल जोड़ें	डेटाबेस में सहेजें
+bn	ডেটাবেস ডায়াগ্রাম	টেবিল যোগ করুন	ডায়াগ্রামে {0}টি টেবিল যোগ হয়েছে।	{1}-এ {0}টি টেবিল বদলেছে।	ছবি হিসেবে কপি করুন	সম্পর্কিত টেবিল যোগ করুন	ডেটাবেসে সংরক্ষণ করুন
+mr	डेटाबेस आकृती	टेबल जोडा	आकृतीत {0} टेबल जोडले.	{1} मध्ये {0} टेबल बदलले.	प्रतिमा म्हणून कॉपी करा	संबंधित टेबल जोडा	डेटाबेसमध्ये जतन करा
+ta	தரவுத்தள வரைபடம்	அட்டவணைகளைச் சேர்	வரைபடத்தில் {0} அட்டவணைகள் சேர்க்கப்பட்டன.	{1} இல் {0} அட்டவணைகள் மாற்றப்பட்டன.	படமாக நகலெடு	தொடர்புடைய அட்டவணைகளைச் சேர்	தரவுத்தளத்தில் சேமி
+te	డేటాబేస్ రేఖాచిత్రం	పట్టికలు జోడించు	రేఖాచిత్రానికి {0} పట్టికలు జోడించబడ్డాయి.	{1}లో {0} పట్టికలు మార్చబడ్డాయి.	చిత్రంగా కాపీ చేయి	సంబంధిత పట్టికలు జోడించు	డేటాబేస్‌లో సేవ్ చేయి
+ja	データベース ダイアグラム	テーブルを追加	ダイアグラムに {0} 個のテーブルを追加しました。	{1} の {0} 個のテーブルを変更しました。	画像としてコピー	関連テーブルを追加	データベースに保存
+ko	데이터베이스 다이어그램	테이블 추가	다이어그램에 테이블 {0}개를 추가했습니다.	{1}에서 테이블 {0}개를 변경했습니다.	이미지로 복사	관련 테이블 추가	데이터베이스에 저장
+zh-Hans	数据库关系图	添加表	已向关系图添加 {0} 个表。	已在 {1} 中更改 {0} 个表。	复制为图像	添加相关表	保存到数据库
+zh-Hant	資料庫圖表	新增資料表	已將 {0} 個資料表加入圖表。	已在 {1} 中變更 {0} 個資料表。	複製為影像	新增相關資料表	儲存至資料庫
+vi	Sơ đồ cơ sở dữ liệu	Thêm bảng	Đã thêm {0} bảng vào sơ đồ.	Đã thay đổi {0} bảng trong {1}.	Sao chép dạng ảnh	Thêm bảng liên quan	Lưu vào cơ sở dữ liệu
+id	Diagram basis data	Tambah tabel	{0} tabel ditambahkan ke diagram.	{0} tabel diubah di {1}.	Salin sebagai gambar	Tambah tabel terkait	Simpan ke basis data
+ca	Diagrama de la base de dades	Afegeix taules	S’han afegit {0} taules al diagrama.	S’han modificat {0} taules a {1}.	Copia com a imatge	Afegeix les taules relacionades	Desa a la base de dades
+gl	Diagrama da base de datos	Engadir táboas	Engadíronse {0} táboas ao diagrama.	Modificáronse {0} táboas en {1}.	Copiar como imaxe	Engadir as táboas relacionadas	Gardar na base de datos
+eu	Datu-basearen diagrama	Gehitu taulak	{0} taula gehitu dira diagramara.	{0} taula aldatu dira hemen: {1}.	Kopiatu irudi gisa	Gehitu lotutako taulak	Gorde datu-basean
+cy	Diagram cronfa ddata	Ychwanegu tablau	Ychwanegwyd {0} tabl at y diagram.	Newidiwyd {0} tabl yn {1}.	Copïo fel delwedd	Ychwanegu tablau cysylltiedig	Cadw yn y gronfa ddata
+ga	Léaráid bhunachair	Cuir táblaí leis	Cuireadh {0} tábla leis an léaráid.	Athraíodh {0} tábla in {1}.	Cóipeáil mar íomhá	Cuir táblaí gaolmhara leis	Sábháil sa bhunachar
+mt	Dijagramma tad-database	Żid tabelli	Żdiedu {0} tabelli mad-dijagramma.	Inbidlu {0} tabelli f’{1}.	Ikkopja bħala stampa	Żid tabelli relatati	Issejvja fid-database
+sq	Diagrami i bazës	Shto tabela	U shtuan {0} tabela në diagram.	U ndryshuan {0} tabela në {1}.	Kopjo si figurë	Shto tabelat e lidhura	Ruaj në bazë
+lb	Datebankdiagramm	Tabellen derbäisetzen	{0} Tabellen an den Diagramm derbäigesat.	{0} Tabellen an {1} geännert.	Als Bild kopéieren	Verbonne Tabellen derbäisetzen	An der Datebank späicheren
+rm	Diagram da la banca da datas	Agiuntar tabellas	{0} tabellas agiuntadas al diagram.	{0} tabellas midadas en {1}.	Copiar sco maletg	Agiuntar tabellas colliadas	Memorisar en la banca da datas
+pcm	Database diagram	Add table dem	{0} table dem don enter di diagram.	{0} table dem don change for {1}.	Copy am as picture	Add di related table dem	Save am for database

@@ -198,6 +198,8 @@ public static class KeymapPresets
         (ConsoleCommandIds.WordPartLeft, ["Alt+Left"]),
         (ConsoleCommandIds.WordPartRight, ["Alt+Right"]),
         (ConsoleCommandIds.LookUpObject, ["F12"]),
+        (ConsoleCommandIds.GoToDefinition, ["Ctrl+F12"]),
+        (ConsoleCommandIds.PeekDefinition, ["Ctrl+Alt+F12"]),
         (ConsoleCommandIds.InsertTemplate, ["Ctrl+Alt+J"]),
         (ConsoleCommandIds.PasteFromStack, ["Ctrl+Shift+V"]),
         (ConsoleCommandIds.ToggleResults, ["Ctrl+Alt+R"]),
@@ -205,6 +207,22 @@ public static class KeymapPresets
         (ConsoleCommandIds.FocusResults, ["Alt+Shift+F12"]),
         (ConsoleCommandIds.SelectFirstRows, ["Ctrl+Alt+D1"]),
         (ConsoleCommandIds.CountRows, ["Ctrl+Alt+D2"]),
+        (ConsoleCommandIds.SpecifyTemplateValues, ["Ctrl+Alt+Shift+M"]),
+        (ConsoleCommandIds.ParameterInfo, ["Ctrl+Shift+Space"]),
+        (ConsoleCommandIds.QuickInfo, ["Ctrl+Alt+I"]),
+        (ConsoleCommandIds.CompleteWord, ["Ctrl+Alt+Space"]),
+        (ConsoleCommandIds.RefreshIntelliSense, ["Ctrl+Shift+R"]),
+        (ConsoleCommandIds.MatchingBracket, ["Ctrl+Alt+M"]),
+        (ConsoleCommandIds.NavigateBack, ["Ctrl+Alt+Minus"]),
+        (ConsoleCommandIds.NavigateForward, ["Ctrl+Alt+Shift+Minus"]),
+        (ConsoleCommandIds.FindInSelection, ["Ctrl+Alt+Shift+F"]),
+        (ConsoleCommandIds.ShowBookmarks, ["Ctrl+Alt+Shift+B"]),
+        (ConsoleCommandIds.ResultsToGrid, ["Ctrl+Alt+Shift+G"]),
+        (ConsoleCommandIds.ResultsToText, ["Ctrl+Alt+Shift+X"]),
+        (ConsoleCommandIds.ResultsToFile, ["Ctrl+Alt+Shift+O"]),
+        (ConsoleCommandIds.QueryShortcut(1), ["Ctrl+Shift+D1"]), (ConsoleCommandIds.QueryShortcut(2), ["Ctrl+Shift+D2"]), (ConsoleCommandIds.QueryShortcut(3), ["Ctrl+Shift+D3"]),
+        (ConsoleCommandIds.QueryShortcut(4), ["Ctrl+Shift+D4"]), (ConsoleCommandIds.QueryShortcut(5), ["Ctrl+Shift+D5"]), (ConsoleCommandIds.QueryShortcut(6), ["Ctrl+Shift+D6"]),
+        (ConsoleCommandIds.QueryShortcut(7), ["Ctrl+Shift+D7"]), (ConsoleCommandIds.QueryShortcut(8), ["Ctrl+Shift+D8"]), (ConsoleCommandIds.QueryShortcut(9), ["Ctrl+Shift+D9"]),
 
         (CommandIds.ToggleZenMode, ["Ctrl+Alt+Z"]),
         (CommandIds.ShowTerminal, ["Alt+F12"]),
@@ -234,7 +252,11 @@ public static class KeymapPresets
         Name = "Studio-style",
         Description = "Shortcuts familiar from Visual Studio-based tools",
         Bindings = Override(Default, (CommandIds.SearchEverywhere, ["Ctrl+Q"]), (CommandIds.QuickList, ["Ctrl+Alt+Q"]),
-            (CommandIds.ToggleFullScreen, ["Shift+Alt+Enter"])),
+            (CommandIds.ToggleFullScreen, ["Shift+Alt+Enter"]), (ConsoleCommandIds.CommentLines, ["Ctrl+K Ctrl+C"]),
+            (ConsoleCommandIds.UncommentLines, ["Ctrl+K Ctrl+U"]), (ConsoleCommandIds.InsertTemplate, ["Ctrl+K Ctrl+X"]),
+            (ConsoleCommandIds.SurroundWith, ["Ctrl+K Ctrl+S"]), (ConsoleCommandIds.SpecifyTemplateValues, ["Ctrl+Shift+M"]),
+            (ConsoleCommandIds.MaximizeResults, ["Ctrl+Alt+Shift+R"]), (ConsoleCommandIds.ShowTemplates, ["Ctrl+Alt+Shift+T"]),
+            (ConsoleCommandIds.QuickInfo, ["Ctrl+K Ctrl+I"]), (ConsoleCommandIds.CompleteWord, ["Ctrl+K Ctrl+W"])),
     };
 
     /// <summary>Emacs-flavoured chords for global actions.</summary>
@@ -330,6 +352,7 @@ public static class CommandIds
     public const string PreviousTab = "tab.previous";
     public const string MoveTabLeft = "tab.moveLeft";
     public const string MoveTabRight = "tab.moveRight";
+    public const string SortTabs = "tab.sort";
     public const string SplitRight = "tab.splitRight";
     public const string SplitDown = "tab.splitDown";
     public const string FloatTab = "tab.float";

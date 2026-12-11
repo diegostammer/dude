@@ -142,7 +142,7 @@ public sealed record ExportRequest(DataSource Source, string Name, IReadOnlyList
 /// The data editor of a table or view: a page of rows read with a server-side filter, sort and paging; edits are
 /// staged (coloured, undoable) and submitted as one transaction, or joined to an open manual transaction.
 /// </summary>
-public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocument
+public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocument, IAutoRefreshing
 {
     public const string KindName = "table";
 
@@ -547,16 +547,16 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         finally
         {
             IsBusy = false;
-            if (_countPending)
-            {
-                _countPending = false;
-                await CountRowsAsync().ConfigureAwait(true);
-            }
-
             NotifyEditState();
             OnPropertyChanged(nameof(KeyText));
             Value.Refresh();
             RefreshTools();
+        }
+
+        if (_countPending) // counted once the page is shown (only a page read in full asks for it)
+        {
+            _countPending = false;
+            await CountRowsAsync().ConfigureAwait(true);
         }
 
         if (Buffer is not null)
@@ -567,6 +567,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
 
     private void NotifyEditState()
     {
+        IsPreview = IsPreview && !HasChanges; // a preview tab with edits stays
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(HasChanges));
         OnPropertyChanged(nameof(CanUndo));
@@ -744,7 +745,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
 
     private Task AddFilterAsync(string condition) => GoAsync(() =>
     {
-        Where = TableDataSql.And(Where, condition) ?? string.Empty;
+        Where = TableDataSql.And(Where, condition)!; // every filter added is a condition, so there is always one
         Offset = 0;
         TotalRows = null;
     });

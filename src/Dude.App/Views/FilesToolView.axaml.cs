@@ -19,7 +19,7 @@ public sealed partial class FilesToolView : UserControl
         // Like the explorer: the selected row scrolls into view up or down only, so a double-click stays on its row.
         tree.SelectionChanged += (_, _) =>
         {
-            (DataContext as FilesToolViewModel)?.SetSelection(tree.SelectedItems?.OfType<object>() ?? []);
+            (DataContext as FilesToolViewModel)?.SetSelection(tree.SelectedItems.OfType<object>()); // a tree always has its list of selected items
             Dispatcher.UIThread.Post(() => ExplorerToolView.ShowSelected(tree), DispatcherPriority.Loaded);
         };
     }

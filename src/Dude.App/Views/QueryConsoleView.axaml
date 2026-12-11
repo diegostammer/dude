@@ -58,6 +58,10 @@
                 ToolTip.Tip="{l:Tr Console.ExplainAnalyze}" AutomationProperties.Name="{l:Tr Console.ExplainAnalyze}">
           <c:Icon Kind="Timer" />
         </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ParseCommand}" IsVisible="{Binding IsSqlServerConsole}"
+                ToolTip.Tip="{l:Tr Console.Parse}" AutomationProperties.Name="{l:Tr Console.Parse}">
+          <c:Icon Kind="ListChecks" />
+        </Button>
         <Border Width="1" Height="18" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
         <ComboBox ItemsSource="{Binding TransactionModes}" SelectedItem="{Binding TransactionMode}" MinWidth="80" Height="26"
                   ToolTip.Tip="{l:Tr Console.TransactionMode}" AutomationProperties.Name="{l:Tr Console.TransactionMode}" />
@@ -85,6 +89,23 @@
         <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CopyOneLineCommand}"
                 ToolTip.Tip="{l:Tr Console.CopyOneLine}" AutomationProperties.Name="{l:Tr Console.CopyOneLine}">
           <c:Icon Kind="Copy" />
+        </Button>
+        <!-- Line commands: comment, uncomment, indent, outdent the selected lines -->
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="CommentLinesButton" Tag="editor.commentLines"
+                ToolTip.Tip="{l:Tr Console.CommentLines}" AutomationProperties.Name="{l:Tr Console.CommentLines}">
+          <c:Icon Kind="MessageSquarePlus" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="UncommentLinesButton" Tag="editor.uncommentLines"
+                ToolTip.Tip="{l:Tr Console.UncommentLines}" AutomationProperties.Name="{l:Tr Console.UncommentLines}">
+          <c:Icon Kind="MessageSquareX" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="IndentLinesButton" Tag="editor.indentLines"
+                ToolTip.Tip="{l:Tr Console.IndentLines}" AutomationProperties.Name="{l:Tr Console.IndentLines}">
+          <c:Icon Kind="ListIndentIncrease" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="OutdentLinesButton" Tag="editor.outdentLines"
+                ToolTip.Tip="{l:Tr Console.OutdentLines}" AutomationProperties.Name="{l:Tr Console.OutdentLines}">
+          <c:Icon Kind="ListIndentDecrease" />
         </Button>
         <!-- Data source, database and schema: the console can move anywhere -->
         <ComboBox ItemsSource="{Binding DataSourceChoices}" SelectedItem="{Binding SelectedDataSource}" MinWidth="110" Height="26" Margin="6,0,0,0"
@@ -162,8 +183,12 @@
     <!-- Run the script on several data sources -->
     <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="10,6" IsVisible="{Binding ShowTargets}">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Classes="accent" VerticalAlignment="Top" Content="{l:Tr Console.RunOnTargets}" Command="{Binding RunOnTargetsCommand}"
-                AutomationProperties.Name="{l:Tr Console.RunOnTargets}" />
+        <StackPanel DockPanel.Dock="Right" Spacing="4" VerticalAlignment="Top">
+          <Button Classes="accent" HorizontalAlignment="Right" Content="{l:Tr Console.RunOnTargets}" Command="{Binding RunOnTargetsCommand}"
+                  AutomationProperties.Name="{l:Tr Console.RunOnTargets}" />
+          <CheckBox IsChecked="{Binding MergeTargetResults}" Content="{l:Tr Console.MergeTargetResults}" AutomationProperties.Name="{l:Tr Console.MergeTargetResults}" />
+          <CheckBox IsChecked="{Binding AddServerColumns}" Content="{l:Tr Console.AddServerColumns}" AutomationProperties.Name="{l:Tr Console.AddServerColumns}" />
+        </StackPanel>
         <ItemsControl ItemsSource="{Binding Targets}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
@@ -182,96 +207,155 @@
     <!-- Run options of this console (defaults from Settings > Execution) -->
     <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="10,6"
             IsVisible="{Binding ShowOptions}" Name="OptionsPanel">
-      <WrapPanel Classes="options">
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.OnError}" />
-          <ComboBox ItemsSource="{Binding ErrorPolicies}" SelectedItem="{Binding OnError}" MinWidth="110" AutomationProperties.Name="{l:Tr Console.OnError}" />
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.ResultLayout}" />
-          <ComboBox ItemsSource="{Binding ResultLayouts}" SelectedItem="{Binding ResultLayout}" MinWidth="130" AutomationProperties.Name="{l:Tr Console.ResultLayout}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.ResolveMode}" />
-          <ComboBox ItemsSource="{Binding ResolveModes}" SelectedItem="{Binding ResolveMode}" MinWidth="120" AutomationProperties.Name="{l:Tr Console.ResolveMode}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.Layout}" />
-          <CheckBox IsChecked="{Binding ResultsBeside}" Content="{l:Tr Console.ResultsBeside}" />
-          <CheckBox IsChecked="{Binding InlineResults}" Content="{l:Tr Console.InlineResults}" />
-          <Button Padding="8,2" Content="{l:Tr Console.MergeResults}" Command="{Binding MergeResultsCommand}" AutomationProperties.Name="{l:Tr Console.MergeResults}" />
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.CommitMode}" />
-          <ComboBox ItemsSource="{Binding CommitModes}" SelectedItem="{Binding CommitMode}" MinWidth="150" AutomationProperties.Name="{l:Tr Console.CommitMode}" />
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.CaretStatement}" />
-          <ComboBox ItemsSource="{Binding CaretModes}" SelectedItem="{Binding CaretStatement}" MinWidth="120" AutomationProperties.Name="{l:Tr Console.CaretStatement}" />
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.BaseDirectory}" />
-          <TextBox Text="{Binding BaseDirectory}" Width="220" PlaceholderText="/path/to/scripts" AutomationProperties.Name="{l:Tr Console.BaseDirectory}" />
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.Delimiter}" />
-          <TextBox Text="{Binding Delimiter}" Width="60" AutomationProperties.Name="{l:Tr Console.Delimiter}" />
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.BatchSeparator}" />
-          <TextBox Text="{Binding BatchSeparator}" Width="80" PlaceholderText="GO" AutomationProperties.Name="{l:Tr Console.BatchSeparator}" />
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.CommandPrefix}" />
-          <TextBox Text="{Binding CommandPrefix}" Width="60" AutomationProperties.Name="{l:Tr Console.CommandPrefix}" />
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.Splitting}" />
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <CheckBox IsChecked="{Binding PsqlCommands}" Content="{l:Tr Console.PsqlCommands}" />
-            <CheckBox IsChecked="{Binding StripComments}" Content="{l:Tr Console.StripComments}" />
-            <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" />
-            <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" />
-            <CheckBox IsChecked="{Binding ResultsAsText}" Content="{l:Tr Console.ResultsAsText}" />
+      <!-- At most a third of a small window: the editor and the results stay in view, the options scroll -->
+      <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Name="OptionsScroller">
+        <WrapPanel Classes="options">
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.OnError}" />
+            <ComboBox ItemsSource="{Binding ErrorPolicies}" SelectedItem="{Binding OnError}" MinWidth="110" AutomationProperties.Name="{l:Tr Console.OnError}" />
           </StackPanel>
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.ParameterMarkers}" />
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <CheckBox IsChecked="{Binding QuestionMarkParameters}" Content="?" AutomationProperties.Name="{l:Tr Console.QuestionMarks}" />
-            <CheckBox IsChecked="{Binding DollarParameters}" Content="$1" AutomationProperties.Name="{l:Tr Console.DollarMarks}" />
-            <CheckBox IsChecked="{Binding ColonParameters}" Content=":name" AutomationProperties.Name="{l:Tr Console.ColonMarks}" />
-            <CheckBox IsChecked="{Binding AtParameters}" Content="@name" AutomationProperties.Name="{l:Tr Console.AtMarks}" />
-            <CheckBox IsChecked="{Binding ParametersInStrings}" Content="{l:Tr Console.InStrings}" />
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.ResultLayout}" />
+            <ComboBox ItemsSource="{Binding ResultLayouts}" SelectedItem="{Binding ResultLayout}" MinWidth="130" AutomationProperties.Name="{l:Tr Console.ResultLayout}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
           </StackPanel>
-        </StackPanel>
-        <StackPanel>
-          <TextBlock Classes="label" Text="{l:Tr Console.ExplainOptions}" />
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <CheckBox IsChecked="{Binding ExplainBuffers}" Content="BUFFERS" AutomationProperties.Name="{l:Tr Console.ExplainBuffers}" />
-            <CheckBox IsChecked="{Binding ExplainVerbose}" Content="VERBOSE" AutomationProperties.Name="{l:Tr Console.ExplainVerbose}" />
-            <CheckBox IsChecked="{Binding ExplainSettings}" Content="SETTINGS" AutomationProperties.Name="{l:Tr Console.ExplainSettings}" />
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.ResolveMode}" />
+            <ComboBox ItemsSource="{Binding ResolveModes}" SelectedItem="{Binding ResolveMode}" MinWidth="120" AutomationProperties.Name="{l:Tr Console.ResolveMode}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
           </StackPanel>
-        </StackPanel>
-        <StackPanel IsVisible="{Binding IsMySqlConsole}">
-          <TextBlock Classes="label" Text="{l:Tr Console.Statistics}" />
-          <CheckBox IsChecked="{Binding QueryStatistics}" Content="{l:Tr Console.QueryStatisticsOption}" AutomationProperties.Name="{l:Tr Console.QueryStatisticsOption}" />
-        </StackPanel>
-      </WrapPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.Layout}" />
+            <CheckBox IsChecked="{Binding ResultsBeside}" Content="{l:Tr Console.ResultsBeside}" />
+            <CheckBox IsChecked="{Binding InlineResults}" Content="{l:Tr Console.InlineResults}" />
+            <CheckBox IsChecked="{Binding ShowResultBar}" Content="{l:Tr Console.ShowResultBar}" AutomationProperties.Name="{l:Tr Console.ShowResultBar}" />
+            <Button Padding="8,2" Content="{l:Tr Console.MergeResults}" Command="{Binding MergeResultsCommand}" AutomationProperties.Name="{l:Tr Console.MergeResults}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.CommitMode}" />
+            <ComboBox ItemsSource="{Binding CommitModes}" SelectedItem="{Binding CommitMode}" MinWidth="150" AutomationProperties.Name="{l:Tr Console.CommitMode}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.CaretStatement}" />
+            <ComboBox ItemsSource="{Binding CaretModes}" SelectedItem="{Binding CaretStatement}" MinWidth="120" AutomationProperties.Name="{l:Tr Console.CaretStatement}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.BaseDirectory}" />
+            <TextBox Text="{Binding BaseDirectory}" Width="220" PlaceholderText="/path/to/scripts" AutomationProperties.Name="{l:Tr Console.BaseDirectory}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.Delimiter}" />
+            <TextBox Text="{Binding Delimiter}" Width="60" AutomationProperties.Name="{l:Tr Console.Delimiter}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.BatchSeparator}" />
+            <TextBox Text="{Binding BatchSeparator}" Width="80" PlaceholderText="GO" AutomationProperties.Name="{l:Tr Console.BatchSeparator}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.CommandPrefix}" />
+            <TextBox Text="{Binding CommandPrefix}" Width="60" AutomationProperties.Name="{l:Tr Console.CommandPrefix}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.Splitting}" />
+            <!-- Wraps instead of running under the window's edge when the window (or the translation) is narrow -->
+            <WrapPanel MaxWidth="560" Name="SplittingOptions">
+              <CheckBox IsChecked="{Binding PsqlCommands}" Content="{l:Tr Console.PsqlCommands}" Margin="0,0,10,0" />
+              <CheckBox IsChecked="{Binding StripComments}" Content="{l:Tr Console.StripComments}" Margin="0,0,10,0" />
+              <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" Margin="0,0,10,0" />
+              <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" Margin="0,0,10,0" />
+              <CheckBox IsChecked="{Binding ResultsAsText}" Content="{l:Tr Console.ResultsAsText}" Margin="0,0,10,0" />
+              <CheckBox IsChecked="{Binding ResultsToFile}" Content="{l:Tr Console.ResultsToFile}" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.ResultsToFile}" />
+              <CheckBox IsChecked="{Binding DiscardResults}" Content="{l:Tr Console.DiscardResults}" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.DiscardResults}" />
+            </WrapPanel>
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.ParameterMarkers}" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <CheckBox IsChecked="{Binding QuestionMarkParameters}" Content="?" AutomationProperties.Name="{l:Tr Console.QuestionMarks}" />
+              <CheckBox IsChecked="{Binding DollarParameters}" Content="$1" AutomationProperties.Name="{l:Tr Console.DollarMarks}" />
+              <CheckBox IsChecked="{Binding ColonParameters}" Content=":name" AutomationProperties.Name="{l:Tr Console.ColonMarks}" />
+              <CheckBox IsChecked="{Binding AtParameters}" Content="@name" AutomationProperties.Name="{l:Tr Console.AtMarks}" />
+              <CheckBox IsChecked="{Binding ParametersInStrings}" Content="{l:Tr Console.InStrings}" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{l:Tr Console.ExplainOptions}" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <CheckBox IsChecked="{Binding ExplainBuffers}" Content="BUFFERS" AutomationProperties.Name="{l:Tr Console.ExplainBuffers}" />
+              <CheckBox IsChecked="{Binding ExplainVerbose}" Content="VERBOSE" AutomationProperties.Name="{l:Tr Console.ExplainVerbose}" />
+              <CheckBox IsChecked="{Binding ExplainSettings}" Content="SETTINGS" AutomationProperties.Name="{l:Tr Console.ExplainSettings}" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel IsVisible="{Binding IsSqlServerConsole}" Name="SqlServerOptions">
+            <TextBlock Classes="label" Text="{l:Tr Console.SqlServerOptions}" />
+            <WrapPanel MaxWidth="560">
+              <CheckBox IsChecked="{Binding SqlCmdMode}" Content="{l:Tr Console.SqlCmdMode}" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.SqlCmdMode}" />
+              <CheckBox IsChecked="{Binding SetNoCount}" Content="NOCOUNT" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.SetNoCount}" />
+              <CheckBox IsChecked="{Binding SetXactAbort}" Content="XACT_ABORT" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.SetXactAbort}" />
+              <CheckBox IsChecked="{Binding SetArithAbort}" Content="ARITHABORT" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.SetArithAbort}" />
+              <CheckBox IsChecked="{Binding SetAnsiNulls}" Content="ANSI_NULLS" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.SetAnsiNulls}" />
+              <CheckBox IsChecked="{Binding SetAnsiWarnings}" Content="ANSI_WARNINGS" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.SetAnsiWarnings}" />
+              <CheckBox IsChecked="{Binding SetNoExec}" Content="NOEXEC" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.SetNoExec}" />
+              <CheckBox IsChecked="{Binding StatisticsIo}" Content="STATISTICS IO" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.StatisticsIo}" />
+              <CheckBox IsChecked="{Binding StatisticsTime}" Content="STATISTICS TIME" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.StatisticsTime}" />
+              <CheckBox IsChecked="{Binding IncludeActualPlan}" Content="{l:Tr Console.IncludeActualPlan}" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.IncludeActualPlan}" />
+              <CheckBox IsChecked="{Binding ClientStatistics}" Content="{l:Tr Console.ClientStatistics}" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.ClientStatistics}" />
+              <CheckBox IsChecked="{Binding LiveStatistics}" Content="{l:Tr Console.LiveStatistics}" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.LiveStatistics}" />
+            </WrapPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Text="{l:Tr Console.RowCountLimit}" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding RowCountLimit}" Minimum="0" Maximum="2147483647" Increment="100" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Console.RowCountLimit}" />
+              <TextBlock Text="{l:Tr Console.TextSize}" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding TextSize}" Minimum="0" Maximum="2147483647" Increment="1024" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Console.TextSize}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+              <TextBlock Text="{l:Tr Console.LockTimeout}" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding LockTimeout}" Minimum="-1" Maximum="2147483647" Increment="1000" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Console.LockTimeout}" />
+              <TextBlock Text="{l:Tr Console.DeadlockPriority}" VerticalAlignment="Center" />
+              <ComboBox ItemsSource="{Binding DeadlockPriorities}" SelectedItem="{Binding DeadlockPriority}" MinWidth="100" AutomationProperties.Name="{l:Tr Console.DeadlockPriority}" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel IsVisible="{Binding IsMySqlConsole}">
+            <TextBlock Classes="label" Text="{l:Tr Console.Statistics}" />
+            <CheckBox IsChecked="{Binding QueryStatistics}" Content="{l:Tr Console.QueryStatisticsOption}" AutomationProperties.Name="{l:Tr Console.QueryStatisticsOption}" />
+          </StackPanel>
+        </WrapPanel>
+      </ScrollViewer>
     </Border>
 
+    <!-- Status bar: state, server, login, database, session, last run's time and rows, problems -->
+    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DudeBorderBrush}" Background="{Binding StatusBarBrush}"
+            Name="ConsoleStatusBar" Padding="8,1">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="flat" Padding="6,0" FontSize="11" Command="{Binding ShowProblemsCommand}"
+                Content="{Binding IssueText}" AutomationProperties.Name="{l:Tr Console.HealthMarker}" ToolTip.Tip="{l:Tr Console.HealthMarker}" />
+        <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+          <StackPanel.Styles>
+            <Style Selector="TextBlock">
+              <Setter Property="FontSize" Value="11" />
+            </Style>
+          </StackPanel.Styles>
+          <TextBlock Text="{Binding StatusState}" Name="StatusState" />
+          <TextBlock Text="{Binding StatusServer}" Name="StatusServer" />
+          <TextBlock Text="{Binding StatusLogin}" Name="StatusLogin" />
+          <TextBlock Text="{Binding StatusSession}" Name="StatusSession" />
+          <TextBlock Text="{Binding StatusDatabase}" Name="StatusDatabase" />
+          <TextBlock Text="{Binding StatusElapsed}" Name="StatusElapsed" />
+          <TextBlock Text="{Binding StatusRows}" Name="StatusRows" />
+          <TextBlock Text="{Binding GroupStatus}" Name="GroupStatus" IsVisible="{Binding IsGroupConsole}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
     <Grid RowDefinitions="*,4,Auto,Auto,*" Name="ConsoleGrid">
       <Border BorderThickness="{Binding ShowColorBorder, Converter={x:Static vm:ConsoleLook.Stripe}}" BorderBrush="{Binding Color}" Name="EditorArea">
         <Panel Background="{Binding EditorTint}">
@@ -393,14 +477,19 @@
                 <MenuItem Header="{l:Tr Console.PreviewChanges}" Tag="db.previewChanges" />
                 <MenuItem Header="{l:Tr Console.Evaluate}" InputGesture="Ctrl+Alt+E" Tag="db.evaluate" />
                 <MenuItem Header="{l:Tr Console.Find}" InputGesture="Ctrl+F" Tag="editor.find" />
+                <MenuItem Header="{l:Tr Console.FindInSelection}" Tag="editor.findInSelection" />
                 <MenuItem Header="{l:Tr Console.LookUp}" InputGesture="F12" Tag="editor.lookUpObject" />
+                <MenuItem Header="{l:Tr Console.GoToDefinition}" InputGesture="Ctrl+F12" Tag="editor.goToDefinition" />
+                <MenuItem Header="{l:Tr Console.PeekDefinition}" InputGesture="Ctrl+Alt+F12" Tag="editor.peekDefinition" />
                 <MenuItem Header="{l:Tr Console.VisualizePlan}" Tag="db.visualizePlan" />
+                <MenuItem Header="{l:Tr Tuning.AnalyzeMenu}" Tag="db.analyzeInTuningAdvisor" IsVisible="{Binding IsSqlServerConsole}" />
                 <MenuItem Header="{l:Tr Console.PrintScript}" Tag="db.printScript" />
                 <MenuItem Header="{l:Tr Console.RunToFile}" Tag="db.runToFile" />
                 <MenuItem Header="{l:Tr Console.RunParallel}" Tag="db.runParallel" />
                 <MenuItem Header="{l:Tr Console.RunWithClient}" Tag="db.runWithClient" />
                 <MenuItem Header="{l:Tr Console.RunFile}" Tag="db.runFile" />
                 <MenuItem Header="{l:Tr Console.SaveAsScript}" Tag="db.saveAsScript" />
+                <MenuItem Header="{l:Tr Console.ExportNotebook}" Tag="db.exportNotebook" />
                 <MenuItem Header="{l:Tr Console.MenuQuickActions}">
                   <MenuItem Header="{l:Tr Console.SelectFirstRows}" InputGesture="Ctrl+Alt+D1" Tag="db.selectFirstRows" />
                   <MenuItem Header="{l:Tr Console.CountRows}" InputGesture="Ctrl+Alt+D2" Tag="db.countRows" />
@@ -408,6 +497,12 @@
                 <Separator />
                 <MenuItem Header="{l:Tr Console.MenuEdit}">
                   <MenuItem Header="{l:Tr Console.ToggleComment}" InputGesture="Ctrl+OemQuestion" Tag="editor.toggleComment" />
+                  <MenuItem Header="{l:Tr Console.CommentLines}" Tag="editor.commentLines" />
+                  <MenuItem Header="{l:Tr Console.UncommentLines}" Tag="editor.uncommentLines" />
+                  <MenuItem Header="{l:Tr Console.IndentLines}" Tag="editor.indentLines" />
+                  <MenuItem Header="{l:Tr Console.OutdentLines}" Tag="editor.outdentLines" />
+                  <MenuItem Header="{l:Tr Console.Tabify}" Tag="editor.tabify" />
+                  <MenuItem Header="{l:Tr Console.Untabify}" Tag="editor.untabify" />
                   <MenuItem Header="{l:Tr Console.UpperCase}" InputGesture="Ctrl+Shift+U" Tag="editor.upperCase" />
                   <MenuItem Header="{l:Tr Console.LowerCase}" Tag="editor.lowerCase" />
                   <MenuItem Header="{l:Tr Console.TrimLines}" Tag="editor.trimLines" />
@@ -439,6 +534,9 @@
                   <MenuItem Header="{l:Tr Console.NextBookmark}" InputGesture="F2" Tag="editor.nextBookmark" />
                   <MenuItem Header="{l:Tr Console.HistoryPrevious}" InputGesture="Alt+PageUp" Tag="db.historyPrevious" />
                   <MenuItem Header="{l:Tr Console.HistoryNext}" InputGesture="Alt+PageDown" Tag="db.historyNext" />
+                  <MenuItem Header="{l:Tr Console.MatchingBracket}" InputGesture="Ctrl+Alt+M" Tag="editor.matchingBracket" />
+                  <MenuItem Header="{l:Tr Console.NavigateBack}" Tag="editor.navigateBack" />
+                  <MenuItem Header="{l:Tr Console.NavigateForward}" Tag="editor.navigateForward" />
                 </MenuItem>
                 <MenuItem Header="{l:Tr Console.MenuCarets}">
                   <MenuItem Header="{l:Tr Console.AddCaretAbove}" InputGesture="Ctrl+Alt+Up" Tag="editor.addCaretAbove" />
@@ -448,10 +546,27 @@
                 <MenuItem Header="{l:Tr Console.MenuTemplates}">
                   <MenuItem Header="{l:Tr Console.InsertTemplate}" InputGesture="Ctrl+Alt+J" Tag="editor.insertTemplate" />
                   <MenuItem Header="{l:Tr Console.SaveTemplate}" Tag="editor.saveTemplate" />
+                  <MenuItem Header="{l:Tr Console.SurroundWith}" Tag="editor.surroundWith" />
+                  <MenuItem Header="{l:Tr Templates.SpecifyValues}" InputGesture="Ctrl+Alt+Shift+M" Tag="editor.specifyTemplateValues" />
                 </MenuItem>
               </ContextMenu>
             </ae:TextEditor.ContextMenu>
           </ae:TextEditor>
+          <!-- The scrollbar as a map of the script (Settings › Editor) -->
+          <c:ScrollMapBar Name="ScrollMap" Width="56" HorizontalAlignment="Right" IsVisible="False" AutomationProperties.Name="{l:Tr Console.ScrollMap}" />
+          <!-- Quick info about the name under the pointer (or at the caret), and the parameters of the call at the caret -->
+          <Popup Name="QuickInfoPopup" PlacementTarget="{Binding #Editor}" Placement="Pointer">
+            <Border Classes="card" Padding="8,6" MaxWidth="560">
+              <SelectableTextBlock Name="QuickInfoText" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="12"
+                                   AutomationProperties.Name="{l:Tr Console.QuickInfo}" />
+            </Border>
+          </Popup>
+          <Popup Name="SignaturePopup" PlacementTarget="{Binding #Editor}" Placement="BottomEdgeAlignedLeft">
+            <Border Classes="card" Padding="8,6" MaxWidth="640">
+              <SelectableTextBlock Name="SignatureText" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="12"
+                                   AutomationProperties.Name="{l:Tr Console.ParameterInfo}" />
+            </Border>
+          </Popup>
           <!-- Sticky lines: the headers of the statement and blocks the top line is in -->
           <Border Name="StickyHeader" VerticalAlignment="Top" IsVisible="False" Background="{DynamicResource DudeSurfaceBrush}"
                   BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,18,0">
@@ -483,7 +598,7 @@
       </Border>
       <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="{DynamicResource DudeBorderBrush}" Name="ResultsSplitter" />
       <!-- A question the script waits on (confirmation, parameters, error) -->
-      <Border Grid.Row="2" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding Question, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Grid.Row="2" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding Question, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
         <StackPanel Spacing="6" DataContext="{Binding Question}" x:DataType="vm:ConsoleQuestion">
           <SelectableTextBlock Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" Classes.error="{Binding IsError}"
                                FontFamily="{DynamicResource DudeEditorFontFamily}" />
@@ -510,7 +625,7 @@
         </StackPanel>
       </Border>
       <!-- Run what? A subquery around the caret, its statement or all statements -->
-      <Border Grid.Row="2" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding HasRunChoices}" Name="RunChoicesPanel">
+      <Border Grid.Row="2" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding HasRunChoices, FallbackValue=False}" Name="RunChoicesPanel">
         <DockPanel>
           <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="{l:Tr Common.Close}" Command="{Binding CloseRunChoicesCommand}"
                   AutomationProperties.Name="{l:Tr Console.CloseRunChoices}" />
@@ -529,7 +644,7 @@
         </DockPanel>
       </Border>
       <!-- The values of an INSERT statement as a table -->
-      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowInsertEditor}" Name="InsertPanel">
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowInsertEditor, FallbackValue=False}" Name="InsertPanel">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
             <Button Content="{l:Tr Console.InsertApply}" Command="{Binding ApplyInsertValuesCommand}" AutomationProperties.Name="{l:Tr Console.InsertApply}" />
@@ -541,8 +656,25 @@
           <ContentControl Name="InsertGridHost" MaxHeight="240" />
         </DockPanel>
       </Border>
+      <!-- Find and replace in the selection -->
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowSelectionFind, FallbackValue=False}" Name="SelectionFindPanel">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
+            <Button Content="{l:Tr Console.FindNextInSelection}" Command="{Binding FindNextInSelectionCommand}" AutomationProperties.Name="{l:Tr Console.FindNextInSelection}" />
+            <Button Content="{l:Tr Console.ReplaceAllInSelection}" Command="{Binding ReplaceAllInSelectionCommand}" AutomationProperties.Name="{l:Tr Console.ReplaceAllInSelection}" />
+            <Button Content="{l:Tr Common.Close}" Command="{Binding CloseSelectionFindCommand}" AutomationProperties.Name="{l:Tr Console.CloseSelectionFind}" />
+          </StackPanel>
+          <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="4">
+            <TextBox Text="{Binding SelectionFindText}" Width="180" PlaceholderText="{l:Tr Console.SelectionFindText}" AutomationProperties.Name="{l:Tr Console.SelectionFindText}" />
+            <TextBox Text="{Binding SelectionReplaceText}" Width="180" PlaceholderText="{l:Tr Console.SelectionReplaceText}" AutomationProperties.Name="{l:Tr Console.SelectionReplaceText}" />
+            <CheckBox IsChecked="{Binding SelectionFindCase}" Content="{l:Tr Console.SelectionFindCase}" AutomationProperties.Name="{l:Tr Console.SelectionFindCase}" />
+            <CheckBox IsChecked="{Binding SelectionFindRegex}" Content="{l:Tr Console.SelectionFindRegex}" AutomationProperties.Name="{l:Tr Console.SelectionFindRegex}" />
+          </WrapPanel>
+          <TextBlock Text="{Binding SelectionMatches}" Name="SelectionMatches" Margin="0,6,0,0" />
+        </DockPanel>
+      </Border>
       <!-- Morph selection: the selection as a quoted, delimited list -->
-      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowMorph}" Name="MorphPanel">
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowMorph, FallbackValue=False}" Name="MorphPanel">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
             <Button Content="{l:Tr Console.MorphApply}" Command="{Binding ApplyMorphCommand}" AutomationProperties.Name="{l:Tr Console.MorphApply}" />
@@ -561,8 +693,36 @@
                                AutomationProperties.Name="{l:Tr Console.MorphPreview}" />
         </DockPanel>
       </Border>
+      <!-- Specify Values: the <name, type, value> parameters of a template, filled in all at once -->
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowTemplateValues, FallbackValue=False}" Name="TemplateValuesPanel">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
+            <Button Content="{l:Tr Common.Ok}" Command="{Binding ApplyTemplateValuesCommand}" AutomationProperties.Name="{l:Tr Templates.ApplyValues}" />
+            <Button Content="{l:Tr Common.Cancel}" Command="{Binding CloseTemplateValuesCommand}" AutomationProperties.Name="{l:Tr Templates.CloseValues}" />
+          </StackPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="h2" Text="{l:Tr Templates.SpecifyValues}" Margin="0,0,0,6" />
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="180,140,*" Margin="0,0,0,2">
+            <TextBlock Text="{l:Tr Templates.Parameter}" Classes="muted" />
+            <TextBlock Grid.Column="1" Text="{l:Tr Templates.Type}" Classes="muted" />
+            <TextBlock Grid.Column="2" Text="{l:Tr Templates.Value}" Classes="muted" />
+          </Grid>
+          <ScrollViewer MaxHeight="180">
+            <ItemsControl ItemsSource="{Binding TemplateValues}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TemplateValueRow">
+                  <Grid ColumnDefinitions="180,140,*" Margin="0,1">
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Type}" VerticalAlignment="Center" Classes="muted" />
+                    <TextBox Grid.Column="2" Text="{Binding Value}" AutomationProperties.Name="{Binding Name}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
       <!-- The SQL behind a result -->
-      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShownQuery, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShownQuery, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
             <Button Content="{l:Tr Console.CopyQuery}" Command="{Binding CopyShownQueryCommand}" AutomationProperties.Name="{l:Tr Console.CopyQuery}" />
@@ -571,13 +731,25 @@
           <SelectableTextBlock Text="{Binding ShownQuery}" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" MaxHeight="160" />
         </DockPanel>
       </Border>
+      <!-- The definition of the object at the caret, peeked at without leaving the script -->
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding PeekText, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <Button DockPanel.Dock="Right" Content="{l:Tr Common.Close}" Command="{Binding ClosePeekCommand}" AutomationProperties.Name="{l:Tr Console.ClosePeek}" />
+            <TextBlock Text="{l:Tr Console.PeekTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </DockPanel>
+          <ScrollViewer MaxHeight="240">
+            <SelectableTextBlock Text="{Binding PeekText}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.PeekTitle}" />
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
       <Panel Grid.Row="4" Background="{Binding ResultsTint}" Name="ResultsPanel">
         <TabControl x:Name="ResultTabs" Padding="0">
           <TabItem Header="{l:Tr Console.Output}" Name="OutputTab">
             <DockPanel>
               <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="4,2" Padding="8,2" Content="{l:Tr Console.ClearOutput}"
                       Command="{Binding ClearOutputCommand}" AutomationProperties.Name="{l:Tr Console.ClearOutput}" />
-              <ListBox ItemsSource="{Binding Output}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Output}" />
+              <ListBox Name="OutputList" ItemsSource="{Binding Output}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Output}" />
             </DockPanel>
           </TabItem>
           <TabItem Header="{l:Tr Console.Log}" Name="LogTab">

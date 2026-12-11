@@ -193,7 +193,10 @@ public sealed partial class Shapefile
     }
 
     private static string Lines(List<List<(double X, double Y)>> parts) =>
-        parts.Count == 1 ? "LINESTRING" + Ring(parts[0]) : "MULTILINESTRING(" + string.Join(", ", parts.Select(Ring)) + ")";
+        parts.Count == 1 ? "LINESTRING" + Ring(parts[0]) : "MULTILINESTRING" + Rings(parts);
+
+    /// <summary>Rings or line parts in parentheses. The one place that makes a delegate of Ring, so its cached delegate is made once and reused, whichever geometry comes first.</summary>
+    private static string Rings(List<List<(double X, double Y)>> parts) => "(" + string.Join(", ", parts.Select(Ring)) + ")";
 
     /// <summary>The ring's signed area: negative when it runs clockwise (an outer ring in a shapefile).</summary>
     private static double Area(List<(double X, double Y)> ring)
@@ -222,8 +225,7 @@ public sealed partial class Shapefile
             }
         }
 
-        string Polygon(List<List<(double X, double Y)>> polygon) => "(" + string.Join(", ", polygon.Select(Ring)) + ")";
-        return polygons.Count == 1 ? "POLYGON" + Polygon(polygons[0]) : "MULTIPOLYGON(" + string.Join(", ", polygons.Select(Polygon)) + ")";
+        return polygons.Count == 1 ? "POLYGON" + Rings(polygons[0]) : "MULTIPOLYGON(" + string.Join(", ", polygons.Select(Rings)) + ")";
     }
 
     private static (List<ShapefileField> Fields, List<object?[]?> Rows) ReadDbf(byte[] data, Encoding encoding)

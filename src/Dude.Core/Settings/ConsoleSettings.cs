@@ -39,6 +39,9 @@ public sealed class EditorSettings
     /// <summary>Hovering the scrollbar shows the lines at that position.</summary>
     public bool ScrollbarLens { get; set; } = true;
 
+    /// <summary>The vertical scrollbar is a small map of the script with its changed lines and problems marked.</summary>
+    public bool ScrollbarMap { get; set; }
+
     public CaretAnimation CaretAnimation { get; set; }
 
     /// <summary>New consoles show results under their statements in the editor.</summary>
@@ -94,11 +97,38 @@ public sealed class EditorSettings
     /// <summary>How many versions of each console's text local history keeps (labelled ones are always kept).</summary>
     public int LocalHistoryVersions { get; set; } = 50;
 
-    /// <summary>Title of console tabs: {datasource}, {database} and {n} (the console number) are replaced.</summary>
+    /// <summary>Title of console tabs: {datasource}, {database}, {n} (the console number), {server}, {login} and {session} (the server's session id) are replaced.</summary>
     public string ConsoleTitle { get; set; } = "{datasource}";
 
     /// <summary>The context help panel follows the caret; off, it changes only when asked (Shift+F1 or its button).</summary>
     public bool ContextHelpFollowsCaret { get; set; } = true;
+
+    /// <summary>Completion opens by itself while a name is typed (after two letters or a dot).</summary>
+    public bool CompletionOnTyping { get; set; }
+
+    /// <summary>Typing ( or , in a routine call shows its parameters.</summary>
+    public bool ParameterInfoOnTyping { get; set; } = true;
+
+    /// <summary>Syntax errors, unknown objects and the other problems are underlined in the text (they stay in the Problems list).</summary>
+    public bool UnderlineErrors { get; set; } = true;
+
+    /// <summary>Case of the keywords, functions and types completion suggests (as listed, upper or lower).</summary>
+    public Dude.Sql.Formatting.WordCase SuggestionCase { get; set; }
+
+    /// <summary>Completion, parameter info, quick info and the problems are off for texts larger than this (KB); 0 for no limit.</summary>
+    public int IntelliSenseMaxKb { get; set; } = 1024;
+
+    /// <summary>Line numbers in the margin of the SQL editor.</summary>
+    public bool ShowLineNumbers { get; set; } = true;
+
+    /// <summary>The caret can go past the end of a line (virtual space).</summary>
+    public bool VirtualSpace { get; set; }
+
+    /// <summary>Alt with the mouse wheel scrolls this many times faster.</summary>
+    public int FastScrollMultiplier { get; set; } = 5;
+
+    /// <summary>Closing a file tab with unsaved changes asks whether to save them.</summary>
+    public bool AskToSaveOnClose { get; set; }
 }
 
 /// <summary>Defaults of how consoles run SQL; each console can change them for itself.</summary>
@@ -117,6 +147,21 @@ public enum ResultLayout
 
 public sealed class ExecutionSettings
 {
+    /// <summary>New SQL Server consoles run sqlcmd commands (:setvar, :r, $(name), …); off, those lines go to the server as T-SQL.</summary>
+    public bool SqlCmdMode { get; set; } = true;
+
+    /// <summary>New SQL Server consoles include each statement's actual execution plan with its results.</summary>
+    public bool IncludeActualPlan { get; set; }
+
+    /// <summary>New SQL Server consoles collect client statistics of each run (compared with the runs before).</summary>
+    public bool ClientStatistics { get; set; }
+
+    /// <summary>SET ROWCOUNT of new SQL Server consoles (0: every row).</summary>
+    public int SqlServerRowCount { get; set; }
+
+    /// <summary>SET TEXTSIZE of new SQL Server consoles, in bytes (0: the server's default).</summary>
+    public int SqlServerTextSize { get; set; }
+
     /// <summary>How new consoles show several results.</summary>
     public ResultLayout ResultLayout { get; set; }
 
@@ -138,8 +183,35 @@ public sealed class ExecutionSettings
     /// <summary>Characters of a value shown in a result cell (the rest is cut off, the value itself is kept); 0 shows all.</summary>
     public int MaxShownValueLength { get; set; }
 
+    /// <summary>Characters of an XML value shown in a result cell; 0 shows all.</summary>
+    public int MaxShownXmlLength { get; set; } = 2097152;
+
+    /// <summary>Characters of a value written per column when results go to text; 0 writes all.</summary>
+    public int MaxTextColumnLength { get; set; } = 256;
+
+    /// <summary>The bar above each result (pin, filter, export, close) is shown.</summary>
+    public bool ShowResultBar { get; set; } = true;
+
+    /// <summary>
+    /// Statements the query shortcuts run (Ctrl+Shift+1 … 9 by default), the first for shortcut 1; the editor's
+    /// selection, when there is one, goes after the statement as its argument.
+    /// </summary>
+    public List<string> QueryShortcuts { get; set; } = [];
+
     /// <summary>Statements longer than this (characters) are not kept in the query history; 0 keeps all.</summary>
     public int MaxHistoryLength { get; set; }
+
+    /// <summary>Entries the query history keeps; past it the oldest go (0 keeps all).</summary>
+    public int MaxHistoryEntries { get; set; } = 10000;
+
+    /// <summary>What double-clicking a query history entry does.</summary>
+    public HistoryAction HistoryDoubleClick { get; set; }
+
+    /// <summary>A run lasting at least this many seconds posts a notification when it ends; 0 posts none.</summary>
+    public int NotifyAfterSeconds { get; set; } = 20;
+
+    /// <summary>When a cancelled statement still runs this many seconds later, its server session is ended; 0 never ends it.</summary>
+    public int KillAfterCancelSeconds { get; set; }
 
     /// <summary>Rows read per result set (the rest are counted, not kept); 0 reads all.</summary>
     public long MaxRows { get; set; } = 500;
@@ -208,6 +280,16 @@ public sealed class ExecutionSettings
     public int ProgressIntervalMs { get; set; } = 500;
 }
 
+/// <summary>What double-clicking a query history entry does.</summary>
+public enum HistoryAction
+{
+    /// <summary>Opens the statement in a new console.</summary>
+    Open,
+
+    /// <summary>Opens the statement in a new console and runs it.</summary>
+    Run,
+}
+
 /// <summary>Where a data source's colour shows in its consoles.</summary>
 public sealed class ColorAreaSettings
 {
@@ -225,6 +307,9 @@ public sealed class ColorAreaSettings
 
     /// <summary>The marker on the console's tab.</summary>
     public bool Tabs { get; set; } = true;
+
+    /// <summary>The console's status bar.</summary>
+    public bool StatusBar { get; set; }
 }
 
 /// <summary>Code style used by Reformat (see <see cref="FormatOptions"/>).</summary>
@@ -272,8 +357,39 @@ public sealed class CodeStyleSettings
     /// <summary>Name template of generated unique constraints ({table}, {columns}, {schema}).</summary>
     public string UniqueName { get; set; } = "uq_{table}_{columns}";
 
+    /// <summary>The ON of a JOIN on a line of its own.</summary>
+    public bool BreakBeforeOn { get; set; } = true;
+
+    /// <summary>Aliases with or without AS.</summary>
+    public AliasStyle AliasStyle { get; set; } = AliasStyle.AsIs;
+
+    /// <summary>Line up the AS of a list's aliased items.</summary>
+    public bool AlignAliases { get; set; }
+
+    /// <summary>SQL Server's square brackets taken off names that need none.</summary>
+    public bool RemoveBrackets { get; set; }
+
+    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    /// <summary>The code style as a JSON file to share.</summary>
+    public string ToJson() => System.Text.Json.JsonSerializer.Serialize(this, JsonOptions);
+
+    /// <summary>A code style read from <see cref="ToJson"/>'s JSON; settings it lacks keep their defaults.</summary>
+    /// <exception cref="System.Text.Json.JsonException">The text is no code style.</exception>
+    public static CodeStyleSettings FromJson(string json) =>
+        System.Text.Json.JsonSerializer.Deserialize<CodeStyleSettings>(json, JsonOptions) ?? throw new System.Text.Json.JsonException("No code style.");
+
     public FormatOptions ToFormatOptions() => new()
     {
+        BreakBeforeOn = BreakBeforeOn,
+        AliasStyle = AliasStyle,
+        AlignAliases = AlignAliases,
+        Brackets = RemoveBrackets ? BracketStyle.Remove : BracketStyle.AsIs,
         AlignInsertValues = AlignInsertValues,
         AlignedValueMaxWidth = AlignedValueMaxWidth,
         FormatProceduralBodies = FormatProceduralBodies,

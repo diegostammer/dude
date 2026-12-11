@@ -1517,7 +1517,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         }
 
         ShapeMap Map() => h.Window.GetVisualDescendants().OfType<ShapeMap>().Single(m => m.IsEffectivelyVisible && m.FindAncestorOfType<Views.GeoMapView>() is not null);
-        Avalonia.Point Where(GeoMapViewModel map, (double X, double Y) coordinate) => ShapeMap.Projection(map.Shapes, Map().Bounds.Size)(coordinate);
+        Avalonia.Point Where(GeoMapViewModel map, (double X, double Y) coordinate) => map.Project(coordinate); // longitudes and latitudes: on the map
 
         // Points from latitude and longitude: clicking one shows its row; pointing at another shows that one once nothing is clicked.
         var points = ShowOnMap(0, 2, "name");

@@ -349,7 +349,8 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
         if (changed)
         {
             RefreshSetMembers(info, value);
-            var kind = CellValues.Detect(value, info.TypeName);
+            var kind = CellValues.Detect(value, info.TypeName, editor.Appearance.DetectJsonInText);
+
             IReadOnlyList<ValueView> views = !Controls.SvgImage.IsSvg(value) ? ViewsFor(kind, info)
                 : value is string ? [ValueView.Image, ValueView.Text, ValueView.Xml, ValueView.Highlighted] : [ValueView.Image, ValueView.Hex, ValueView.Encoded];
             Views.Clear();

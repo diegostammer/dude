@@ -1,0 +1,60 @@
+@keys Plan.ZoomIn,Plan.ZoomOut,Plan.Fit,Plan.Find,Plan.FindNext,Plan.OpenRaw,Plan.NotFound
+en	Zoom in	Zoom out	Fit	Find a node by property	Find next	Open in editor	No node holds “{0}”.
+de	Vergrößern	Verkleinern	Einpassen	Knoten nach Eigenschaft suchen	Weitersuchen	Im Editor öffnen	Kein Knoten enthält „{0}“.
+fr	Zoom avant	Zoom arrière	Ajuster	Trouver un nœud par propriété	Suivant	Ouvrir dans l’éditeur	Aucun nœud ne contient « {0} ».
+es	Acercar	Alejar	Ajustar	Buscar un nodo por propiedad	Buscar siguiente	Abrir en el editor	Ningún nodo contiene «{0}».
+it	Ingrandisci	Riduci	Adatta	Trova un nodo per proprietà	Trova successivo	Apri nell’editor	Nessun nodo contiene «{0}».
+pt-BR	Ampliar	Reduzir	Ajustar	Localizar um nó por propriedade	Localizar próximo	Abrir no editor	Nenhum nó contém “{0}”.
+pt-PT	Ampliar	Reduzir	Ajustar	Localizar um nó por propriedade	Localizar seguinte	Abrir no editor	Nenhum nó contém “{0}”.
+nl	Inzoomen	Uitzoomen	Passend maken	Knooppunt zoeken op eigenschap	Volgende zoeken	Openen in editor	Geen knooppunt bevat ‘{0}’.
+sv	Zooma in	Zooma ut	Anpassa	Hitta en nod efter egenskap	Sök nästa	Öppna i redigeraren	Ingen nod innehåller ”{0}”.
+da	Zoom ind	Zoom ud	Tilpas	Find en knude efter egenskab	Find næste	Åbn i editor	Ingen knude indeholder “{0}”.
+nb	Zoom inn	Zoom ut	Tilpass	Finn en node etter egenskap	Finn neste	Åpne i redigeringsprogram	Ingen node inneholder «{0}».
+fi	Lähennä	Loitonna	Sovita	Etsi solmu ominaisuuden mukaan	Etsi seuraava	Avaa editorissa	Mikään solmu ei sisällä tekstiä ”{0}”.
+is	Auka aðdrátt	Minnka aðdrátt	Passa	Finna hnút eftir eiginleika	Finna næsta	Opna í ritli	Enginn hnútur inniheldur „{0}“.
+fo	Forstørra	Minka	Tillaga	Finn ein knút eftir eginleika	Finn næsta	Lat upp í ritli	Eingin knútur inniheldur „{0}“.
+pl	Powiększ	Pomniejsz	Dopasuj	Znajdź węzeł po właściwości	Znajdź następny	Otwórz w edytorze	Żaden węzeł nie zawiera „{0}”.
+cs	Přiblížit	Oddálit	Přizpůsobit	Najít uzel podle vlastnosti	Najít další	Otevřít v editoru	Žádný uzel neobsahuje „{0}“.
+sk	Priblížiť	Oddialiť	Prispôsobiť	Nájsť uzol podľa vlastnosti	Nájsť ďalší	Otvoriť v editore	Žiadny uzol neobsahuje „{0}“.
+sl	Povečaj	Pomanjšaj	Prilagodi	Najdi vozlišče po lastnosti	Najdi naslednje	Odpri v urejevalniku	Nobeno vozlišče ne vsebuje »{0}«.
+hr	Povećaj	Smanji	Prilagodi	Pronađi čvor po svojstvu	Pronađi sljedeći	Otvori u uređivaču	Nijedan čvor ne sadrži „{0}”.
+bs	Uvećaj	Umanji	Prilagodi	Pronađi čvor po svojstvu	Pronađi sljedeći	Otvori u uređivaču	Nijedan čvor ne sadrži „{0}”.
+sr-Cyrl	Увећај	Умањи	Прилагоди	Пронађи чвор по својству	Пронађи следећи	Отвори у уређивачу	Ниједан чвор не садржи „{0}”.
+mk	Зумирај	Одзумирај	Прилагоди	Најди јазол по својство	Најди следно	Отвори во уредувачот	Ниеден јазол не содржи „{0}“.
+bg	Увеличаване	Намаляване	Побиране	Намиране на възел по свойство	Намиране на следващ	Отваряне в редактора	Нито един възел не съдържа „{0}“.
+ru	Увеличить	Уменьшить	Вписать	Найти узел по свойству	Найти далее	Открыть в редакторе	Ни один узел не содержит «{0}».
+uk	Збільшити	Зменшити	Вписати	Знайти вузол за властивістю	Знайти далі	Відкрити в редакторі	Жоден вузол не містить «{0}».
+be	Павялічыць	Паменшыць	Упісаць	Знайсці вузел па ўласцівасці	Знайсці далей	Адкрыць у рэдактары	Ніводны вузел не змяшчае «{0}».
+et	Suumi sisse	Suumi välja	Sobita	Otsi sõlme atribuudi järgi	Otsi järgmine	Ava redaktoris	Ükski sõlm ei sisalda teksti „{0}“.
+lv	Tuvināt	Tālināt	Ietilpināt	Atrast mezglu pēc rekvizīta	Atrast nākamo	Atvērt redaktorā	Neviens mezgls nesatur “{0}”.
+lt	Didinti	Mažinti	Pritaikyti	Rasti mazgą pagal ypatybę	Rasti kitą	Atidaryti rengyklėje	Joks mazgas neturi „{0}“.
+hu	Nagyítás	Kicsinyítés	Igazítás	Csomópont keresése tulajdonság szerint	Következő	Megnyitás szerkesztőben	Egyik csomópont sem tartalmazza ezt: „{0}”.
+ro	Mărește	Micșorează	Potrivește	Găsiți un nod după proprietate	Găsiți următorul	Deschideți în editor	Niciun nod nu conține „{0}”.
+sq	Zmadho	Zvogëlo	Përshtat	Gjej një nyje sipas vetisë	Gjej tjetrin	Hape në redaktues	Asnjë nyje nuk përmban “{0}”.
+el	Μεγέθυνση	Σμίκρυνση	Προσαρμογή	Εύρεση κόμβου κατά ιδιότητα	Εύρεση επόμενου	Άνοιγμα σε επεξεργαστή	Κανένας κόμβος δεν περιέχει «{0}».
+tr	Yakınlaştır	Uzaklaştır	Sığdır	Özelliğe göre düğüm bul	Sonrakini bul	Düzenleyicide aç	Hiçbir düğüm “{0}” içermiyor.
+az	Böyüt	Kiçilt	Sığdır	Xassəyə görə düyün tap	Növbətini tap	Redaktorda aç	Heç bir düyün “{0}” saxlamır.
+hy	Մեծացնել	Փոքրացնել	Տեղավորել	Գտնել հանգույց ըստ հատկության	Գտնել հաջորդը	Բացել խմբագրիչում	Ոչ մի հանգույց «{0}» չի պարունակում։
+ka	გადიდება	დაპატარავება	მორგება	კვანძის პოვნა თვისებით	შემდეგის პოვნა	რედაქტორში გახსნა	არცერთი კვანძი არ შეიცავს „{0}“-ს.
+ar	تكبير	تصغير	ملاءمة	البحث عن عقدة حسب خاصية	بحث عن التالي	فتح في المحرر	لا توجد عقدة تحتوي على «{0}».
+ur	بڑا کریں	چھوٹا کریں	فٹ کریں	خاصیت سے نوڈ تلاش کریں	اگلا تلاش کریں	ایڈیٹر میں کھولیں	کسی نوڈ میں “{0}” نہیں۔
+hi	ज़ूम इन	ज़ूम आउट	फ़िट करें	गुण से नोड खोजें	अगला खोजें	संपादक में खोलें	किसी नोड में “{0}” नहीं है।
+mr	झूम इन	झूम आउट	बसवा	गुणधर्मानुसार नोड शोधा	पुढील शोधा	संपादकात उघडा	कोणत्याही नोडमध्ये “{0}” नाही.
+bn	জুম ইন	জুম আউট	মানানসই	বৈশিষ্ট্য দিয়ে নোড খুঁজুন	পরবর্তী খুঁজুন	সম্পাদকে খুলুন	কোনো নোডে “{0}” নেই।
+ta	பெரிதாக்கு	சிறிதாக்கு	பொருத்து	பண்பின் மூலம் கணுவைக் கண்டுபிடி	அடுத்ததைக் கண்டுபிடி	திருத்தியில் திற	எந்தக் கணுவிலும் “{0}” இல்லை.
+te	జూమ్ ఇన్	జూమ్ అవుట్	సరిపెట్టు	లక్షణంతో నోడ్‌ను కనుగొను	తదుపరిది కనుగొను	ఎడిటర్‌లో తెరువు	ఏ నోడ్‌లోనూ “{0}” లేదు.
+vi	Phóng to	Thu nhỏ	Vừa khung	Tìm nút theo thuộc tính	Tìm tiếp	Mở trong trình soạn thảo	Không nút nào chứa “{0}”.
+id	Perbesar	Perkecil	Sesuaikan	Cari simpul menurut properti	Cari berikutnya	Buka di editor	Tidak ada simpul yang memuat “{0}”.
+ja	拡大	縮小	全体表示	プロパティでノードを検索	次を検索	エディターで開く	「{0}」を含むノードはありません。
+ko	확대	축소	맞춤	속성으로 노드 찾기	다음 찾기	편집기에서 열기	“{0}”을(를) 포함한 노드가 없습니다.
+zh-Hans	放大	缩小	适应窗口	按属性查找节点	查找下一个	在编辑器中打开	没有节点包含“{0}”。
+zh-Hant	放大	縮小	符合視窗	依屬性尋找節點	尋找下一個	在編輯器中開啟	沒有節點包含「{0}」。
+ca	Amplia	Redueix	Ajusta	Cerca un node per propietat	Cerca el següent	Obre a l’editor	Cap node no conté «{0}».
+eu	Handiagotu	Txikiagotu	Doitu	Bilatu nodoa propietatearen arabera	Bilatu hurrengoa	Ireki editorean	Ez dago «{0}» duen nodorik.
+gl	Ampliar	Reducir	Axustar	Buscar un nodo por propiedade	Buscar seguinte	Abrir no editor	Ningún nodo contén «{0}».
+cy	Chwyddo i mewn	Chwyddo allan	Ffitio	Canfod nod yn ôl priodwedd	Canfod nesaf	Agor yn y golygydd	Does dim nod yn cynnwys “{0}”.
+ga	Zúmáil isteach	Zúmáil amach	Oiriúnaigh	Aimsigh nód de réir airíona	Aimsigh an chéad cheann eile	Oscail san eagarthóir	Níl “{0}” in aon nód.
+mt	Kabbar	Ċekken	Daħħal	Sib nodu skont proprjetà	Sib li jmiss	Iftaħ fl-editur	L-ebda nodu ma fih “{0}”.
+lb	Vergréisseren	Verklengeren	Upassen	Knuet no Eegenschaft sichen	Nächst sichen	Am Editeur opmaachen	Keen Knuet enthält „{0}“.
+rm	Engrondir	Empitschnir	Adattar	Tschertgar in nuf tenor caracteristica	Tschertgar il proxim	Avrir en l’editur	Nagin nuf na cuntegna «{0}».
+pcm	Zoom in	Zoom out	Make e fit	Find node by property	Find next	Open am for editor	No node get “{0}”.

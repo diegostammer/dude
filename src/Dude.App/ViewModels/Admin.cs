@@ -60,10 +60,10 @@ public abstract partial class AdminDocument : SourceDocument
     public async Task RefreshAsync()
     {
         IsBusy = true;
+        StatusIsError = false; // before loading: an error the load reports itself keeps its flag
         try
         {
             await LoadAsync().ConfigureAwait(true);
-            StatusIsError = false;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -109,7 +109,11 @@ public abstract partial class AdminDocument : SourceDocument
         }
 
         await RefreshAsync().ConfigureAwait(true);
-        Status = Loc.Instance.Format("Admin.Done", statements.Count);
+        if (!StatusIsError)
+        {
+            Status = Loc.Instance.Format("Admin.Done", statements.Count); // a failed reload keeps its message
+        }
+
         return true;
     }
 

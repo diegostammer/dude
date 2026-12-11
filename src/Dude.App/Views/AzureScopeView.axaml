@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.AzureScopeView"
+             x:DataType="vm:AzureScopeViewModel">
+  <StackPanel Spacing="4">
+    <TextBlock Text="{l:Tr Azure.NoAccount}" Classes="error" TextWrapping="Wrap" IsVisible="{Binding NoAccounts}" />
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <TextBlock Text="{l:Tr Azure.Account}" VerticalAlignment="Center" />
+      <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" MinWidth="260" AutomationProperties.Name="{l:Tr Azure.Account}" />
+      <TextBlock Text="{l:Tr Azure.Directory}" VerticalAlignment="Center" Margin="8,0,0,0" />
+      <ComboBox ItemsSource="{Binding Tenants}" SelectedItem="{Binding Tenant}" MinWidth="320" AutomationProperties.Name="{l:Tr Azure.Directory}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

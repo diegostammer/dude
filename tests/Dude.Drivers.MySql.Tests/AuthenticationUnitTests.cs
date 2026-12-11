@@ -107,4 +107,38 @@ public sealed class AuthenticationUnitTests
             MySqlKerberos.SetNativeEnvironment = !OperatingSystem.IsWindows();
         }
     }
+
+    [Fact]
+    [Feature("CONN-0007")]
+    public async Task Kinit_runs_the_kinit_on_the_path_unless_a_program_is_named_and_an_empty_config_is_left_unset()
+    {
+        var cache = Path.Combine(Path.GetTempPath(), $"dude-cc-{Guid.NewGuid():N}");
+        var settings = (Plain with { User = "nobody", Password = "secret" })
+            .WithProperty(MySqlKerberos.KinitProperty, "true")
+            .WithProperty(MySqlKerberos.ConfigProperty, string.Empty)
+            .WithProperty(MySqlKerberos.CacheProperty, cache);
+        var (config, cacheBefore) = (Environment.GetEnvironmentVariable("KRB5_CONFIG"), Environment.GetEnvironmentVariable("KRB5CCNAME"));
+        foreach (var program in new string?[] { null, string.Empty })
+        {
+            // The first run has no configuration at all, the second an empty one.
+            var named = program is null
+                ? (Plain with { User = "nobody", Password = "secret" }).WithProperty(MySqlKerberos.KinitProperty, "true").WithProperty(MySqlKerberos.CacheProperty, cache)
+                : settings.WithProperty(MySqlKerberos.KinitProgramProperty, program);
+            // Without kinit installed it cannot start; with it, it finds no KDC for the user: either way kinit was run.
+            var error = await Should.ThrowAsync<InvalidOperationException>(() => MySqlKerberos.PrepareAsync(named, TestContext.Current.CancellationToken));
+            error.Message.ShouldMatch(@"^kinit (could not start \(kinit\)|failed for nobody)");
+            Environment.GetEnvironmentVariable("KRB5CCNAME").ShouldBe(cacheBefore, "the failed preparation put the cache back");
+            Environment.GetEnvironmentVariable("KRB5_CONFIG").ShouldBe(config, "an empty configuration is not set");
+        }
+    }
+
+    [Fact]
+    [Feature("CONN-0007")]
+    public void A_kerberos_refusal_names_the_cause_given_or_itself()
+    {
+        var bare = new System.Security.Authentication.AuthenticationException("refused");
+        MySqlDriver.KerberosFailure("ann", bare).ShouldStartWith("Kerberos sign-in of ann failed (refused): check the ticket (kinit)");
+        var caused = new System.Security.Authentication.AuthenticationException("refused", new InvalidOperationException("no ticket"));
+        MySqlDriver.KerberosFailure("ann", caused).ShouldStartWith("Kerberos sign-in of ann failed (no ticket):");
+    }
 }

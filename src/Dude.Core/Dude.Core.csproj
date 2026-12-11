@@ -6,14 +6,20 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <PackageReference Include="System.Management" />
     <PackageReference Include="Konscious.Security.Cryptography.Argon2" />
     <PackageReference Include="SSH.NET" />
     <PackageReference Include="Azure.Identity" />
+    <PackageReference Include="Microsoft.Identity.Client" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Dude.Sdk/Dude.Sdk.csproj" />
     <ProjectReference Include="../Dude.Sql/Dude.Sql.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- DUDE's HTTP tunnel script, written out for the user to upload (HttpTunnels.Script). -->
+    <EmbeddedResource Include="Connections/dude-tunnel.php" LogicalName="Dude.Core.Connections.dude-tunnel.php" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Dude.Core.Tests" />

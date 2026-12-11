@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using Dude.Sdk;
 using Dude.Sdk.Backup;
 
 namespace Dude.Tools.Backup;
@@ -273,11 +274,11 @@ public static class ProcessRunner
         {
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException e)
         {
             process.Kill(entireProcessTree: true);
             await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
-            throw;
+            throw e.Rethrow();
         }
 
         return process.ExitCode;

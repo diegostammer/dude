@@ -27,7 +27,7 @@ public sealed partial class MainWindowViewModel
     public void OpenRecentScripts()
     {
         var scripts = _services.Settings.Current.RecentScripts.Where(File.Exists)
-            .Select(path => new SearchResult(SearchResultKind.Action, Path.GetFileName(path), Path.GetDirectoryName(path) ?? string.Empty, 0, () => OpenFiles([path])));
+            .Select(path => new SearchResult(SearchResultKind.Action, Path.GetFileName(path), Path.GetDirectoryName(path)!, 0, () => OpenFiles([path])));
         Palette.OpenQuickList(Loc.Instance["Cmd.OpenRecentScript"], [.. scripts]);
     }
 }

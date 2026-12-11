@@ -97,8 +97,7 @@ public sealed partial class ModelSyncViewModel : ModelTaskViewModel
         try
         {
             var root = await ReadDatabaseAsync(source).ConfigureAwait(true);
-            var database = new DataModel { Name = source.Name, Engine = Document.Model.Engine, Schemas = [] };
-            CatalogImport.Import(database, CatalogImport.Importable(root), ConflictRule.Overwrite);
+            var database = await ReadObjectsAsync(source, [.. CatalogImport.Importable(root)]).ConfigureAwait(true);
             var chosen = Schemas.Count > 0
                 ? Schemas.Where(s => s.IsChosen).Select(s => s.Key).ToHashSet(StringComparer.OrdinalIgnoreCase)
                 : Document.Model.Schemas.Select(s => s.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);

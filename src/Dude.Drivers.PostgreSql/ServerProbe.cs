@@ -75,29 +75,13 @@ internal static class ServerProbe
             }
         }
 
-        var flavor = DetectFlavor(versionText);
         var extensions = await ScalarListAsync(connection, "SELECT extname FROM pg_extension", cancellationToken).ConfigureAwait(false);
         foreach (var extension in extensions)
         {
             features.Add("extension:" + extension);
         }
 
-        if (flavor is null && await ExistsAsync(connection, "SELECT 1 FROM pg_proc WHERE proname = 'aurora_version'", cancellationToken).ConfigureAwait(false))
-        {
-            flavor = "Amazon Aurora PostgreSQL";
-        }
-
-        if (flavor is null && await ExistsAsync(connection, "SELECT 1 FROM pg_settings WHERE name LIKE 'alloydb%'", cancellationToken).ConfigureAwait(false))
-        {
-            flavor = "AlloyDB";
-        }
-
-        if (flavor is null && await ExistsAsync(connection, "SELECT 1 FROM pg_settings WHERE name LIKE 'neon.%'", cancellationToken).ConfigureAwait(false))
-        {
-            flavor = "Neon";
-        }
-
-        flavor ??= extensions.Contains("timescaledb") ? "TimescaleDB" : extensions.Contains("citus") ? "Citus" : null;
+        var flavor = await FlavorAsync(versionText, extensions, sql => ExistsAsync(connection, sql, cancellationToken)).ConfigureAwait(false);
         return new ServerProfile
         {
             Product = "PostgreSQL",
@@ -107,6 +91,36 @@ internal static class ServerProbe
             Features = features,
             Settings = settings,
         };
+    }
+
+    /// <summary>What finds a managed service the version text does not name: a function or settings only it has.</summary>
+    internal static readonly (string Flavor, string Query)[] FlavorQueries =
+    [
+        ("Amazon Aurora PostgreSQL", "SELECT 1 FROM pg_proc WHERE proname = 'aurora_version'"),
+        ("AlloyDB", "SELECT 1 FROM pg_settings WHERE name LIKE 'alloydb%'"),
+        ("Neon", "SELECT 1 FROM pg_settings WHERE name LIKE 'neon.%'"),
+    ];
+
+    /// <summary>
+    /// The server's flavor: named by its version text, else found by a query only that service answers (<paramref name="exists"/>
+    /// runs it), else told by an extension that makes the server a product of its own (TimescaleDB, Citus).
+    /// </summary>
+    internal static async Task<string?> FlavorAsync(string versionText, IReadOnlyCollection<string> extensions, Func<string, Task<bool>> exists)
+    {
+        if (DetectFlavor(versionText) is { } named)
+        {
+            return named;
+        }
+
+        foreach (var (flavor, query) in FlavorQueries)
+        {
+            if (await exists(query).ConfigureAwait(false))
+            {
+                return flavor;
+            }
+        }
+
+        return extensions.Contains("timescaledb") ? "TimescaleDB" : extensions.Contains("citus") ? "Citus" : null;
     }
 
     internal static string? DetectFlavor(string versionText) =>

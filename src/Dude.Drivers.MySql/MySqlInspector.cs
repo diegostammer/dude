@@ -546,10 +546,11 @@ public sealed partial class MySqlSession : ISchemaInspector
         {
             if (relations.TryGetValue((Str(r[0])!, Str(r[1])!), out var view))
             {
-                // Without the SHOW VIEW privilege the definition is empty.
-                view.Source = Str(r[2]) is { Length: > 0 } definition ? definition : null;
+                // Without the SHOW VIEW privilege the definition is empty. VIEW_DEFINITION and IS_UPDATABLE (YES or NO) are NOT NULL.
+                var definition = Str(r[2])!;
+                view.Source = definition.Length > 0 ? definition : null;
                 SetIf(view, "check_option", Str(r[3]) is "NONE" ? null : r[3]);
-                SetIf(view, "updatable", Str(r[4])?.ToLowerInvariant() switch { "yes" => "true", "no" => "false", _ => null });
+                view.Properties["updatable"] = Str(r[4]) == "YES" ? "true" : "false";
                 SetIf(view, "definer", r[5]);
                 SetIf(view, "security", r[6]);
             }

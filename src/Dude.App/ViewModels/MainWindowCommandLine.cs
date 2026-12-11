@@ -83,7 +83,7 @@ public sealed partial class MainWindowViewModel
         if (options.DisconnectAll)
         {
             await _services.Connections.DisconnectAllAsync().ConfigureAwait(true);
-            foreach (var node in Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>())
+            foreach (var node in DataSourceNodes())
             {
                 node.MarkDisconnected();
             }
@@ -101,9 +101,11 @@ public sealed partial class MainWindowViewModel
 
         try
         {
-            if (CommandLineConnections.Resolve(options, _services.DataSources.All, _services.Drivers) is { } connection)
+            if (CommandLineConnections.Resolve(options, _services.DataSources.All, _services.Drivers) is { } connection
+                && (!_services.Settings.Current.Connectivity.ConfirmCommandLineConnections
+                    || await Confirm.AskAsync(title, Loc.Instance.Format("CommandLine.ConfirmConnect", connection.Source.Name, ConnectionTiles.Detail(connection.Source), connection.Source.Database ?? string.Empty)).ConfigureAwait(true)))
             {
-                Connect(connection);
+                AttachFiles(options.Files, Connect(connection));
             }
         }
         catch (Exception e) when (e is ArgumentException or FormatException or ConnectionException)
@@ -156,8 +158,19 @@ public sealed partial class MainWindowViewModel
         }
     }
 
+    /// <summary>SQL files opened by the same command line as a connection run on it: their tabs are attached to its data source.</summary>
+    private void AttachFiles(IReadOnlyList<string> files, DataSource source)
+    {
+        var paths = files.Select(f => Path.GetFullPath(f)).ToHashSet(StringComparer.Ordinal);
+        foreach (var file in Factory.OpenDocuments.OfType<FileDocumentViewModel>().Where(f => f.Path is { } path && paths.Contains(path)))
+        {
+            file.Target.Refresh();
+            file.Target.Select(source.Id);
+        }
+    }
+
     /// <summary>Adds a new data source (kept only until the next start unless saving was asked), connects it and opens a console when asked.</summary>
-    private void Connect(CommandLineConnection connection)
+    private DataSource Connect(CommandLineConnection connection)
     {
         var source = connection.Source;
         if (connection.IsNew)
@@ -182,5 +195,7 @@ public sealed partial class MainWindowViewModel
         {
             OpenConsole(source);
         }
+
+        return source;
     }
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Dude.Sdk;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Dialects;
 using Dude.Sdk.Drivers;
@@ -74,11 +75,11 @@ public sealed class PostgresDriver : IDriver
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             return await PostgresSession.CreateAsync(source, connection, settings, cancellationToken).ConfigureAwait(false);
         }
-        catch
+        catch (Exception e)
         {
             await connection.DisposeAsync().ConfigureAwait(false);
             await source.DisposeAsync().ConfigureAwait(false);
-            throw;
+            throw e.Rethrow();
         }
     }
 

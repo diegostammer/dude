@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Dude.Sdk;
 using Dude.Sdk.Backup;
 using Dude.Sdk.Dialects;
 using Dude.Sdk.Sessions;
@@ -41,7 +42,7 @@ public static partial class SqlScriptRestore
         var errors = 0;
         if (options.SingleTransaction)
         {
-            await RunAsync(session, "BEGIN", cancellationToken).ConfigureAwait(false);
+            await RunAsync(session, dialect.Name == TSqlDialect.DialectName ? "BEGIN TRANSACTION" : "BEGIN", cancellationToken).ConfigureAwait(false);
         }
 
         try
@@ -67,10 +68,10 @@ public static partial class SqlScriptRestore
                 await RunAsync(session, "COMMIT", cancellationToken).ConfigureAwait(false);
             }
         }
-        catch when (options.SingleTransaction)
+        catch (Exception e) when (options.SingleTransaction)
         {
             await RunAsync(session, "ROLLBACK", CancellationToken.None).ConfigureAwait(false);
-            throw;
+            throw e.Rethrow();
         }
 
         say($"{statements.Count} statements, {errors} errors");

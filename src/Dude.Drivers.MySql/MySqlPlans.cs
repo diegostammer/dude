@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Dude.Sdk;
 using Dude.Sdk.Plans;
 using Dude.Sdk.Servers;
 using Dude.Sdk.Sessions;
@@ -33,23 +34,32 @@ public sealed partial class MySqlSession : IPlanProvider
                 await RunSilentAsync(nested ? "SAVEPOINT dude_explain" : "START TRANSACTION", cancellationToken).ConfigureAwait(false);
             }
 
-            try
-            {
-                var rows = await ExplainRowsAsync(explain, cancellationToken).ConfigureAwait(false);
-                return format switch
-                {
-                    Json => ParseJsonPlan(Str(rows.Rows[0][0])!, options.Analyze),
-                    Tree => ParseTreePlan(Str(rows.Rows[0][0])!),
-                    _ => ParseTablePlan(rows.Columns, rows.Rows),
-                };
-            }
-            finally
+            async Task UndoAsync()
             {
                 if (options.Analyze && IsOpen)
                 {
                     await RunSilentAsync(nested ? "ROLLBACK TO SAVEPOINT dude_explain" : "ROLLBACK", CancellationToken.None).ConfigureAwait(false);
                 }
             }
+
+            (IReadOnlyList<string> Columns, List<object?[]> Rows) rows;
+            try
+            {
+                rows = await ExplainRowsAsync(explain, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                await UndoAsync().ConfigureAwait(false);
+                throw e.Rethrow();
+            }
+
+            await UndoAsync().ConfigureAwait(false);
+            return format switch
+            {
+                Json => ParseJsonPlan(Str(rows.Rows[0][0])!, options.Analyze),
+                Tree => ParseTreePlan(Str(rows.Rows[0][0])!),
+                _ => ParseTablePlan(rows.Columns, rows.Rows),
+            };
         });
     }
 

@@ -102,8 +102,7 @@ public abstract class ServerFixture : IAsyncLifetime
                 .WithCommand("--ssl-ca=/tls/ca.pem", "--ssl-cert=/tls/server.crt", "--ssl-key=/tls/server.key");
         }
 
-        _container = builder.Build();
-        await _container.StartAsync();
+        _container = await Containers.StartAsync(builder.Build);
     }
 
     /// <summary>The container settings every test server shares: root password, the shop database, utf8mb4, and a wait for a working login.</summary>
@@ -119,7 +118,7 @@ public abstract class ServerFixture : IAsyncLifetime
             .WithPortBinding(3306, true)
             .WithCommand("--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-connections=60",
                 "--innodb-flush-log-at-trx-commit=0", "--skip-name-resolve", "--event-scheduler=OFF")
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(4))));
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(Containers.ReadyTimeout)));
     }
 
     /// <summary>Ready when root can log in over TCP (the entrypoint's temporary server listens on the socket only).</summary>

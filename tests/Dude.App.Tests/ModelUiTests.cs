@@ -23,14 +23,25 @@ internal static class ModelUserExtensions
     public static string T(string key) => Loc.Instance[key];
 
     /// <summary>File › New model, answering the path prompt with a file under the test's folder.</summary>
-    public static async Task<ModelDocumentViewModel> NewModel(this User u, Harness h, string name = "shop")
+    public static async Task<ModelDocumentViewModel> NewModel(this User u, Harness h, string name = "shop", string engine = "MySQL / MariaDB")
     {
         u.Menu(T("Menu.File"), T("Cmd.NewModel"));
         await ConnectionUserExtensions.Until(() => h.ViewModel.Prompt.IsOpen, "the path prompt");
         u.AnswerPrompt(Path.Combine(h.Root, name));
+        await u.ChooseEngine(h, engine);
         await ConnectionUserExtensions.Until(() => h.ViewModel.Factory.ActiveDocument is ModelDocumentViewModel, "the model tab");
         u.DismissMenu(h);
         return (ModelDocumentViewModel)h.ViewModel.Factory.ActiveDocument!;
+    }
+
+    /// <summary>Answers the new model's question of which engine it targets.</summary>
+    public static async Task ChooseEngine(this User u, Harness h, string engine = "MySQL / MariaDB")
+    {
+        await ConnectionUserExtensions.Until(() => h.ViewModel.Choice.IsOpen, "the engine question");
+        u.DismissMenu(h); // the File menu stays open behind the prompt
+        h.ViewModel.Choice.Message.ShouldBe(T("Model.ChooseEngine"));
+        u.Answer(h, engine);
+        await ConnectionUserExtensions.Until(() => !h.ViewModel.Choice.IsOpen, "the engine question to close");
     }
 
     /// <summary>A menu left open behind a prompt: the user clicks away, onto the dimmed window, to close it.</summary>
@@ -301,6 +312,11 @@ public class ModelUiTests
         model.IsEditing.ShouldBeFalse();
         u.Row(T("Explorer.Schemas"), "sales");
         model.Editor.ShouldBeOfType<SchemaEditorViewModel>();
+        u.Tap(T("Model.AddRoutine"));
+        schema.Routines.Select(r => r.Name).ShouldBe(["total", "routine"]);
+        u.Tap(T("Explorer.Delete"));
+        schema.Routines.ShouldHaveSingleItem();
+        u.Row(T("Explorer.Schemas"), "sales");
 
         // Users and roles with privileges.
         u.Tap(T("Model.AddRole"));
@@ -341,12 +357,19 @@ public class ModelUiTests
         u.Click(u.TabHeader(h, model));
         u.Row(T("Model.Scripts"), "seed");
         model.Editor.ShouldBeOfType<TextItemEditorViewModel>().IsScript.ShouldBeTrue();
+        u.Tap(T("Model.AddScript"));
+        model.Model.Scripts.Count.ShouldBe(2);
+        u.Tap(T("Explorer.Delete"));
+        model.Model.Scripts.ShouldHaveSingleItem();
 
         // A note, then deleted with the editor's Delete.
         u.Tap(T("Model.AddNote"));
         u.Field(T("Design.Field.name"), "todo");
         u.Field(T("Model.ItemText"), "Ask about invoices");
         model.Model.Notes.ShouldHaveSingleItem().Text.ShouldBe("Ask about invoices");
+        u.Tap(T("Model.AddNote"));
+        model.Model.Notes.Count.ShouldBe(2);
+        u.Tap(T("Explorer.Delete"));
         u.Row(T("DataSource.Notes"), "todo");
         u.Tap(T("Explorer.Delete"));
         model.Model.Notes.ShouldBeEmpty();
@@ -370,6 +393,14 @@ public class ModelUiTests
         u.Tap(T("Model.DataTypesDiagram"));
         model.Diagram.ShouldNotBeNull().Diagram.Figures.ShouldHaveSingleItem().Kind.ShouldBe(FigureKind.DataType);
         h.Screenshot("model-data-types-diagram");
+
+        // A second type joins the diagram; the first keeps its place.
+        u.Page(h, model.Pages[0]);
+        u.Tap(T("Model.AddDataType"));
+        u.Tap(T("Model.CloseEditor"));
+        model.Model.DataTypes.Count.ShouldBe(2);
+        u.Tap(T("Model.DataTypesDiagram"));
+        model.Diagram.ShouldNotBeNull().Diagram.Figures.Count.ShouldBe(2);
     }
 
     [AvaloniaFact]
@@ -409,6 +440,9 @@ public class ModelUiTests
         u.Suggest(T("Model.ViewColour"), "#445566");
         u.Suggest(T("Model.GroupColour"), "#778899");
         u.Suggest(T("Model.LayerColour"), "#AABBCC");
+        u.Suggest(T("Model.NoteColour"), "#DDEEFF");
+        o.NoteColor.ShouldBe("#DDEEFF");
+        u.Suggest(T("Model.NoteColour"), "#FFF6BF");
         u.Suggest(T("Model.NoteColour"), "not a colour");
         u.Pick(T("Model.Font"), "Serif");
         u.SetNumber(T("Settings.FontSize"), 13);

@@ -11,6 +11,7 @@ using Dude.Core.Tasks;
 using Dude.Core.Workspaces;
 using Dude.Drivers.MySql;
 using Dude.Drivers.PostgreSql;
+using Dude.Drivers.SqlServer;
 using Microsoft.Extensions.Logging;
 
 namespace Dude.App.Services;
@@ -33,6 +34,7 @@ public sealed class AppServices : IDisposable
         StartupMessage = Settings.Load();
         Logs = new DudeLoggerProvider(paths.Logs, Settings.Current.LogLevel);
         LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Trace).AddProvider(Logs));
+        ClientEvents = new ClientEventChannel(LoggerFactory.CreateLogger(ClientEventChannel.Category));
         Notifications = new NotificationCenter(() => Settings.Current.Notifications);
         Workspaces = new WorkspaceManager(Settings);
         Search = new SearchEverywhere([]);
@@ -48,14 +50,19 @@ public sealed class AppServices : IDisposable
             source is null ? Localization.Loc.Instance["Policy.DataSourceEditing"] : Localization.Loc.Instance.Format("Policy.Managed", source.Name),
             Core.Notifications.NotificationSeverity.Warning,
             "policy");
-        Cloud = new Core.Connections.Cloud.CloudTokens(platform, new ShellCommandRunner(platform));
-        History = new QueryHistory(Path.Combine(paths.Data, "history.db")) { MaxStatementLength = () => Settings.Current.Execution.MaxHistoryLength };
+        Cloud = new Core.Connections.Cloud.CloudTokens(platform, new ShellCommandRunner(platform))
+        {
+            AccountToken = (account, tenant, driver, cancellationToken) => Azure.DatabaseTokenAsync(account, tenant, driver, cancellationToken),
+        };
+        History = new QueryHistory(Path.Combine(paths.Data, "history.db")) { MaxStatementLength = () => Settings.Current.Execution.MaxHistoryLength, MaxEntries = () => Settings.Current.Execution.MaxHistoryEntries };
         SavedTasks = new SavedTaskStore(Path.Combine(paths.Config, "tasks.json"));
+        Tiles = new TileCache(new SocketsHttpHandler(), key => Secrets.Get(key));
         Commands_ = new ShellCommandRunner(platform);
         TrustedCommands = new TrustedCommands(Path.Combine(paths.Config, "trusted-commands.txt"));
         CommandRunner = new TrustingCommandRunner(Commands_, TrustedCommands, null, () => Settings.Current.Security.ConfirmShellCommands);
         Vault = new PasswordVault(paths, platform, () => Settings.Current.Security.PasswordStorage);
         _secrets = Restricted(Vault);
+        Docker = () => Core.Containers.DockerEngine.FromEnvironment(platform);
         Connections = CreateConnections();
         Monitor = new ConnectionMonitor(this);
         PowerShell = new PowerShellLanguage(this);
@@ -109,6 +116,9 @@ public sealed class AppServices : IDisposable
 
     public ILoggerFactory LoggerFactory { get; }
 
+    /// <summary>The database client libraries' events, recorded in the log while switched on.</summary>
+    public ClientEventChannel ClientEvents { get; }
+
     public CommandRegistry Commands { get; } = new();
 
     /// <summary>The active preset plus the user's shortcuts, including those of quick lists.</summary>
@@ -140,6 +150,9 @@ public sealed class AppServices : IDisposable
 
     /// <summary>Saved backup and restore tasks, and the options each tool used last.</summary>
     public SavedTaskStore SavedTasks { get; }
+
+    /// <summary>Map tiles from the user's tile layers (nothing is fetched while there are none).</summary>
+    public TileCache Tiles { get; }
 
     public WorkspaceManager Workspaces { get; }
 
@@ -183,13 +196,56 @@ public sealed class AppServices : IDisposable
     public ISecretStore SessionSecrets { get; } = new SessionSecretStore();
 
     /// <summary>Database drivers; PostgreSQL is built in.</summary>
-    public DriverRegistry Drivers { get; } = new DriverRegistry().Register(PostgresDriver.Instance).Register(MySqlDriver.Instance);
+    public DriverRegistry Drivers { get; } = new DriverRegistry().Register(PostgresDriver.Instance).Register(MySqlDriver.Instance).Register(SqlServerDriver.Instance);
 
     /// <summary>The user's saved data sources.</summary>
     public DataSourceStore DataSources { get; }
 
     /// <summary>Cloud sign-in tokens (AWS IAM, Microsoft Entra ID, Google Cloud); tests replace its clock, HTTP handler and Azure credential.</summary>
     public Core.Connections.Cloud.CloudTokens Cloud { get; }
+
+    /// <summary>HTTP of the Microsoft Entra ID, Azure, Fabric, Power BI and GitHub clients (tests route it to a local stub).</summary>
+    public HttpMessageHandler CloudHandler
+    {
+        get => _cloudHandler ??= new SocketsHttpHandler();
+        set
+        {
+            _cloudHandler = value;
+            _azure = null;
+            _entra = null;
+        }
+    }
+
+    private HttpMessageHandler? _cloudHandler;
+
+    /// <summary>Opens a URL in the system browser (sign-in pages, the Azure and Fabric portals); tests record it instead.</summary>
+    public Func<string, bool> Launch { get; set; } = ExternalLauncher.Open;
+
+    /// <summary>Waits between polls of sign-in and long-running cloud operations (tests wait no time).</summary>
+    public Func<TimeSpan, CancellationToken, Task> CloudDelay { get; set; } = Task.Delay;
+
+    /// <summary>Microsoft Entra ID sign-in (MSAL, its token cache in the secret store).</summary>
+    public Core.CloudServices.IEntraSignIn Entra => _entra ??= new Core.CloudServices.MsalSignIn(() => _secrets, CloudHandler, url => Launch(url));
+
+    private Core.CloudServices.IEntraSignIn? _entra;
+
+    /// <summary>The linked Microsoft and GitHub accounts, and the Azure, Fabric and Power BI clients they give.</summary>
+    public Core.CloudServices.AzureAccounts Azure => _azure ??= new Core.CloudServices.AzureAccounts(
+        () => Settings.Current.Connectivity.Accounts, Settings.Save, () => _secrets, Entra, new Core.CloudServices.GitHubSignIn(CloudHandler) { Delay = CloudDelay }, CloudHandler)
+    {
+        Delay = CloudDelay,
+    };
+
+    private Core.CloudServices.AzureAccounts? _azure;
+
+    /// <summary>The Docker engine (DOCKER_HOST, else the platform's socket); DUDE never starts Docker Desktop.</summary>
+    public Func<Core.Containers.DockerEngine> Docker { get; set; }
+
+    /// <summary>
+    /// Asks whether to add a firewall rule for a cloud server that refused this computer (set by the main window); true
+    /// when a rule was added and the connection is to be tried again.
+    /// </summary>
+    public Func<DataSource, Core.CloudServices.FirewallBlock, CancellationToken, Task<bool>>? FirewallPrompt { get; set; }
 
     /// <summary>The folder of the data source templates (the setting, else DUDE's settings folder).</summary>
     public string TemplatesFolder => Settings.Current.Connectivity.TemplatesFolder is { Length: > 0 } folder
@@ -284,7 +340,14 @@ public sealed class AppServices : IDisposable
 
     private ShellCommandRunner Commands_ { get; }
 
-    private ConnectionManager CreateConnections() => new(
+    private ConnectionManager CreateConnections()
+    {
+        var connections = NewConnections();
+        connections.OpenChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => RememberConnections(connections));
+        return connections;
+    }
+
+    private ConnectionManager NewConnections() => new(
         Drivers,
         new CredentialResolver(_secrets, SessionSecrets, Platform, CommandRunner, (request, token) => PasswordPrompt is { } prompt ? prompt(request, token) : Task.FromResult<PasswordAnswer?>(null), Cloud)
         {
@@ -305,7 +368,19 @@ public sealed class AppServices : IDisposable
         UseSystemCertificates = () => Settings.Current.Security.UseSystemCertificates,
         KnownHostsFile = Path.Combine(Paths.Data, "known_hosts"),
         DefaultProxy = host => GlobalProxy.For(Settings.Current.Proxy, host) is { } proxy ? new ProxyChoice(proxy, _secrets.Get(GlobalProxy.SecretKey)) : null,
+        Aliases = () => ClientAliases.Merge(Settings.Current.Connectivity.ServerAliases, ClientAliases.Read(ClientAliasReader)),
+        AzureClouds = () => Azure.Clouds,
+        FirewallBlocked = (source, block, cancellationToken) => FirewallPrompt is { } ask ? ask(source, block, cancellationToken) : Task.FromResult(false),
     };
+
+    /// <summary>The folders DUDE lists that it does not own (a server's log folder, a share); tests give their own.</summary>
+    public IFileSystem FileSystem { get; set; } = new HostFileSystem();
+
+    /// <summary>Reads the state of SQL Server's Windows services through WMI (none elsewhere); tests give their own.</summary>
+    public IServiceStatusReader? ServiceStatusReader { get; set; } = SqlServerServices.ForThisMachine();
+
+    /// <summary>Reads SQL Server's client aliases from the Windows registry (none elsewhere); tests give their own.</summary>
+    public IClientAliasReader? ClientAliasReader { get; set; } = ClientAliases.ForThisMachine();
 
     /// <summary>~/.ssh/config, read once (host aliases, users, keys, jump hosts); the editor suggests its hosts.</summary>
     public SshConfig SshConfig
@@ -386,6 +461,31 @@ public sealed class AppServices : IDisposable
     /// <summary>PowerShell 7 and PowerShell Editor Services for the PowerShell editor.</summary>
     public PowerShellLanguage PowerShell { get; }
 
+    private HashSet<Guid> _openSources = [];
+
+    /// <summary>Raised after the recent connections changed.</summary>
+    public event EventHandler RecentConnectionsChanged = delegate { };
+
+    /// <summary>Puts the data sources just connected to first among the recent connections.</summary>
+    private void RememberConnections(ConnectionManager connections)
+    {
+        var open = connections.Open.Select(c => c.Source.Id).ToHashSet();
+        var opened = open.Except(_openSources).ToList();
+        _openSources = open;
+        if (opened.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var id in opened)
+        {
+            Core.Connections.RecentConnections.Touch(Settings.Current.RecentConnections, id, DateTimeOffset.Now);
+        }
+
+        Settings.Save();
+        RecentConnectionsChanged(this, EventArgs.Empty);
+    }
+
     /// <summary>Raised after the recent models changed (a model opened, engineered or synchronised, or one removed).</summary>
     public event EventHandler? RecentModelsChanged;
 
@@ -411,7 +511,9 @@ public sealed class AppServices : IDisposable
         Monitor.Dispose();
         Connections.DisposeAsync().AsTask().GetAwaiter().GetResult();
         History.Dispose();
+        ClientEvents.Dispose();
         LoggerFactory.Dispose();
         Logs.Dispose();
+        Tiles.Dispose();
     }
 }

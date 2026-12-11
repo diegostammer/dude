@@ -359,6 +359,10 @@ public class MySqlToolsUnitTests
             h.ViewModel.CreateDocument(kind, $"{kind}:{source.Id:N}").ShouldNotBeNull(kind).Id.ShouldBe($"{kind}:{source.Id:N}");
         }
 
+        // MySQL's accounts and the linked (Azure, GitHub) accounts are different tabs
+        AccountsViewModel.KindName.ShouldNotBe(MySqlUsersViewModel.KindName);
+        h.ViewModel.CreateDocument(MySqlUsersViewModel.KindName, $"{MySqlUsersViewModel.KindName}:{source.Id:N}").ShouldBeOfType<MySqlUsersViewModel>();
+
         var explorer = h.ViewModel.Factory.Explorer;
         explorer.Selected = null;
         var node = new DataSourceNode(explorer, source);

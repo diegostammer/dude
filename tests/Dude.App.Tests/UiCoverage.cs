@@ -183,7 +183,8 @@ internal static class UiCoverage
     private static bool IsMap(string path) => path.EndsWith("shortcuts", StringComparison.OrdinalIgnoreCase)
         || path.EndsWith("colors", StringComparison.OrdinalIgnoreCase)
         || path.EndsWith("advanced", StringComparison.OrdinalIgnoreCase)
-        || path.EndsWith("extra", StringComparison.OrdinalIgnoreCase);
+        || path.EndsWith("extra", StringComparison.OrdinalIgnoreCase)
+        || path.EndsWith("fileAssociations", StringComparison.OrdinalIgnoreCase);
 
     public static void Flush()
     {

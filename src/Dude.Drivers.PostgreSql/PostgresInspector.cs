@@ -31,7 +31,7 @@ public sealed partial class PostgresSession : ISchemaInspector
     public Task<DbObject> InspectAsync(InspectionScope scope, CancellationToken cancellationToken = default) => LockedAsync(async () =>
     {
         ArgumentNullException.ThrowIfNull(scope);
-        var database = new DbObject(ObjectKind.Database, CurrentDatabase ?? Settings.Database ?? "postgres") { Level = scope.Level, RefreshedAt = DateTimeOffset.UtcNow };
+        var database = new DbObject(ObjectKind.Database, CurrentDatabase!) { Level = scope.Level, RefreshedAt = DateTimeOffset.UtcNow };
         var schemas = await LoadSchemasAsync(database, scope, cancellationToken).ConfigureAwait(false);
         await LoadSchemaContentsAsync(schemas, scope.Level, null, cancellationToken).ConfigureAwait(false);
         await LoadDatabaseObjectsAsync(database, cancellationToken).ConfigureAwait(false);
@@ -140,7 +140,7 @@ public sealed partial class PostgresSession : ISchemaInspector
                 SetIf(node, "partition_bound", r[10]);
                 SetIf(node, "partition_of", r[11]);
                 SetIf(node, "partition_key", r[12]);
-                SetIf(node, "options", r[13] is "" ? null : r[13]);
+                SetIf(node, "options", r[13]); // reloptions is NULL when a relation has none, never an empty array
                 SetIf(node, "tablespace", r[14]);
                 schemas[(string)r[1]!].Add(node);
                 relations[(uint)r[0]!] = node;
@@ -213,7 +213,8 @@ public sealed partial class PostgresSession : ISchemaInspector
                 relation.Children[^1].Properties["generated"] = "virtual";
             }
 
-            if ((string)r[6]! is { Length: > 0 } identityKind)
+            var identityKind = (string)r[6]!;
+            if (identityKind.Length > 0)
             {
                 relation.Children[^1].Properties["identity"] = identityKind == "a" ? "always" : "by default";
             }
@@ -306,12 +307,19 @@ public sealed partial class PostgresSession : ISchemaInspector
         }
     }
 
+    /// <summary>A routine's kind and source columns: prokind arrived in 11; before it, aggregates and window functions had flags of their own.</summary>
+    internal static (string Kind, string Source) RoutineColumns(Dude.Sdk.Servers.ServerProfile server, IntrospectionLevel level)
+    {
+        var v11 = server.AtLeast(11);
+        var kind = v11 ? "p.prokind::text" : "CASE WHEN p.proisagg THEN 'a' WHEN p.proiswindow THEN 'w' ELSE 'f' END";
+        var source = level != IntrospectionLevel.Full ? "NULL::text"
+            : v11 ? "CASE WHEN p.prokind IN ('f', 'p') THEN pg_get_functiondef(p.oid) END" : "CASE WHEN NOT p.proisagg THEN pg_get_functiondef(p.oid) END";
+        return (kind, source);
+    }
+
     private async Task LoadRoutinesAsync(Dictionary<string, DbObject> schemas, IntrospectionLevel level, string? onlyName, CancellationToken cancellationToken)
     {
-        var kind = V(11) ? "p.prokind::text" : "CASE WHEN p.proisagg THEN 'a' WHEN p.proiswindow THEN 'w' ELSE 'f' END";
-        var source = level == IntrospectionLevel.Full
-            ? (V(11) ? "CASE WHEN p.prokind IN ('f', 'p') THEN pg_get_functiondef(p.oid) END" : "CASE WHEN NOT p.proisagg THEN pg_get_functiondef(p.oid) END")
-            : "NULL::text";
+        var (kind, source) = RoutineColumns(Server, level);
         var sql =
             $"SELECT p.oid, n.nspname, p.proname, pg_get_function_identity_arguments(p.oid), pg_get_function_result(p.oid), l.lanname, " +
             $"p.provolatile::text, p.proretset, {kind}, pg_get_userbyid(p.proowner), obj_description(p.oid, 'pg_proc'), {source}, " +
@@ -383,7 +391,7 @@ public sealed partial class PostgresSession : ISchemaInspector
         }
     }
 
-    private async Task LoadPoliciesAndRulesAsync(Dictionary<uint, DbObject> relations, CancellationToken cancellationToken)
+    internal async Task LoadPoliciesAndRulesAsync(Dictionary<uint, DbObject> relations, CancellationToken cancellationToken)
     {
         if (relations.Count == 0)
         {
@@ -415,6 +423,9 @@ public sealed partial class PostgresSession : ISchemaInspector
     }
 
     /// <summary>Server- and database-level objects: extensions, roles, tablespaces, languages, foreign data, publications, event triggers.</summary>
+    /// <summary>Where a tablespace lives: pg_tablespace_location since 9.2, the spclocation column before.</summary>
+    internal static string TablespaceLocation(Dude.Sdk.Servers.ServerProfile server) => server.AtLeast(9, 2) ? "pg_tablespace_location(t.oid)" : "t.spclocation";
+
     private async Task LoadDatabaseObjectsAsync(DbObject database, CancellationToken cancellationToken)
     {
         foreach (var r in await QueryAsync("SELECT e.extname, e.extversion, n.nspname, obj_description(e.oid, 'pg_extension') FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace ORDER BY 1", cancellationToken).ConfigureAwait(false))
@@ -441,12 +452,12 @@ public sealed partial class PostgresSession : ISchemaInspector
             role.Properties["member_of"] = string.Join(", ", (string[])r[8]!);
         }
 
-        var location = V(9, 2) ? "pg_tablespace_location(t.oid)" : "t.spclocation";
+        var location = TablespaceLocation(Server);
         foreach (var r in await QueryAsync($"SELECT t.spcname, pg_get_userbyid(t.spcowner), {location}, shobj_description(t.oid, 'pg_tablespace') FROM pg_tablespace t ORDER BY 1", cancellationToken).ConfigureAwait(false))
         {
             var name = (string)r[0]!;
             var node = database.Add(new DbObject(ObjectKind.Tablespace, name) { Owner = r[1] as string, IsSystem = name.StartsWith("pg_", StringComparison.Ordinal), Comment = r[3] as string });
-            SetIf(node, "location", r[2] is "" ? null : r[2]);
+            SetIf(node, "location", ((string)r[2]!).Length > 0 ? r[2] : null); // the built-in tablespaces have no location of their own
         }
 
         foreach (var r in await QueryAsync("SELECT l.lanname, l.lanpltrusted, l.lanispl FROM pg_language l ORDER BY 1", cancellationToken).ConfigureAwait(false))
@@ -542,17 +553,7 @@ public sealed partial class PostgresSession : ISchemaInspector
 
         try
         {
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                var row = new object?[reader.FieldCount];
-                for (var i = 0; i < row.Length; i++)
-                {
-                    row[i] = reader.IsDBNull(i) ? null : reader.GetValue(i);
-                }
-
-                rows.Add(row);
-            }
+            await ReadRowsAsync(command, rows, cancellationToken).ConfigureAwait(false);
         }
         catch (PostgresException e) when (tolerate && e.SqlState == "42501")
         {
@@ -560,5 +561,20 @@ public sealed partial class PostgresSession : ISchemaInspector
         }
 
         return rows;
+    }
+
+    private static async Task ReadRowsAsync(NpgsqlCommand command, List<object?[]> rows, CancellationToken cancellationToken)
+    {
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var row = new object?[reader.FieldCount];
+            for (var i = 0; i < row.Length; i++)
+            {
+                row[i] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+            }
+
+            rows.Add(row);
+        }
     }
 }

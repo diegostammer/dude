@@ -100,10 +100,10 @@ public sealed partial class ExplorerToolViewModel
     private static readonly string[] OptionProperties =
     [
         nameof(ShowSystemObjects), nameof(ShowOnlyFavourites), nameof(ShowConnectedOnly), nameof(ShowHidden), nameof(HideHosts), nameof(ShowComments),
-        nameof(ShowSizes), nameof(ShowRefreshTime), nameof(GroupByKind), nameof(GroupByPrefix), nameof(CompactFolders), nameof(ShowTableChildren),
+        nameof(ShowSizes), nameof(ShowRefreshTime), nameof(ShowPolicyHealth), nameof(GroupByKind), nameof(GroupByPrefix), nameof(CompactFolders), nameof(ShowTableChildren),
         nameof(ConstraintsUnderSchema), nameof(NonEmptyTablesOnly), nameof(DefaultSchemaOnly), nameof(BoldOpenObjects), nameof(LoadSources), nameof(SyncAfterDdl), nameof(FollowActiveTab),
         nameof(IsSortAlphabetical), nameof(IsSortNatural), nameof(IsModeAdvanced), nameof(IsModeSimple), nameof(IsModeCustom), nameof(IsDoubleClickOpen),
-        nameof(IsDoubleClickDefinition), nameof(IsDoubleClickExpand), nameof(IsDoubleClickInsert), nameof(IsRefreshOff), nameof(IsRefresh1), nameof(IsRefresh5), nameof(IsRefresh15), nameof(AutoLevels), nameof(ShowLevels), nameof(FullReloads), nameof(FlattenVirtualFolders), nameof(FilterSetChoices), nameof(BundledChoices),
+        nameof(IsDoubleClickDefinition), nameof(IsDoubleClickExpand), nameof(IsDoubleClickInsert), nameof(IsDoubleClickDesigner), nameof(IsExpandUnlimited), nameof(IsExpand15), nameof(IsExpand30), nameof(IsExpand60), nameof(IsRefreshOff), nameof(IsRefresh1), nameof(IsRefresh5), nameof(IsRefresh15), nameof(AutoLevels), nameof(ShowLevels), nameof(FullReloads), nameof(FlattenVirtualFolders), nameof(FilterSetChoices), nameof(BundledChoices), nameof(EngineChoices),
         nameof(KindChoices), nameof(HasNoDataSources),
     ];
 
@@ -156,6 +156,13 @@ public sealed partial class ExplorerToolViewModel
     {
         get => Option(o => o.ShowRefreshTime);
         set => SetOption(o => o.ShowRefreshTime = value);
+    }
+
+    /// <summary>Marks what fails an enabled SQL Server policy; the data sources load again to read the health state.</summary>
+    public bool ShowPolicyHealth
+    {
+        get => Option(o => o.ShowPolicyHealth);
+        set => SetOption(o => o.ShowPolicyHealth = value, reload: true);
     }
 
     public bool GroupByKind
@@ -256,6 +263,23 @@ public sealed partial class ExplorerToolViewModel
     public bool IsDoubleClickExpand => Options.DoubleClick == ExplorerDoubleClick.Expand;
 
     public bool IsDoubleClickInsert => Options.DoubleClick == ExplorerDoubleClick.InsertName;
+
+    public bool IsDoubleClickDesigner => Options.DoubleClick == ExplorerDoubleClick.OpenDesigner;
+
+    /// <summary>The longest a data source or database node may take to load (null: no limit).</summary>
+    internal TimeSpan? ExpandTimeout => Options.ExpandTimeoutSeconds > 0 ? TimeSpan.FromSeconds(Options.ExpandTimeoutSeconds) : null;
+
+    public bool IsExpandUnlimited => Options.ExpandTimeoutSeconds <= 0;
+
+    public bool IsExpand15 => Options.ExpandTimeoutSeconds == 15;
+
+    public bool IsExpand30 => Options.ExpandTimeoutSeconds == 30;
+
+    public bool IsExpand60 => Options.ExpandTimeoutSeconds == 60;
+
+    /// <summary>Gives up loading a node's children after so many seconds (0: waits as long as it takes).</summary>
+    [RelayCommand]
+    public void SetExpandTimeout(string? value) => SetOption(o => o.ExpandTimeoutSeconds = int.Parse(value!, System.Globalization.CultureInfo.InvariantCulture));
 
     public bool IsRefreshOff => Options.RefreshMinutes <= 0;
 

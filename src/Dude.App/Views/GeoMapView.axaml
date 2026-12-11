@@ -7,9 +7,73 @@
              x:DataType="vm:GeoMapViewModel">
   <DockPanel>
     <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding Description}" Margin="8,6" TextWrapping="Wrap" />
-    <Panel>
-      <c:ShapeMap Name="Map" Shapes="{Binding Shapes}" SelectedIndex="{Binding SelectedIndex}" HoveredIndex="{Binding HoveredIndex}" PointerAt="{Binding PopupAt}"
+    <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{l:Tr Map.NotGeographic}" Margin="8,0,8,6" TextWrapping="Wrap" IsVisible="{Binding !IsGeographic}" />
+    <!-- Zoom and the layers, for maps of longitudes and latitudes. -->
+    <WrapPanel DockPanel.Dock="Top" Margin="8,0,8,6" ItemSpacing="6" LineSpacing="4" IsVisible="{Binding IsGeographic}">
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ZoomInCommand}" ToolTip.Tip="{l:Tr Map.ZoomIn}" AutomationProperties.Name="{l:Tr Map.ZoomIn}">
+        <c:Icon Kind="ZoomIn" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ZoomOutCommand}" ToolTip.Tip="{l:Tr Map.ZoomOut}" AutomationProperties.Name="{l:Tr Map.ZoomOut}">
+        <c:Icon Kind="ZoomOut" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding FitCommand}" ToolTip.Tip="{l:Tr Map.Fit}" AutomationProperties.Name="{l:Tr Map.Fit}">
+        <c:Icon Kind="Locate" />
+      </Button>
+      <ToggleButton Classes="icon" Width="26" Height="26" Padding="4" IsChecked="{Binding ShowLayers}" ToolTip.Tip="{l:Tr Map.Layers}" AutomationProperties.Name="{l:Tr Map.Layers}">
+        <c:Icon Kind="Layers" />
+      </ToggleButton>
+      <TextBlock Text="{Binding ZoomLabel}" Classes="muted" VerticalAlignment="Center" AutomationProperties.Name="{l:Tr Map.Zoom}" />
+    </WrapPanel>
+    <!-- The tile layers (kept in the settings: every map shows them). -->
+    <Border DockPanel.Dock="Right" Width="340" IsVisible="{Binding ShowLayers}" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="1,0,0,0">
+      <ScrollViewer AutomationProperties.Name="{l:Tr Map.Layers}">
+        <StackPanel Margin="8" Spacing="6">
+          <TextBlock Text="{l:Tr Map.TermsNote}" Classes="muted" TextWrapping="Wrap" />
+          <CheckBox IsChecked="{Binding ShowVectorMap}" Content="{l:Tr Map.ShowVectorMap}" AutomationProperties.Name="{l:Tr Map.ShowVectorMap}" />
+          <TextBlock Text="{l:Tr Map.LayersOrder}" TextWrapping="Wrap" Margin="0,6,0,0" />
+          <ItemsControl ItemsSource="{Binding Layers}" AutomationProperties.Name="{l:Tr Map.LayerList}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MapLayerRow">
+                <StackPanel Margin="0,0,0,6" Spacing="2" AutomationProperties.Name="{Binding Name}">
+                  <CheckBox IsChecked="{Binding Visible}" Content="{Binding Name}" ToolTip.Tip="{Binding Template}" AutomationProperties.Name="{Binding Name}" />
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Content="{l:Tr Map.Lower}" Command="{Binding $parent[ItemsControl].((vm:GeoMapViewModel)DataContext).MoveLayerDownCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                            AutomationProperties.Name="{l:Tr Map.Lower}" />
+                    <Button Content="{l:Tr Map.Higher}" Command="{Binding $parent[ItemsControl].((vm:GeoMapViewModel)DataContext).MoveLayerUpCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                            AutomationProperties.Name="{l:Tr Map.Higher}" />
+                    <Button Content="{l:Tr Map.Remove}" Command="{Binding $parent[ItemsControl].((vm:GeoMapViewModel)DataContext).RemoveLayerCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                            AutomationProperties.Name="{l:Tr Map.Remove}" />
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{l:Tr Map.NewLayer}" FontWeight="SemiBold" Margin="0,6,0,0" />
+          <TextBox Text="{Binding NewName}" PlaceholderText="{l:Tr Map.LayerName}" AutomationProperties.Name="{l:Tr Map.LayerName}" />
+          <TextBox Text="{Binding NewUrl}" PlaceholderText="https://{s}.tiles.example.com/{z}/{x}/{y}.png" ToolTip.Tip="{l:Tr Map.UrlTemplate}" AutomationProperties.Name="{l:Tr Map.UrlTemplate}" />
+          <TextBox Text="{Binding NewSubdomains}" PlaceholderText="{l:Tr Map.Subdomains}" AutomationProperties.Name="{l:Tr Map.Subdomains}" />
+          <TextBox Text="{Binding NewAttribution}" PlaceholderText="{l:Tr Map.Attribution}" AutomationProperties.Name="{l:Tr Map.Attribution}" />
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+            <TextBlock Classes="label" Text="{l:Tr Map.MinZoom}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="1" Value="{Binding NewMinZoom}" Minimum="0" Maximum="19" Increment="1" FormatString="0" AutomationProperties.Name="{l:Tr Map.MinZoom}" />
+            <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Map.MaxZoom}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding NewMaxZoom}" Minimum="0" Maximum="19" Increment="1" FormatString="0" AutomationProperties.Name="{l:Tr Map.MaxZoom}" />
+            <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Map.Opacity}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding NewOpacity}" Minimum="0" Maximum="100" Increment="10" FormatString="0" AutomationProperties.Name="{l:Tr Map.Opacity}" />
+          </Grid>
+          <TextBox Text="{Binding NewKeyHeader}" PlaceholderText="{l:Tr Map.KeyHeader}" AutomationProperties.Name="{l:Tr Map.KeyHeader}" />
+          <TextBox Text="{Binding NewKey}" PasswordChar="•" PlaceholderText="{l:Tr Map.Key}" AutomationProperties.Name="{l:Tr Map.Key}" />
+          <Button Content="{l:Tr Map.AddLayer}" Command="{Binding AddLayerCommand}" AutomationProperties.Name="{l:Tr Map.AddLayer}" />
+          <TextBlock Text="{Binding LayerError}" Classes="error" TextWrapping="Wrap" IsVisible="{Binding LayerError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+    <Panel ClipToBounds="True">
+      <c:ShapeMap Name="Map" Shapes="{Binding Shapes}" Map="{Binding View}" Revision="{Binding Revision}" SelectedIndex="{Binding SelectedIndex}" HoveredIndex="{Binding HoveredIndex}" PointerAt="{Binding PopupAt}"
                   AutomationProperties.Name="{l:Tr Map.Map}" />
+      <TextBlock Text="{Binding Attribution}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="4,1" FontSize="11"
+                 Background="{DynamicResource DudeFieldBrush}" IsVisible="{Binding Attribution, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                 AutomationProperties.Name="{l:Tr Map.Credits}" />
       <Canvas IsHitTestVisible="False">
         <Border IsVisible="{Binding HasPopup}" Canvas.Left="{Binding PopupAt.X}" Canvas.Top="{Binding PopupAt.Y}" Margin="12,12,0,0" Padding="8,6" MaxWidth="360"
                 Background="{DynamicResource DudeFieldBrush}" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="1" CornerRadius="4"

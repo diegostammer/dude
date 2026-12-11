@@ -22,8 +22,8 @@ public sealed partial class FoundDatabaseItem(FoundDatabase found) : ObservableO
 }
 
 /// <summary>
-/// Databases found in a project folder or in another tool's connection list; the ticked ones become data sources
-/// (with the password written next to them, saved in the secret store).
+/// Databases found in a project folder or in another tool's connection list, or servers found on the network; the
+/// ticked ones become data sources (with the password written next to them, saved in the secret store).
 /// </summary>
 public sealed partial class FoundDatabasesViewModel : DudeDocument
 {

@@ -10,19 +10,39 @@ namespace Dude.App.ViewModels;
 public partial class MainWindowViewModel
 {
     /// <summary>A model tab with the window's questions, clipboard and script tabs.</summary>
-    private ModelDocumentViewModel Model(string path, string? id = null) => new(_services, path, id)
+    private ModelDocumentViewModel Model(string path, string? id = null, string? engine = null) => new(_services, path, id, engine)
     {
         AskPath = AskPathAsync,
         AskText = (title, text) => Prompt.AskAsync(title, text),
         CopyText = CopyToClipboard,
+        CopyImage = CopyImageToClipboard,
         OpenScript = text => NewFile().Text = text,
     };
 
-    /// <summary>Opens a model file (made when it does not exist yet).</summary>
-    public ModelDocumentViewModel OpenModel(string path) => (ModelDocumentViewModel)Factory.OpenDocument(Model(Path.GetFullPath(path)));
+    /// <summary>
+    /// Opens the database diagram of a SQL Server database (a model kept with DUDE's data, one per data source and
+    /// database) and shows <paramref name="tables"/> on it.
+    /// </summary>
+    public async Task<ModelDocumentViewModel> OpenDatabaseDiagramAsync(DataSource target, IReadOnlyList<string> tables)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var name = string.Concat($"{target.Name} - {target.Database}".Select(c => Path.GetInvalidFileNameChars().Contains(c) || c is '\\' or ':' ? '_' : c)); // / is invalid everywhere
+        var folder = Path.Combine(_services.Paths.Data, "diagrams");
+        Directory.CreateDirectory(folder);
+        var document = OpenModel(Path.Combine(folder, name + ModelFile.Extension), target.DriverId);
+        document.LiveSource = target;
+        await document.ShowTablesAsync(tables, related: false).ConfigureAwait(true);
+        return document;
+    }
 
-    /// <summary>Asks where a new model goes, then opens it.</summary>
-    public async Task<ModelDocumentViewModel?> NewModelAsync()
+    /// <summary>Opens a model file (made for <paramref name="engine"/>, MySQL by default, when it does not exist yet).</summary>
+    public ModelDocumentViewModel OpenModel(string path, string? engine = null) => (ModelDocumentViewModel)Factory.OpenDocument(Model(Path.GetFullPath(path), engine: engine));
+
+    /// <summary>
+    /// Asks where a new model goes and, when <paramref name="askEngine"/>, which engine it targets (a model made from a
+    /// database takes the database's), then opens it.
+    /// </summary>
+    public async Task<ModelDocumentViewModel?> NewModelAsync(bool askEngine = true)
     {
         var folder = _services.Workspaces.Current?.Directory ?? "~";
         var start = Path.Combine(folder, "model" + ModelFile.Extension);
@@ -31,8 +51,22 @@ public partial class MainWindowViewModel
             return null;
         }
 
+        string? engine = null;
+        if (askEngine)
+        {
+            var engines = _services.Drivers.All.Where(d => d.ModelSql is not null).OrderBy(d => d.Info.Id, StringComparer.Ordinal).ToList();
+            var choice = await Choice.AskAsync(Loc.Instance["Model.NewModel"], Loc.Instance["Model.ChooseEngine"], [.. engines.Select(d => d.ModelSql!.EngineName), Loc.Instance["Common.Cancel"]])
+                .ConfigureAwait(true);
+            if (choice >= engines.Count)
+            {
+                return null;
+            }
+
+            engine = engines[choice].Info.Id;
+        }
+
         var path = Dude.Core.Platform.PathInput.Expand(answer, _services.Platform);
-        return OpenModel(path.EndsWith(ModelFile.Extension, StringComparison.OrdinalIgnoreCase) ? path : path + ModelFile.Extension);
+        return OpenModel(path.EndsWith(ModelFile.Extension, StringComparison.OrdinalIgnoreCase) ? path : path + ModelFile.Extension, engine);
     }
 
     /// <summary>Asks for a model file and opens it (a path that does not exist is reported, not made).</summary>
@@ -50,7 +84,7 @@ public partial class MainWindowViewModel
     /// <summary>Asks where a new model goes, then opens it with reverse engineering from a database ready.</summary>
     public async Task<ModelDocumentViewModel?> ModelFromDatabaseAsync()
     {
-        var model = await NewModelAsync().ConfigureAwait(true);
+        var model = await NewModelAsync(askEngine: false).ConfigureAwait(true);
         model?.ReverseFromDatabase();
         return model;
     }
@@ -88,6 +122,7 @@ public partial class MainWindowViewModel
             Metadata = () => DataSourceNodeOf(source) is { } node ? (node.Model, node.Server) : default,
         };
         document.ConsoleRequested += (_, sql) => OpenConsole(document.Source, sql);
+        document.AskPath = AskPathAsync;
         document.Applied += async (_, _) =>
         {
             if (DataSourceNodeOf(document.Source) is { IsExpanded: true } node)
@@ -99,7 +134,7 @@ public partial class MainWindowViewModel
         return document;
     }
 
-    /// <summary>Tables of engines with a model (MySQL, MariaDB) open in the table designer; other objects in their form.</summary>
+    /// <summary>Tables of engines with a model (MySQL, MariaDB, SQL Server) open in the table designer; other objects in their form.</summary>
     private DudeDocument DesignDocument(DesignRequest request)
     {
         if (request.Form.Kind == "table" && _services.Drivers.Get(request.Source.DriverId).ModelSql is not null)

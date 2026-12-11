@@ -6,7 +6,11 @@ using Dude.Sql.Scripts;
 namespace Dude.Sql.Analysis;
 
 /// <summary>A problem found in a script: what it is (<see cref="Id"/>), where, the object concerned and a replacement that fixes it.</summary>
-public sealed record SqlInspection(string Id, int Start, int Length, string Subject, string? Fix);
+public sealed record SqlInspection(string Id, int Start, int Length, string Subject, string? Fix)
+{
+    /// <summary>More about the problem: the release that has a function, the argument counts ("2-3|4"), …</summary>
+    public string? Detail { get; init; }
+}
 
 /// <summary>Checks a script against the database's metadata for mistakes the server would reject.</summary>
 public static partial class SqlInspections
@@ -22,6 +26,12 @@ public static partial class SqlInspections
         var procedures = database?.Descendants().Where(o => o.Kind == ObjectKind.Procedure).ToList() ?? [];
         foreach (var statement in ScriptSplitter.Split(script, dialect).Where(s => !s.IsClientCommand))
         {
+            if (dialect.OptionalTerminators)
+            {
+                InspectTSql(script[statement.Start..statement.End], statement.Start, dialect, found);
+                continue;
+            }
+
             var tokens = SqlLexer.Significant(statement.Text, dialect);
             if (dialect.ExecutableComments)
             {
@@ -57,6 +67,11 @@ public static partial class SqlInspections
 
             var call = statement.Text[tokens[nameStart].Start..tokens[close].End];
             found.Add(new SqlInspection(SelectProcedure, statement.Start, statement.Text.Length, procedure.Name, "CALL " + call));
+        }
+
+        if (dialect.OptionalTerminators && database is not null)
+        {
+            InspectObjects(script, dialect, database, found);
         }
 
         return found;

@@ -1,0 +1,116 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             xmlns:v="using:Dude.App.Views"
+             x:Class="Dude.App.Views.MsRestoreView"
+             x:DataType="vm:MsRestoreViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <Button Command="{Binding RestoreCommand}" Content="{l:Tr MsRestore.Run}" AutomationProperties.Name="{l:Tr MsRestore.Run}" Classes="accent" />
+        <Button Command="{Binding VerifySetsCommand}" Content="{l:Tr MsRestore.Verify}" AutomationProperties.Name="{l:Tr MsRestore.Verify}" />
+        <Button Command="{Binding CopyScriptCommand}" Content="{l:Tr Model.CopyScript}" AutomationProperties.Name="{l:Tr Model.CopyScript}" />
+        <Button Command="{Binding OpenScriptCommand}" Content="{l:Tr File.OpenInConsole}" AutomationProperties.Name="{l:Tr File.OpenInConsole}" />
+        <Button Command="{Binding ScriptToJobCommand}" Content="{l:Tr Ms.ScriptToJob}" AutomationProperties.Name="{l:Tr Ms.ScriptToJob}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </WrapPanel>
+    </Border>
+    <Grid ColumnDefinitions="*,*" Margin="6">
+    <ScrollViewer Grid.Column="0">
+    <StackPanel Spacing="4" Margin="0,0,12,0">
+      <DockPanel>
+        <TextBlock Text="{l:Tr MsRestore.From}" Width="200" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding SourceKinds}" SelectedItem="{Binding SourceKind}" MinWidth="220" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr MsRestore.From}" />
+      </DockPanel>
+      <TextBlock Text="{Binding UrlNote}" IsVisible="{Binding UrlNote, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Classes="muted" Margin="200,0,0,0" />
+      <DockPanel IsVisible="{Binding FromHistory}">
+        <TextBlock Text="{l:Tr Console.Database}" Width="200" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding SourceDatabases}" SelectedItem="{Binding SourceDatabase}" MinWidth="220" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr MsRestore.SourceDatabase}" />
+      </DockPanel>
+      <Border IsVisible="{Binding FromUrl}" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="6" CornerRadius="3">
+        <v:StorageBrowserView DataContext="{Binding Storage}" />
+      </Border>
+      <DockPanel IsVisible="{Binding FromFiles}">
+        <TextBlock Text="{l:Tr DataSource.Files}" Width="200" VerticalAlignment="Center" />
+        <Button DockPanel.Dock="Right" Command="{Binding ReadFilesCommand}" Content="{l:Tr MsRestore.ReadFiles}" AutomationProperties.Name="{l:Tr MsRestore.ReadFiles}" Margin="4,0,0,0" />
+        <TextBox Text="{Binding BackupFiles}" AcceptsReturn="True" MinHeight="48" AutomationProperties.Name="{l:Tr DataSource.Files}" />
+      </DockPanel>
+      <TextBlock Text="{l:Tr MsRestore.Sets}" FontWeight="SemiBold" Margin="0,6,0,0" />
+      <ItemsControl ItemsSource="{Binding Sets}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:MsBackupSet">
+            <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Label}"><TextBlock Text="{Binding Label}" /></CheckBox>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <CheckBox IsChecked="{Binding PointInTime}" AutomationProperties.Name="{l:Tr MsRestore.PointInTime}"><TextBlock Text="{l:Tr MsRestore.PointInTime}" /></CheckBox>
+      <DockPanel IsVisible="{Binding PointInTime}">
+        <TextBlock DockPanel.Dock="Left" Text="{Binding Earliest}" Classes="muted" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Latest}" Classes="muted" VerticalAlignment="Center" />
+        <Slider Minimum="0" Maximum="1000" Value="{Binding Timeline}" Margin="8,0" AutomationProperties.Name="{l:Tr MsRestore.Timeline}" />
+      </DockPanel>
+      <DockPanel IsVisible="{Binding PointInTime}">
+        <TextBlock Text="STOPAT" Width="200" VerticalAlignment="Center" />
+        <TextBox Text="{Binding StopAt}" AutomationProperties.Name="STOPAT" />
+      </DockPanel>
+      <DockPanel>
+        <TextBlock Text="{l:Tr MsRestore.What}" Width="200" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" MinWidth="220" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr MsRestore.What}" />
+      </DockPanel>
+      <DockPanel>
+        <TextBlock Text="{l:Tr MsRestore.Target}" Width="200" VerticalAlignment="Center" />
+        <TextBox Text="{Binding TargetDatabase}" AutomationProperties.Name="{l:Tr MsRestore.Target}" />
+      </DockPanel>
+      <TextBlock Text="{l:Tr DataSource.Files}" FontWeight="SemiBold" Margin="0,6,0,0" />
+      <ItemsControl ItemsSource="{Binding RestoreFiles}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:MsRestoreFile">
+            <DockPanel Margin="0,1">
+              <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked}" IsVisible="{Binding $parent[UserControl].((vm:MsRestoreViewModel)DataContext).IsFiles}"
+                        AutomationProperties.Name="{Binding LogicalName}" />
+              <TextBlock DockPanel.Dock="Left" Text="{Binding LogicalName}" Width="186" VerticalAlignment="Center" />
+              <TextBox Text="{Binding Target}" AutomationProperties.Name="{Binding LogicalName, StringFormat='MOVE {0}'}"
+                       IsEnabled="{Binding $parent[UserControl].((vm:MsRestoreViewModel)DataContext).IsWhole}" />
+            </DockPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <DockPanel IsVisible="{Binding IsPages}">
+        <TextBlock Text="PAGE" Width="200" VerticalAlignment="Center" />
+        <TextBox Text="{Binding Pages}" AutomationProperties.Name="PAGE" />
+      </DockPanel>
+      <c:TextTableGrid Table="{Binding SuspectPages}" MaxHeight="140" IsVisible="{Binding IsPages}" AutomationProperties.Name="{l:Tr MsRestore.SuspectPages}" />
+      <CheckBox IsChecked="{Binding Replace}" AutomationProperties.Name="REPLACE" IsVisible="{Binding IsWhole}"><TextBlock Text="REPLACE" /></CheckBox>
+      <CheckBox IsChecked="{Binding KeepReplication}" AutomationProperties.Name="KEEP_REPLICATION"><TextBlock Text="KEEP_REPLICATION" /></CheckBox>
+      <CheckBox IsChecked="{Binding RestrictedUser}" AutomationProperties.Name="RESTRICTED_USER"><TextBlock Text="RESTRICTED_USER" /></CheckBox>
+      <DockPanel>
+        <TextBlock Text="{l:Tr MsRestore.Recovery}" Width="200" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding RecoveryStates}" SelectedItem="{Binding Recovery}" MinWidth="220" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr MsRestore.Recovery}" />
+      </DockPanel>
+      <DockPanel IsVisible="{Binding IsStandby}">
+        <TextBlock Text="STANDBY" Width="200" VerticalAlignment="Center" />
+        <TextBox Text="{Binding StandbyFile}" AutomationProperties.Name="STANDBY" />
+      </DockPanel>
+      <CheckBox IsChecked="{Binding TailLog}" AutomationProperties.Name="{l:Tr MsRestore.TailLog}" IsVisible="{Binding IsWhole}"><TextBlock Text="{l:Tr MsRestore.TailLog}" /></CheckBox>
+      <DockPanel IsVisible="{Binding TailLog}">
+        <TextBlock Text="{l:Tr MsRestore.TailFile}" Width="200" VerticalAlignment="Center" />
+        <TextBox Text="{Binding TailFile}" AutomationProperties.Name="{l:Tr MsRestore.TailFile}" />
+      </DockPanel>
+      <CheckBox IsChecked="{Binding CloseConnections}" AutomationProperties.Name="{l:Tr MsRestore.CloseConnections}"><TextBlock Text="{l:Tr MsRestore.CloseConnections}" /></CheckBox>
+    </StackPanel>
+    </ScrollViewer>
+    <Grid Grid.Column="1" RowDefinitions="*,Auto,Auto" Margin="6,0,0,0">
+      <TextBox Grid.Row="0" Text="{Binding Script, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="{DynamicResource DudeEditorFontFamily}"
+               TextWrapping="Wrap" AutomationProperties.Name="{l:Tr Ms.ScriptPreview}" />
+      <TextBlock Grid.Row="1" Text="{l:Tr MsRestore.Verification}" FontWeight="SemiBold" Margin="0,6,0,0" />
+      <c:TextTableGrid Grid.Row="2" Table="{Binding Verification}" MaxHeight="200" AutomationProperties.Name="{l:Tr MsRestore.Verification}" />
+    </Grid>
+    </Grid>
+  </DockPanel>
+</UserControl>

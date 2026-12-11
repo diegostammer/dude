@@ -69,7 +69,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         RunConfigurations = new RunConfigurationsViewModel(services)
         {
             Run = name => RunConfigurationRunner.RunAsync(main, services, name),
-            Changed = () => RunConfigurationRunner.RegisterCommands(services, () => main.Windows?.Active ?? main),
+            Changed = () => RunConfigurationRunner.RegisterCommands(services, main.ActiveWindow),
         };
         DataEditor = new DataEditorSettingsViewModel(services);
         SelectedPage = Pages[0];
@@ -185,19 +185,19 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("language", "Settings.Language"), Entry("language", "Settings.Encoding"), Entry("language", "Settings.FallbackEncoding"),
         Entry("tabs", "Settings.TabPlacement"), Entry("tabs", "Settings.LabelPattern"), Entry("tabs", "Settings.MiddleClickCloses"),
         Entry("tabs", "Settings.DoubleClick"), Entry("tabs", "Settings.OpenIn"), Entry("tabs", "Settings.Favorites"),
-        Entry("startup", "Settings.StartupTabs"), Entry("language", "Settings.Recovery"), Entry("tabs", "Settings.MultipleTabs"), Entry("tabs", "Settings.ClosedTabHistory"),
+        Entry("startup", "Settings.StartupTabs"), Entry("language", "Settings.Recovery"), Entry("tabs", "Settings.MultipleTabs"), Entry("tabs", "Settings.ClosedTabHistory"), Entry("tabs", "Settings.MaxOpenTabs"), Entry("tabs", "Settings.PreviewTabs"),
         Entry("accessibility", "Settings.AlwaysShowFocus"), Entry("accessibility", "Settings.KeyboardOnly"),
         Entry("advanced", "Settings.Runtime"),
         Entry("privacy", "Settings.Privacy"),
         Entry("keymap", "Settings.KeymapPreset"), Entry("keymap", "Settings.Shortcuts"), Entry("keymap", "Settings.QuickLists"),
         Entry("notifications", "Settings.AutoClose"), Entry("notifications", "Settings.ShowToasts"), Entry("notifications", "Settings.MutedGroups"),
         Entry("language", "Settings.AutoSave"), Entry("language", "Settings.LargeFiles"), Entry("language", "Settings.UseEditorConfig"),
-        Entry("language", "Settings.OfflineDialect"), Entry("terminal", "Settings.TerminalProfiles"), Entry("terminal", "Settings.PowerShellPath"), Entry("terminal", "Settings.MySqlToolsFolder"), Entry("terminal", "Settings.BackupFolder"), Entry("terminal", "Settings.EditorServicesPath"), Entry("permissions", "Settings.Page.Permissions"),
+        Entry("language", "Settings.OfflineDialect"), Entry("language", "Settings.FileAssociations"), Entry("terminal", "Settings.TerminalProfiles"), Entry("terminal", "Settings.PowerShellPath"), Entry("terminal", "Settings.MySqlToolsFolder"), Entry("terminal", "Settings.BackupFolder"), Entry("terminal", "Settings.EditorServicesPath"), Entry("permissions", "Settings.Page.Permissions"),
         Entry("modeling", "Settings.ModelUndoSteps"), Entry("modeling", "Settings.ModelAutoSave"), Entry("modeling", "Settings.AlterAlgorithm"), Entry("modeling", "Settings.AlterLock"), Entry("modeling", "Settings.TableTemplates"),
         Entry("passwords", "Settings.PasswordStorage"), Entry("passwords", "Settings.ConfirmShellCommands"), Entry("passwords", "Settings.EncryptDataSources"),
         Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"), Entry("network", "Settings.SystemCertificates"),
-        Entry("connections", "Settings.TemplatesFolder"), Entry("connections", "Settings.SharedFolders"), Entry("tabs", "Settings.FullDataSourceNames"),
-        Entry("startup", "Settings.ShowWelcome"), Entry("startup", "Settings.RestoreLayout"), Entry("startup", "Settings.MultipleInstances"),
+        Entry("connections", "Settings.TemplatesFolder"), Entry("connections", "Settings.SharedFolders"), Entry("connections", "Settings.ServerAliases"), Entry("tabs", "Settings.FullDataSourceNames"),
+        Entry("startup", "Settings.ShowWelcome"), Entry("startup", "Settings.ShowExplorer"), Entry("startup", "Settings.ConnectionsLayout"), Entry("startup", "Settings.SelectLastConnection"), Entry("startup", "Settings.RestoreLayout"), Entry("startup", "Settings.MultipleInstances"),
         Entry("startup", "Settings.ReopenWorkspace"), Entry("startup", "Settings.TrustedWorkspaces"), Entry("startup", "Settings.ClearRecentWorkspaces"),
         Entry("network", "Settings.ProxyUser"), Entry("advanced", "Settings.RuntimeExtra"),
         Entry("diagnostics", "Cmd.CopySystemInfo"), Entry("diagnostics", "Cmd.OpenLogFile"),
@@ -207,6 +207,8 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("diagnostics", "Settings.SupportBundle"), Entry("diagnostics", "Settings.ClearCaches"), Entry("diagnostics", "Settings.Folders"),
         Entry("diagnostics", "Settings.ExportImport"),
         Entry("editor", "Settings.DangerWarnings"), Entry("editor", "Settings.AutoCloseBrackets"), Entry("editor", "Settings.ShowWhitespace"),
+        Entry("codestyle", "Settings.BreakBeforeOn"), Entry("codestyle", "Settings.AliasStyle"), Entry("codestyle", "Settings.AlignAliases"), Entry("codestyle", "Settings.RemoveBrackets"),
+        Entry("codestyle", "Settings.ExportCodeStyle"), Entry("editor", "Settings.ShowLineNumbers"), Entry("editor", "Settings.VirtualSpace"), Entry("editor", "Settings.FastScrollMultiplier"), Entry("appearance", "Settings.SyntaxColors"),
         Entry("editor", "Settings.ConsoleTitle"), Entry("execution", "Console.MaxRows"), Entry("execution", "Settings.DataEditor"), Entry("execution", "Console.Timeout"),
         Entry("execution", "Console.OnError"), Entry("execution", "Settings.MapUrl"), Entry("execution", "Console.Delimiter"), Entry("execution", "Console.ParameterMarkers"),
         Entry("codestyle", "Settings.KeywordCase"), Entry("codestyle", "Settings.IndentSize"), Entry("codestyle", "Settings.LeadingCommas"),
@@ -603,6 +605,17 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         set { S.Text.UseEditorConfig = value; Save(); OnPropertyChanged(); }
     }
 
+    /// <summary>The extensions opened in a chosen editor, as "ext = kind" lines.</summary>
+    public string FileAssociations
+    {
+        get => Dude.Core.Settings.FileAssociations.Format(S.Text.FileAssociations);
+        set
+        {
+            S.Text.FileAssociations = Dude.Core.Settings.FileAssociations.Parse(value ?? string.Empty);
+            Save();
+        }
+    }
+
     public bool FormatSqlOnSave
     {
         get => S.Text.FormatSqlOnSave;
@@ -838,6 +851,18 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         get => S.Tabs.ClosedTabHistory;
         set { S.Tabs.ClosedTabHistory = Math.Clamp(value, 0, 200); Save(); OnPropertyChanged(); }
+    }
+
+    public bool PreviewTabs
+    {
+        get => S.Tabs.PreviewTabs;
+        set { S.Tabs.PreviewTabs = value; Save(); OnPropertyChanged(); }
+    }
+
+    public int MaxOpenTabs
+    {
+        get => S.Tabs.MaxOpenTabs;
+        set { S.Tabs.MaxOpenTabs = Math.Clamp(value, 0, 500); Save(); OnPropertyChanged(); }
     }
 
     /// <summary>Label of console and table tabs; empty means "{title}".</summary>
@@ -1253,6 +1278,27 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         get => S.Startup.ShowWelcomeOnStartup;
         set { S.Startup.ShowWelcomeOnStartup = value; Save(); OnPropertyChanged(); }
+    }
+
+    public bool ShowExplorerOnStartup
+    {
+        get => S.Startup.ShowExplorerOnStartup;
+        set { S.Startup.ShowExplorerOnStartup = value; Save(); OnPropertyChanged(); }
+    }
+
+    public IReadOnlyList<ConnectionsLayout> ConnectionsLayouts { get; } = Enum.GetValues<ConnectionsLayout>();
+
+    /// <summary>Whether the welcome page shows the connections as tiles (classic) or in sections with the recent and pinned ones (modern).</summary>
+    public ConnectionsLayout ConnectionsLayout
+    {
+        get => S.Startup.ConnectionsLayout;
+        set { S.Startup.ConnectionsLayout = value; Save(); OnPropertyChanged(); }
+    }
+
+    public bool SelectLastConnection
+    {
+        get => S.Startup.SelectLastConnection;
+        set { S.Startup.SelectLastConnection = value; Save(); OnPropertyChanged(); }
     }
 
     public bool RestoreLayout

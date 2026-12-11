@@ -1,14 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Dude.Tools</RootNamespace>
-    <Description>DUDE data tools: export and import (CSV, JSON, XML, HTML, Markdown, SQL, XLSX), type inference, DDL generation and data transfer.</Description>
+    <Description>DUDE data tools: export and import (CSV, JSON, XML, HTML, Markdown, SQL, XLSX), type inference, DDL generation and data transfer; SQL Server database projects, DACPAC and BACPAC (DacFx).</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="DocumentFormat.OpenXml" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" /> <!-- the patched one, not SqlClient's (see Directory.Packages.props) -->
+    <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" />
+    <!-- Compiled against, never shipped: DacFxLibrary downloads it on first use, after the user accepts Microsoft's licence. -->
+    <PackageReference Include="Microsoft.SqlServer.DacFx" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Dude.Sdk/Dude.Sdk.csproj" />
     <ProjectReference Include="../Dude.Sql/Dude.Sql.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Natural Earth's 1:110m land outlines (public domain, third_party/naturalearth): the offline vector map. -->
+    <EmbeddedResource Include="Values/world-land.txt" LogicalName="Dude.Tools.Values.world-land.txt" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Dude.Tools.Tests" />

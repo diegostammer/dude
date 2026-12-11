@@ -38,7 +38,7 @@ public sealed class MySqlUi : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _container = new ContainerBuilder(Image)
+        _container = await Containers.StartAsync(() => new ContainerBuilder(Image)
             .WithName(Name)
             .WithEnvironment("MYSQL_ROOT_PASSWORD", Password)
             .WithEnvironment("MYSQL_DATABASE", "shop")
@@ -48,9 +48,8 @@ public sealed class MySqlUi : IAsyncLifetime
             .WithCommand("--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-connections=80",
                 "--innodb-flush-log-at-trx-commit=0", "--skip-name-resolve", "--slow-query-log=1", "--long-query-time=0",
                 "--log-output=TABLE", "--local-infile=1")
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(4))))
-            .Build();
-        await _container.StartAsync();
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(Containers.ReadyTimeout)))
+            .Build());
         var version = (string)(await ScalarAsync("SELECT VERSION()"))!;
         Version = Sdk.Servers.ServerProfile.ParseVersion(version.StartsWith("5.5.5-", StringComparison.Ordinal) ? version[6..] : version);
         await ExecuteAsync("""

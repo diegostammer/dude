@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using Dude.Core.Platform;
 using Dude.Core.Secrets;
+using Dude.Sdk;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Drivers;
 using Dude.Sdk.Sessions;
@@ -24,6 +25,9 @@ public sealed class DriverRegistry
     }
 
     public IDriver Get(string id) => _drivers.TryGetValue(id, out var driver) ? driver : throw new ConnectionException($"No driver is installed for '{id}'.");
+
+    /// <summary>The dialect of the driver <paramref name="id"/>: Transact-SQL for SQL Server drivers (see <see cref="Sdk.Dialects.SqlDialects.For"/>).</summary>
+    public Sdk.Dialects.SqlDialect DialectOf(string id) => Sdk.Dialects.SqlDialects.For(Get(id));
 
     /// <summary>The driver whose URL schemes accept <paramref name="url"/> (database type auto-detection).</summary>
     public IDriver? ForUrl(string url) => _drivers.Values.FirstOrDefault(d => d.Info.Accepts(url));
@@ -178,6 +182,18 @@ public sealed class ConnectionManager(
     /// </summary>
     public Func<string, ProxyChoice?> DefaultProxy { get; init; } = _ => null;
 
+    /// <summary>
+    /// Asked when an Azure server's firewall turned a connection away (the data source, the block): true when a rule
+    /// now lets the client in and the connection is tried once more. Null reports the failure as it is.
+    /// </summary>
+    public Func<DataSource, CloudServices.FirewallBlock, CancellationToken, Task<bool>>? FirewallBlocked { get; init; }
+
+    /// <summary>The Azure clouds whose servers' firewall refusals are recognised (built-in and registered ones).</summary>
+    public Func<IEnumerable<CloudServices.AzureCloud>> AzureClouds { get; init; } = () => CloudServices.AzureCloud.BuiltIns;
+
+    /// <summary>The server aliases a data source's host can name.</summary>
+    public Func<IEnumerable<ServerAlias>> Aliases { get; init; } = () => [];
+
     public IReadOnlyList<Connection> Open
     {
         get
@@ -271,10 +287,10 @@ public sealed class ConnectionManager(
         _ => null,
     };
 
-    private async Task<Connection> OpenNewAsync(DataSource source, DataSourceStore? store, bool trusted, SessionRole role, CancellationToken cancellationToken)
+    private async Task<Connection> OpenNewAsync(DataSource source, DataSourceStore? store, bool trusted, SessionRole role, CancellationToken cancellationToken, bool retried = false)
     {
         var driver = drivers.Get(source.DriverId);
-        var effective = FromUrl(Effective(source, store), driver, platform, WorkspaceDirectory);
+        var effective = ServerAliases.Apply(FromUrl(Effective(source, store), driver, platform, WorkspaceDirectory), Aliases());
         var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
         RequireTrust(effective, trusted);
         await RunHookAsync(effective.Hooks.BeforeConnect, variables, "before-connect", cancellationToken).ConfigureAwait(false);
@@ -322,10 +338,18 @@ public sealed class ConnectionManager(
                 await tunnel.DisposeAsync().ConfigureAwait(false);
             }
 
+            // An Azure firewall that refused the client: once a rule lets it in, the connection is tried again.
+            if (!retried && e is not OperationCanceledException && FirewallBlocked is { } ask
+                && CloudServices.AzureFirewall.Blocked(e, effective.Host, AzureClouds()) is { } block
+                && await ask(source, block, cancellationToken).ConfigureAwait(false))
+            {
+                return await OpenNewAsync(source, store, trusted, role, cancellationToken, retried: true).ConfigureAwait(false);
+            }
+
             // Driver and network failures (unreachable server, refused login) reach callers as one exception type.
             if (e is ConnectionException or OperationCanceledException)
             {
-                throw;
+                throw e.Rethrow();
             }
 
             throw new ConnectionException(e.Message, e);
@@ -340,7 +364,7 @@ public sealed class ConnectionManager(
     {
         ArgumentNullException.ThrowIfNull(source);
         source = source.WithActiveVariant();
-        var effective = Effective(source, store);
+        var effective = ServerAliases.Apply(Effective(source, store), Aliases());
         var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
         RequireTrust(effective, trusted);
         var driver = drivers.Get(effective.DriverId);
@@ -350,14 +374,14 @@ public sealed class ConnectionManager(
         {
             return new ClientEndpoint(driver, await ResolveAsync(source, effective, variables, driver, tunnels, cancellationToken).ConfigureAwait(false), tunnels);
         }
-        catch
+        catch (Exception e)
         {
             foreach (var tunnel in tunnels)
             {
                 await tunnel.DisposeAsync().ConfigureAwait(false);
             }
 
-            throw;
+            throw e.Rethrow();
         }
     }
 
@@ -378,7 +402,13 @@ public sealed class ConnectionManager(
             tunnels.Add(tunnel);
             (host, port) = (tunnel.Host, tunnel.Port);
         }
-        else if (ProxyFor(source, effective, effective.Transport == Transport.Socket ? null : host) is { Proxy.Kind: not ProxyKind.None } proxy)
+        else if (effective.HttpTunnel.Enabled)
+        {
+            var tunnel = await HttpTunnels.OpenAsync(HttpRequest(source, effective, variables), host, port, cancellationToken).ConfigureAwait(false);
+            tunnels.Add(tunnel);
+            (host, port) = (tunnel.Host, tunnel.Port);
+        }
+        else if (ProxyFor(source, effective, effective.Transport == Transport.Socket ? null : host) is var proxy && proxy.Proxy.Kind != ProxyKind.None)
         {
             var tunnel = Tunnels.OpenProxy(proxy.Proxy, proxy.Password, host, port);
             tunnels.Add(tunnel);
@@ -389,8 +419,14 @@ public sealed class ConnectionManager(
         Func<CancellationToken, Task>? reachable = effective.Transport == Transport.Socket && tunnels.Count == 0
             ? null
             : token => ReachableAsync(probeHost, probePort, effective.ConnectTimeoutSeconds, token);
+        var settings = Settings(effective, variables, host, port, null, tunnels.Count > 0);
+        if (driver.CannotConnectHere(settings) is { } why)
+        {
+            throw new ConnectionException($"{source.Name}: {why}");
+        }
+
         var password = await credentials.ResolveAsync(effective, effective.PasswordSource, effective.User, variables, cancellationToken, reachable).ConfigureAwait(false);
-        return Settings(effective, variables, host, port, password, tunnels.Count > 0);
+        return settings with { Password = password };
     }
 
     /// <summary>Opens and closes a connection, collecting what happened for the "Test connection" dialog.</summary>
@@ -405,21 +441,26 @@ public sealed class ConnectionManager(
         log.AppendLine(CultureInfo.InvariantCulture, $"OS: {System.Runtime.InteropServices.RuntimeInformation.OSDescription}; .NET {Environment.Version}");
         try
         {
-            await using var connection = await OpenNewAsync(source, store, trusted, SessionRole.Console, cancellationToken).ConfigureAwait(false);
-            foreach (var tunnel in connection.Tunnels)
+            ConnectionTestResult result;
+            await using (var connection = await OpenNewAsync(source, store, trusted, SessionRole.Console, cancellationToken).ConfigureAwait(false))
             {
-                log.AppendLine(CultureInfo.InvariantCulture, $"Tunnel: {tunnel.Description}");
+                foreach (var tunnel in connection.Tunnels)
+                {
+                    log.AppendLine(CultureInfo.InvariantCulture, $"Tunnel: {tunnel.Description}");
+                }
+
+                var server = connection.Session.Server;
+                log.AppendLine(CultureInfo.InvariantCulture, $"Server: {server.DisplayName}");
+                foreach (var (key, value) in server.Settings.OrderBy(p => p.Key, StringComparer.Ordinal))
+                {
+                    log.AppendLine(CultureInfo.InvariantCulture, $"  {key} = {value}");
+                }
+
+                log.AppendLine(CultureInfo.InvariantCulture, $"Connected in {clock.ElapsedMilliseconds} ms.");
+                result = new ConnectionTestResult(true, $"Connected to {server.DisplayName} in {clock.ElapsedMilliseconds} ms.", log.ToString());
             }
 
-            var server = connection.Session.Server;
-            log.AppendLine(CultureInfo.InvariantCulture, $"Server: {server.DisplayName}");
-            foreach (var (key, value) in server.Settings.OrderBy(p => p.Key, StringComparer.Ordinal))
-            {
-                log.AppendLine(CultureInfo.InvariantCulture, $"  {key} = {value}");
-            }
-
-            log.AppendLine(CultureInfo.InvariantCulture, $"Connected in {clock.ElapsedMilliseconds} ms.");
-            return new ConnectionTestResult(true, $"Connected to {server.DisplayName} in {clock.ElapsedMilliseconds} ms.", log.ToString());
+            return result;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -458,9 +499,10 @@ public sealed class ConnectionManager(
         foreach (var connection in Open)
         {
             var source = connection.Source;
-            if (source.IdleDisconnectMinutes > 0 && now - connection.LastUsed >= TimeSpan.FromMinutes(source.IdleDisconnectMinutes))
+            var idleLimit = ConnectionTypes.IdleDisconnectMinutesOf(source, customTypes);
+            if (idleLimit > 0 && now - connection.LastUsed >= TimeSpan.FromMinutes(idleLimit))
             {
-                Background?.Invoke(this, new ConnectionEvent(connection, ConnectionEvent.IdleDisconnect, $"{source.Name} was idle for {source.IdleDisconnectMinutes} minutes and was disconnected."));
+                Background?.Invoke(this, new ConnectionEvent(connection, ConnectionEvent.IdleDisconnect, $"{source.Name} was idle for {idleLimit} minutes and was disconnected."));
                 await CloseAsync(connection, force: true).ConfigureAwait(false);
                 continue;
             }
@@ -691,6 +733,51 @@ public sealed class ConnectionManager(
         };
     }
 
+    /// <summary>Key of the token of a data source's HTTP tunnel in the secret store.</summary>
+    public static string HttpTunnelTokenKey(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return $"{source.SecretPrefix}:http-tunnel:token";
+    }
+
+    /// <summary>Key of the HTTP authentication password of a data source's HTTP tunnel in the secret store.</summary>
+    public static string HttpTunnelPasswordKey(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return $"{source.SecretPrefix}:http-tunnel:password";
+    }
+
+    /// <summary>
+    /// Asks the HTTP tunnel script of a data source whether it can reach the database server (the "Test tunnel"
+    /// button): returns the script's PHP version, or throws a <see cref="ConnectionException"/> saying what failed.
+    /// </summary>
+    public async Task<string> CheckHttpTunnelAsync(DataSource source, DataSourceStore? store = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        source = source.WithActiveVariant();
+        var effective = ServerAliases.Apply(Effective(source, store), Aliases());
+        var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
+        var port = effective.Port ?? drivers.Get(effective.DriverId).Info.DefaultPort;
+        return await HttpTunnels.CheckAsync(HttpRequest(source, effective, variables), variables.Expand(effective.Host)!, port, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The HTTP tunnel of a data source with its secrets, and the proxy for its requests (its own, else the default for the web server).</summary>
+    private HttpTunnelRequest HttpRequest(DataSource original, DataSource effective, ConnectionVariables variables)
+    {
+        var settings = effective.HttpTunnel with { Url = variables.Expand(effective.HttpTunnel.Url)! };
+        var server = Uri.TryCreate(settings.Url.Trim(), UriKind.Absolute, out var url) ? url.Host : settings.Url;
+        var proxy = ProxyFor(original, effective, server);
+        return new HttpTunnelRequest
+        {
+            Settings = settings,
+            Token = secrets.Get(HttpTunnelTokenKey(original)),
+            Password = secrets.Get(HttpTunnelPasswordKey(original)),
+            Proxy = proxy.Proxy,
+            ProxyPassword = proxy.Password,
+            Timeout = TimeSpan.FromSeconds(effective.ConnectTimeoutSeconds > 0 ? effective.ConnectTimeoutSeconds : 15),
+        };
+    }
+
     /// <summary>Key of the password of a data source's TLS client key in the secret store.</summary>
     public static string TlsKeySecretKey(DataSource source)
     {
@@ -705,7 +792,8 @@ public sealed class ConnectionManager(
         var effective = source;
         if (store?.NetworkProfile(source.NetworkProfileId) is { } network)
         {
-            effective = effective with { Ssh = network.Ssh, Proxy = network.Proxy, Tunnel = network.Tunnel };
+            // The profile covers the whole route: the data source's own HTTP tunnel is not used with it.
+            effective = effective with { Ssh = network.Ssh, Proxy = network.Proxy, Tunnel = network.Tunnel, HttpTunnel = new() };
         }
 
         if (store?.CredentialProfile(source.CredentialProfileId) is { } credential)
@@ -749,6 +837,12 @@ public sealed class ConnectionManager(
     {
         string? Path(string? value) => variables.Expand(value) is { } expanded && expanded.StartsWith('~') ? platform.HomeDirectory + expanded[1..] : variables.Expand(value);
         var properties = source.Properties.ToDictionary(p => p.Key, p => variables.Expand(p.Value)!, StringComparer.OrdinalIgnoreCase);
+        if (source.PasswordSource == PasswordSource.AzureEntra && source.DriverId == "sqlserver")
+        {
+            // The token DUDE got is the session's access token, not a SQL login's password.
+            properties.TryAdd("authentication", "entra-token");
+        }
+
         return new ConnectionSettings
         {
             DriverId = source.DriverId,

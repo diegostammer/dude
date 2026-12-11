@@ -9,7 +9,7 @@ public class CellValuesTests
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0];
 
     [Fact]
-    [Feature("GRID-0065", "GRID-0241", "GRID-0062")]
+    [Feature("GRID-0065", "GRID-0241", "GRID-0062", "GRID-0018")]
     public void Kinds_come_from_the_type_the_server_type_and_the_content()
     {
         CellValues.Detect(null).ShouldBe(ValueKind.Null);
@@ -21,6 +21,9 @@ public class CellValuesTests
         CellValues.Detect("x", "JSONB").ShouldBe(ValueKind.Json);
         CellValues.Detect("x", "xml").ShouldBe(ValueKind.Xml);
         CellValues.Detect("{\"a\": 1}").ShouldBe(ValueKind.Json);
+        CellValues.Detect("{\"a\": 1}", "nvarchar", jsonInText: false).ShouldBe(ValueKind.Text);
+        CellValues.Detect("{\"a\": 1}", "json", jsonInText: false).ShouldBe(ValueKind.Json);
+        CellValues.Detect("<a/>", "nvarchar", jsonInText: false).ShouldBe(ValueKind.Xml);
         CellValues.Detect(" [1, 2] ").ShouldBe(ValueKind.Json);
         CellValues.Detect("{not json}").ShouldBe(ValueKind.Text);
         CellValues.Detect("[not json").ShouldBe(ValueKind.Text);

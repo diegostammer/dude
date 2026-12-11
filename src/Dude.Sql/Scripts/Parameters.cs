@@ -18,7 +18,7 @@ public sealed record ParameterStyle
     /// <summary>:name</summary>
     public bool Colon { get; init; } = true;
 
-    /// <summary>@name</summary>
+    /// <summary>@name (in SQL Server only the variables the text does not declare)</summary>
     public bool At { get; init; }
 
     /// <summary>Extra patterns (regular expressions); group 1, when present, is the parameter name.</summary>
@@ -47,10 +47,15 @@ public static partial class Parameters
         style ??= new ParameterStyle();
         var markers = new List<ParameterMarker>();
         var questionMarks = 0;
+        var declared = dialect.LocalVariables && style.At ? DeclaredVariables(sql, dialect) : null;
         foreach (var token in SqlLexer.Tokenize(sql, dialect))
         {
             switch (token.Kind)
             {
+                case TokenKind.ServerVariable when declared is not null && token.Text[1] != '@' && !declared.Contains(token.Text):
+                    // SQL Server: a variable the batch does not declare is a parameter to ask for.
+                    markers.Add(new ParameterMarker(token.Text[1..], token.Start, token.Length));
+                    break;
                 case TokenKind.Parameter when token.Text == "?" && style.QuestionMark:
                     markers.Add(new ParameterMarker((++questionMarks).ToString(System.Globalization.CultureInfo.InvariantCulture), token.Start, 1) { IsPositional = true });
                     break;
@@ -86,6 +91,62 @@ public static partial class Parameters
 
         return [.. markers.OrderBy(m => m.Start)];
     }
+
+    /// <summary>
+    /// The @variables a T-SQL text declares: DECLARE @a int, @b TABLE (…), and the parameters of the procedure, function
+    /// or trigger it creates (the names before its AS). Names keep their @; comparison ignores case.
+    /// </summary>
+    public static IReadOnlySet<string> DeclaredVariables(string sql, SqlDialect dialect)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+        ArgumentNullException.ThrowIfNull(dialect);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var tokens = SqlLexer.Significant(sql, dialect);
+        var routine = tokens.Count > 2 && (tokens[0].Is("create") || tokens[0].Is("alter"))
+            && tokens.Take(4).Any(t => t.Is("procedure") || t.Is("proc") || t.Is("function"));
+        var depth = 0;
+        var declaring = false;
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            var token = tokens[i];
+            depth += token.IsSymbol("(") ? 1 : token.IsSymbol(")") ? -1 : 0;
+            if (routine && token.Is("as") && depth == 0 && !tokens[i - 1].Is("execute") && !tokens[i - 1].Is("exec"))
+            {
+                routine = false; // the body starts: its variables need DECLARE
+            }
+
+            if (token.Is("declare"))
+            {
+                declaring = true;
+                continue;
+            }
+
+            // DECLARE @a int = 1, @b int: a name right after DECLARE or after a comma at the DECLARE's level.
+            var listed = declaring && depth == 0 && (tokens[i - 1].Is("declare") || tokens[i - 1].IsSymbol(","));
+            if (token.Kind == TokenKind.ServerVariable && (listed || (routine && depth <= 1 && (tokens[i - 1].IsSymbol(",") || tokens[i - 1].IsSymbol("(") || tokens[i - 1].Is("returns") || IsRoutineName(tokens, i - 1)))))
+            {
+                names.Add(token.Text);
+            }
+            else if (declaring && depth == 0 && !token.IsSymbol(",") && TSqlStatementStart(token))
+            {
+                declaring = false;
+            }
+        }
+
+        return names;
+    }
+
+    /// <summary>The token is the (last part of the) name of the routine being created: the parameters follow it.</summary>
+    private static bool IsRoutineName(IReadOnlyList<Token> tokens, int index) =>
+        index >= 2 && tokens[index].Kind is TokenKind.Identifier or TokenKind.QuotedIdentifier && (tokens[index - 1].Is("procedure") || tokens[index - 1].Is("proc") || tokens[index - 1].Is("function") || tokens[index - 1].IsSymbol("."));
+
+    /// <summary>Words that end a DECLARE list (the next statement starts).</summary>
+    private static bool TSqlStatementStart(Token token) => token.IsSymbol(";") || (token.Kind == TokenKind.Keyword && DeclareEnders.Contains(token.Text));
+
+    private static readonly HashSet<string> DeclareEnders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "select", "set", "insert", "update", "delete", "if", "while", "begin", "exec", "execute", "print", "return", "open", "fetch", "with", "merge",
+    };
 
     /// <summary>Distinct parameter names in order of first use (what a "parameters" prompt asks for).</summary>
     public static IReadOnlyList<string> Names(IReadOnlyList<ParameterMarker> markers)
@@ -215,12 +276,16 @@ public sealed partial class ScriptVariables
         this[arguments[..equals].Trim()] = value;
     }
 
-    /// <summary>Replaces ${name} with variable values in code and inside string literals (not in comments); unknown names stay.</summary>
+    /// <summary>
+    /// Replaces ${name} with variable values in code and inside string literals (not in comments); unknown names stay.
+    /// In dialects with sqlcmd commands $(name) is a variable too (set with :setvar), which falls back to the environment
+    /// variable of that name, as in sqlcmd.
+    /// </summary>
     public string Expand(string sql, SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(sql);
         ArgumentNullException.ThrowIfNull(dialect);
-        if (!sql.Contains("${", StringComparison.Ordinal))
+        if (!sql.Contains("${", StringComparison.Ordinal) && !(dialect.SqlCmdCommands && sql.Contains("$(", StringComparison.Ordinal)))
         {
             return sql;
         }
@@ -230,8 +295,8 @@ public sealed partial class ScriptVariables
         {
             builder.Append(token.Kind switch
             {
-                TokenKind.Variable => _values.TryGetValue(token.Text[2..^1], out var value) ? value : token.Text,
-                TokenKind.String => VariableInText().Replace(token.Text, m => _values.TryGetValue(m.Groups[1].Value, out var inner) ? inner : m.Value),
+                TokenKind.Variable => Value(token.Text[2..^1], token.Text[1] == '(') ?? token.Text,
+                TokenKind.String => (dialect.SqlCmdCommands ? SqlCmdVariableInText() : VariableInText()).Replace(token.Text, m => Value(m.Value[2..^1], m.Value[1] == '(') ?? m.Value),
                 _ => token.Text,
             });
         }
@@ -239,6 +304,13 @@ public sealed partial class ScriptVariables
         return builder.ToString();
     }
 
-    [GeneratedRegex(@"\$\{([^}]+)\}")]
+    /// <summary>A variable's value; for a sqlcmd $(name), the environment's when the script has none; null when unknown.</summary>
+    private string? Value(string name, bool sqlCmd) =>
+        _values.TryGetValue(name, out var value) ? value : sqlCmd ? Environment.GetEnvironmentVariable(name) : null;
+
+    [GeneratedRegex(@"\$\{[^}]+\}")]
     private static partial Regex VariableInText();
+
+    [GeneratedRegex(@"\$\{[^}]+\}|\$\([^)]+\)")]
+    private static partial Regex SqlCmdVariableInText();
 }

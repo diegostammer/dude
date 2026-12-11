@@ -60,7 +60,7 @@ public sealed class MySqlServerUi : IAsyncLifetime
         }
 
         await DisposeAsync();
-        _container = new ContainerBuilder(image)
+        _container = await Containers.StartAsync(() => new ContainerBuilder(image)
             .WithName($"dude-test-my-gen-{Guid.NewGuid():N}"[..28])
             .WithEnvironment("MYSQL_ROOT_PASSWORD", Password)
             .WithEnvironment("MYSQL_DATABASE", "shop")
@@ -68,9 +68,8 @@ public sealed class MySqlServerUi : IAsyncLifetime
             .WithEnvironment("MARIADB_DATABASE", "shop")
             .WithCommand("--event-scheduler=ON", "--local-infile=1")
             .WithPortBinding(3306, true)
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(4))))
-            .Build();
-        await _container.StartAsync();
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(Containers.ReadyTimeout)))
+            .Build());
         Image = image;
         var version = (string)(await ScalarAsync("SELECT VERSION()"))!;
         Version = Version.Parse(version.Split('-')[0]);

@@ -122,6 +122,7 @@ public sealed class ServerControlTests
         windows.OptionsFile.ShouldEndWith("my.ini");
         var saved = windows with { Host = ControlHost.Ssh, SshHost = "h", SshPort = 2200, SshUser = "u", SshKey = "k", SshKnownHosts = "/kh", SshAcceptNewHostKeys = true };
         ServerControlSettings.FromDictionary(saved.ToDictionary(), ServerControlSettings.DefaultsFor(false)).ShouldBe(saved);
+        windows.ToDictionary()["sshAcceptNew"].ShouldBe("false");
         var fallback = ServerControlSettings.FromDictionary(new Dictionary<string, string> { ["host"] = "Nowhere", ["sshPort"] = "x", ["sshAcceptNew"] = "maybe" }, windows);
         fallback.ShouldBe(windows);
         Should.Throw<ArgumentNullException>(() => ServerControlSettings.FromDictionary(null!, windows));

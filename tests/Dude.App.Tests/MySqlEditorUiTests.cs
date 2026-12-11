@@ -370,6 +370,12 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         u.TypeInto(u.Find<TextBox>(T("Help.Search")), "nothing_like_this");
         u.Click(u.Find<Button>(T("Help.Find")));
         await Until(() => browser.Status == Loc("Help.NothingFound", "nothing_like_this"), "nothing found");
+
+        // A topic entry that names several topics leaves the list as it is.
+        var shown = browser.Entries.ToList();
+        browser.SelectedEntry = new Dude.App.Services.HelpEntry("CONCAT%", false);
+        await Until(() => browser.Status is null, "the topics found");
+        browser.Entries.ShouldBe(shown);
         u.Click(u.Find<Button>(T("Help.Contents")));
         await Until(() => browser.Location == "contents", "the contents");
         await h.Services.Connections.DisconnectAllAsync();
@@ -784,6 +790,7 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         u.Tap(T("Model.LoadObjects"));
         await Until(() => reverse.IsIdle && reverse.HasObjects, "the database's objects");
         u.Tap(T("Model.Import"));
+        await Until(() => reverse.IsIdle && model.Model.Schemas.Any(s => s.Name == "shop"), "the objects to be imported");
         var orders = model.Model.Schemas.Single(s => s.Name == "shop").Tables.Single(t => t.Name == "orders");
         u.ToggleExpanded(name); // the explorer's own "shop" out of the way
         u.HeaderTab(h, T("Model.Catalog"));
@@ -796,8 +803,14 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         u.Click(body);
         u.SelectAllAndType("UPDATE orders SET to");
         u.Press(PhysicalKey.Space, Ctrl);
-        SqlCompletionList(body).Items.OfType<Dude.Sql.Completion.CompletionItem>().Select(i => i.Label).ShouldContain("total");
-        u.Press(PhysicalKey.Enter);
+        var suggestions = SqlCompletionList(body);
+        var total = suggestions.Items.OfType<Dude.Sql.Completion.CompletionItem>().Select(i => i.Label).ToList().IndexOf("total");
+        total.ShouldBeGreaterThanOrEqualTo(0);
+
+        // A suggestion clicked goes in too.
+        suggestions.ScrollIntoView(total);
+        Harness.Pump();
+        u.Click(suggestions.ContainerFromIndex(total)!);
         body.Text.ShouldBe("UPDATE orders SET total");
         await h.Services.Connections.DisconnectAllAsync();
     }

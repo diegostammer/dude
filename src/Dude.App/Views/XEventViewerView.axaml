@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.XEventViewerView"
+             x:DataType="vm:XEventViewerViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <CheckBox Content="{l:Tr XEvents.Watching}" IsChecked="{Binding Watching}" IsVisible="{Binding IsLive}" AutomationProperties.Name="{l:Tr XEvents.Watching}" />
+        <Button Content="{l:Tr XEvents.StopSession}" Command="{Binding StopSessionCommand}" IsVisible="{Binding IsLive}" AutomationProperties.Name="{l:Tr XEvents.StopSession}" />
+        <Button Content="{l:Tr XEvents.Clear}" Command="{Binding ClearEventsCommand}" AutomationProperties.Name="{l:Tr XEvents.Clear}" />
+        <Button Content="{l:Tr XEvents.Export}" Command="{Binding ExportCsvCommand}" AutomationProperties.Name="{l:Tr XEvents.Export}" />
+        <Button Content="{l:Tr XEvents.SaveToTable}" Command="{Binding SaveToTableCommand}" AutomationProperties.Name="{l:Tr XEvents.SaveToTable}" />
+        <Button Content="{l:Tr XEvents.Replay}" Command="{Binding ReplayCommand}" AutomationProperties.Name="{l:Tr XEvents.Replay}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </WrapPanel>
+    </Border>
+    <Grid ColumnDefinitions="270,4,*">
+      <ScrollViewer>
+        <StackPanel Margin="6" Spacing="6">
+          <TextBlock Text="{l:Tr XEvents.Columns}" FontWeight="SemiBold" />
+          <ScrollViewer MaxHeight="220">
+            <ItemsControl ItemsSource="{Binding Columns}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RoleChoice">
+                  <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}"><TextBlock Text="{Binding Name}" /></CheckBox>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <ComboBox ItemsSource="{Binding ColumnNames}" SelectedItem="{Binding MergeFirst}" HorizontalAlignment="Stretch" PlaceholderText="{l:Tr XEvents.MergeFirst}"
+                    AutomationProperties.Name="{l:Tr XEvents.MergeFirst}" />
+          <ComboBox ItemsSource="{Binding ColumnNames}" SelectedItem="{Binding MergeSecond}" HorizontalAlignment="Stretch" PlaceholderText="{l:Tr XEvents.MergeSecond}"
+                    AutomationProperties.Name="{l:Tr XEvents.MergeSecond}" />
+          <TextBox Text="{Binding MergeName}" PlaceholderText="{l:Tr XEvents.MergeName}" AutomationProperties.Name="{l:Tr XEvents.MergeName}" />
+          <Button Content="{l:Tr XEvents.Merge}" Command="{Binding MergeColumnsCommand}" AutomationProperties.Name="{l:Tr XEvents.Merge}" />
+
+          <TextBlock Text="{l:Tr XEvents.Filters}" FontWeight="SemiBold" Margin="0,8,0,0" />
+          <ComboBox ItemsSource="{Binding ColumnNames}" SelectedItem="{Binding FilterColumn}" HorizontalAlignment="Stretch" PlaceholderText="{l:Tr XEvents.Field}"
+                    AutomationProperties.Name="{l:Tr XEvents.FilterColumn}" />
+          <ComboBox ItemsSource="{x:Static vm:XEventViewerViewModel.Operators}" SelectedItem="{Binding FilterOperator}" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{l:Tr XEvents.FilterOperator}" />
+          <TextBox Text="{Binding FilterValue}" PlaceholderText="{l:Tr XEvents.FilterValue}" AutomationProperties.Name="{l:Tr XEvents.FilterValue}" />
+          <WrapPanel ItemSpacing="6">
+            <Button Content="{l:Tr XEvents.AddFilter}" Command="{Binding AddFilterCommand}" AutomationProperties.Name="{l:Tr XEvents.AddFilter}" />
+            <Button Content="{l:Tr XEvents.ClearFilters}" Command="{Binding ClearFiltersCommand}" AutomationProperties.Name="{l:Tr XEvents.ClearFilters}" />
+          </WrapPanel>
+          <ItemsControl ItemsSource="{Binding Filters}" />
+
+          <TextBlock Text="{l:Tr XEvents.Grouping}" FontWeight="SemiBold" Margin="0,8,0,0" />
+          <ComboBox ItemsSource="{Binding ColumnNames}" SelectedItem="{Binding GroupBy}" HorizontalAlignment="Stretch" PlaceholderText="{l:Tr XEvents.GroupBy}"
+                    AutomationProperties.Name="{l:Tr XEvents.GroupBy}" />
+          <ComboBox ItemsSource="{x:Static vm:XEventViewerViewModel.Aggregates}" SelectedItem="{Binding Aggregate}" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{l:Tr XEvents.Aggregate}" />
+          <ComboBox ItemsSource="{Binding ColumnNames}" SelectedItem="{Binding AggregateColumn}" HorizontalAlignment="Stretch" PlaceholderText="{l:Tr XEvents.AggregateColumn}"
+                    AutomationProperties.Name="{l:Tr XEvents.AggregateColumn}" />
+          <Button Content="{l:Tr XEvents.Ungroup}" Command="{Binding UngroupCommand}" IsEnabled="{Binding IsGrouped}" AutomationProperties.Name="{l:Tr XEvents.Ungroup}" />
+
+          <TextBlock Text="{l:Tr XEvents.FindAndBookmarks}" FontWeight="SemiBold" Margin="0,8,0,0" />
+          <TextBox Text="{Binding FindText}" PlaceholderText="{l:Tr XEvents.Find}" AutomationProperties.Name="{l:Tr XEvents.Find}" />
+          <WrapPanel ItemSpacing="6" LineSpacing="4">
+            <Button Content="{l:Tr XEvents.FindNext}" Command="{Binding FindNextCommand}" AutomationProperties.Name="{l:Tr XEvents.FindNext}" />
+            <Button Content="{l:Tr XEvents.Bookmark}" Command="{Binding ToggleBookmarkCommand}" AutomationProperties.Name="{l:Tr XEvents.Bookmark}" />
+            <Button Content="{l:Tr XEvents.PreviousBookmark}" Command="{Binding PreviousBookmarkCommand}" AutomationProperties.Name="{l:Tr XEvents.PreviousBookmark}" />
+            <Button Content="{l:Tr XEvents.NextBookmark}" Command="{Binding NextBookmarkCommand}" AutomationProperties.Name="{l:Tr XEvents.NextBookmark}" />
+            <Button Content="{l:Tr Activity.ShowPlan}" Command="{Binding ShowPlanCommand}" IsEnabled="{Binding HasPlan}" AutomationProperties.Name="{l:Tr Activity.ShowPlan}" />
+          </WrapPanel>
+        </StackPanel>
+      </ScrollViewer>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+      <Grid Grid.Column="2" RowDefinitions="*,4,220">
+        <c:TextTableGrid x:Name="Events" Table="{Binding Table}" SelectedIndex="{Binding SelectedIndex}" SelectionMode="Single" AutomationProperties.Name="{l:Tr XEvents.Events}" />
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+        <Grid Grid.Row="2" ColumnDefinitions="*,4,*">
+          <c:TextTableGrid Table="{Binding Details}" AutomationProperties.Name="{l:Tr XEvents.Details}" />
+          <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+          <DockPanel Grid.Column="2" IsVisible="{Binding IsLive}">
+            <TextBlock DockPanel.Dock="Top" Text="{l:Tr XEvents.Counters}" FontWeight="SemiBold" Margin="4,2" />
+            <c:TextTableGrid x:Name="Counters" Table="{Binding CountersTable}" SelectedIndex="{Binding SelectedSample}" SelectionMode="Single"
+                             AutomationProperties.Name="{l:Tr XEvents.Counters}" />
+          </DockPanel>
+        </Grid>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</UserControl>

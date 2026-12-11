@@ -88,4 +88,96 @@ public class ToolCommandsTests
         (await Export(commands)).ShouldStartWith(Dude.App.Localization.Loc.Instance.Format("Export.Refused.OutsideAllowedFolders", allowed));
         File.Exists(Path.Combine(confined.Root, "elsewhere.csv")).ShouldBeFalse();
     }
+
+    [AvaloniaFact]
+    public async Task Import_and_copy_steps_on_a_scripted_server()
+    {
+        var driver = new ScriptedDriver();
+        using var h = new Harness(s => s.Drivers.Register(driver));
+        DataSource Saved(string name, bool refused = false) => h.Services.DataSources.Save(new DataSource
+        {
+            Name = name,
+            DriverId = "scripted",
+            Host = "localhost",
+            PasswordSource = PasswordSource.None,
+            Restrictions = new ConnectionRestrictions { NoImport = refused },
+        });
+        var source = Saved("Here");
+        var refusedSource = Saved("Refused", refused: true);
+        Saved("Other");
+        await using var session = await driver.OpenAsync(new Sdk.Connections.ConnectionSettings { DriverId = "scripted" }, Ct);
+        ClientCommandContext On(DataSource? at) => new(session, driver.Dialect, h.Root, at);
+        var commands = new ToolCommands(h.Services);
+        async Task<ClientCommandResult> Run(string command, string arguments, DataSource? at = null) => await commands.RunAsync(command, arguments, On(at ?? source), Ct);
+
+        // A data source that refuses imports; then no step named, and steps before "@import on" (also without a data source).
+        (await Run("import", "on", refusedSource)).Failed.ShouldBeTrue();
+        (await Run("import", "")).Failed.ShouldBeTrue();
+        foreach (var step in new[] { "x", "of", "sat", "ofX", "parsa", "targat", "executa", "unknown!" })
+        {
+            (await Run("import", step)).Message.ShouldBe(Dude.App.Localization.Loc.Instance.Format("Script.CommandUnknown", "import", step));
+        }
+
+        foreach (var step in new[] { "set", "parse", "target", "execute" })
+        {
+            (await commands.RunAsync("import", step, On(null), Ct)).Failed.ShouldBeTrue(step);
+        }
+
+        // An Excel file written by @export, read back; CSV with a delimiter, an empty one and none; columns mapped by name.
+        await Run("export", "on");
+        await Run("export", "set Filename=\"rows.xlsx\"");
+        await Export(commands);
+        await Run("export", "set Filename=\"more.csv\" AppendFile=true");
+        await Export(commands);
+        await Export(commands);
+        (await File.ReadAllLinesAsync(Path.Combine(h.Root, "more.csv"), Ct)).Length.ShouldBeGreaterThan(3, "appended");
+        await Run("export", "off");
+        await File.WriteAllTextAsync(Path.Combine(h.Root, "semi.csv"), "x;y\n1;2\n", Ct);
+        await File.WriteAllTextAsync(Path.Combine(h.Root, "comma.csv"), "x,y\n1,2\n", Ct);
+        await Run("import", "on");
+        foreach (var (file, delimiter) in new[] { ("rows.xlsx", ""), ("comma.csv", ""), ("semi.csv", " CsvColumnDelimiter=\";\""), ("comma.csv", " CsvColumnDelimiter=\"\"") })
+        {
+            await Run("import", $"set ImportSource=\"{file}\"{delimiter}");
+            var parsed = await Run("import", "parse");
+            parsed.Failed.ShouldBeFalse(parsed.Message);
+            parsed.Message!.ShouldContain(Path.Combine(h.Root, file));
+        }
+
+        (await Run("import", "target Table=\"t\" ColumnMapping=\"x=a, y\"")).Message!.ShouldContain("y → y");
+        (await Run("import", "execute")).Failed.ShouldBeFalse();
+        await Run("import", "off");
+
+        // @copy: rows read from the source table, into this server or another, under the same or other names; refused
+        // where imports are; a failing insert is reported; cancelled, the other server's connection is closed.
+        driver.Results = sql => sql.StartsWith("SELECT", StringComparison.Ordinal)
+            ? [new ResultSetStarted(0, [new ColumnInfo { Ordinal = 0, Name = "id", TypeName = "int" }]), new RowsChunk(0, [[1], [2]])]
+            : [];
+        (await Run("copy", "table SourceTable=\"t\"", refusedSource)).Failed.ShouldBeTrue();
+        (await Run("copy", "table SourceTable=\"t\" TargetConnection=\"Refused\"")).Failed.ShouldBeTrue();
+        (await commands.RunAsync("copy", "table SourceSchema=\"s\" SourceTable=\"t\" TargetTable=\"u\"", On(null), Ct)).Failed.ShouldBeFalse();
+        (await Run("copy", "table SourceSchema=\"s\" SourceTable=\"t\" TargetConnection=\"Other\"")).Message!.ShouldContain("Other: ");
+        (await Run("copy", "table SourceTable=\"t\" TargetConnection=\"Other\" TargetSchema=\"z\"")).Failed.ShouldBeFalse();
+        driver.Results = sql => sql.StartsWith("SELECT", StringComparison.Ordinal)
+            ? [new ResultSetStarted(0, [new ColumnInfo { Ordinal = 0, Name = "id", TypeName = "int" }]), new RowsChunk(0, [[1]])]
+            : sql.StartsWith("INSERT", StringComparison.Ordinal) ? [new RequestCompleted(TimeSpan.Zero, new ServerMessage(MessageSeverity.Error, "denied"), false)] : [];
+        (await Run("copy", "table SourceTable=\"t\"")).Message!.ShouldContain("denied");
+        (await Run("copy", "table SourceTable=\"t\" TargetConnection=\"Other\"")).Message!.ShouldContain("denied");
+
+        using var cancel = new CancellationTokenSource();
+        driver.Results = sql => sql.StartsWith("SELECT", StringComparison.Ordinal)
+            ? [new ResultSetStarted(0, [new ColumnInfo { Ordinal = 0, Name = "id", TypeName = "int" }]), new RowsChunk(0, [[1]])]
+            : [];
+        driver.OnExecute = (sql, _) =>
+        {
+            if (sql.StartsWith("INSERT", StringComparison.Ordinal))
+            {
+                cancel.Cancel();
+                throw new OperationCanceledException(cancel.Token);
+            }
+
+            return Task.CompletedTask;
+        };
+        await Should.ThrowAsync<OperationCanceledException>(() => commands.RunAsync("copy", "table SourceTable=\"t\" TargetConnection=\"Other\"", On(source), cancel.Token));
+        await Should.ThrowAsync<OperationCanceledException>(() => commands.RunAsync("copy", "table SourceTable=\"t\"", On(source), CancellationToken.None));
+    }
 }

@@ -27,18 +27,20 @@ public class MySqlCertificateWizardUiTests
     /// <summary>A server with the wizard's server certificate, and an account that must present a client certificate named <see cref="Account"/>.</summary>
     private static async Task<IContainer> StartServerAsync(GeneratedCertificatesFiles files)
     {
-        var container = new ContainerBuilder(Image)
+        var ca = await File.ReadAllBytesAsync(files.Ca, TestContext.Current.CancellationToken);
+        var certificate = await File.ReadAllBytesAsync(files.ServerCertificate, TestContext.Current.CancellationToken);
+        var key = await File.ReadAllBytesAsync(files.ServerKey, TestContext.Current.CancellationToken);
+        var container = await Containers.StartAsync(() => new ContainerBuilder(Image)
             .WithName($"dude-test-my-tls-{Guid.NewGuid():N}"[..24])
             .WithEnvironment("MYSQL_ROOT_PASSWORD", RootPassword)
             .WithEnvironment("MARIADB_ROOT_PASSWORD", RootPassword)
             .WithPortBinding(3306, true)
-            .WithResourceMapping(await File.ReadAllBytesAsync(files.Ca), FilePath.Of("/tls/ca.pem"))
-            .WithResourceMapping(await File.ReadAllBytesAsync(files.ServerCertificate), FilePath.Of("/tls/server-cert.pem"))
-            .WithResourceMapping(await File.ReadAllBytesAsync(files.ServerKey), FilePath.Of("/tls/server-key.pem"))
+            .WithResourceMapping(ca, FilePath.Of("/tls/ca.pem"))
+            .WithResourceMapping(certificate, FilePath.Of("/tls/server-cert.pem"))
+            .WithResourceMapping(key, FilePath.Of("/tls/server-key.pem"))
             .WithCommand("--skip-name-resolve", "--ssl-ca=/tls/ca.pem", "--ssl-cert=/tls/server-cert.pem", "--ssl-key=/tls/server-key.pem")
-            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(4))))
-            .Build();
-        await container.StartAsync(TestContext.Current.CancellationToken);
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(Containers.ReadyTimeout)))
+            .Build(), TestContext.Current.CancellationToken);
         await using var root = new MySqlConnection(Root(container));
         await root.OpenAsync(TestContext.Current.CancellationToken);
         await using var create = new MySqlCommand(

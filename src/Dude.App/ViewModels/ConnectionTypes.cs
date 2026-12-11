@@ -70,6 +70,7 @@ public sealed partial class ConnectionTypesViewModel : DudeDocument
     [ObservableProperty] public partial double WatermarkSize { get; set; } = 44;
     [ObservableProperty] public partial string WatermarkColor { get; set; } = string.Empty;
     [ObservableProperty] public partial string IdleTransactionMinutes { get; set; } = "0";
+    [ObservableProperty] public partial string IdleDisconnectMinutes { get; set; } = "0";
 
     /// <summary>The type the data sources of a deleted type move to.</summary>
     [ObservableProperty] public partial string? Replacement { get; set; }
@@ -102,6 +103,7 @@ public sealed partial class ConnectionTypesViewModel : DudeDocument
         WatermarkSize = type.WatermarkSize;
         WatermarkColor = type.WatermarkColor ?? string.Empty;
         IdleTransactionMinutes = type.IdleTransactionMinutes.ToString(CultureInfo.InvariantCulture);
+        IdleDisconnectMinutes = type.IdleDisconnectMinutes.ToString(CultureInfo.InvariantCulture);
         ResetReplacement();
         if (!_loading)
         {
@@ -162,7 +164,8 @@ public sealed partial class ConnectionTypesViewModel : DudeDocument
             return;
         }
 
-        if (!int.TryParse(IdleTransactionMinutes, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minutes) || minutes < 0)
+        if (!int.TryParse(IdleTransactionMinutes, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minutes) || minutes < 0
+            || !int.TryParse(IdleDisconnectMinutes, NumberStyles.Integer, CultureInfo.InvariantCulture, out var idle) || idle < 0)
         {
             Fail(Loc.Instance["Types.BadMinutes"]);
             return;
@@ -183,6 +186,7 @@ public sealed partial class ConnectionTypesViewModel : DudeDocument
                     WatermarkSize = Math.Clamp(WatermarkSize, 12, 200),
                     WatermarkColor = WatermarkColor.Trim().Length == 0 ? null : WatermarkColor.Trim().ToUpperInvariant(),
                     IdleTransactionMinutes = minutes,
+                    IdleDisconnectMinutes = idle,
                 },
                 item.Name);
             Selected = Types.FirstOrDefault(t => t.Name == saved.Name);

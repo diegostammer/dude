@@ -225,7 +225,7 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
 
             System.IO.Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
             _rows = System.Threading.Channels.Channel.CreateUnbounded<object?[]>();
-            _stream = new FileStream(_file, plan.Append ? FileMode.Append : FileMode.Create, FileAccess.Write);
+            _stream = plan.Append ? new FileStream(_file, FileMode.Append, FileAccess.Write) : new FileStream(_file, FileMode.Create, FileAccess.ReadWrite); // an Excel workbook is read back while written
             _writer = RowExporter.WriteAsync(_stream, columns, _rows.Reader.ReadAllAsync(), plan.Options, plan.Dialect);
         }
 
@@ -271,6 +271,11 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
 
         var args = ClientCommandArguments.Parse(arguments);
         var step = args.Words.FirstOrDefault()?.ToLowerInvariant();
+        if (_import is null && step is "set" or "parse" or "target" or "execute")
+        {
+            return Failed(Loc.Instance.Format("Script.CommandNeeds", "@import " + step, "@import on"));
+        }
+
         switch (step)
         {
             case "on":
@@ -279,8 +284,6 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
             case "off":
                 _import = null;
                 return Done(Loc.Instance["Script.ImportOff"]);
-            case "set" or "parse" or "target" or "execute" when _import is null:
-                return Failed(Loc.Instance.Format("Script.CommandNeeds", "@import " + step, "@import on"));
             case "set" when args["ImportSource"] is null && _import!.Settings is null:
                 return Failed(Loc.Instance.Format("Script.CommandMissing", "@import set", "ImportSource"));
             case "set":
@@ -329,7 +332,7 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
         var header = settings.Number("HeaderStartRow", 1) > 0;
         if (format is "xlsx" or "xls" or "xlsm" or "excel")
         {
-            await using var stream = File.OpenRead(file);
+            using var stream = File.OpenRead(file);
             return TabularReaders.ReadXlsx(stream, settings["ExcelSheetName"], header);
         }
 
@@ -430,36 +433,27 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
 
         var kept = columns.Where(c => !excluded.Contains(c.Name)).ToList();
         var data = new TabularData([.. kept.Select(c => c.Name)], [.. rows.Select(r => kept.Select(c => r[c.Ordinal]).ToArray())]);
-        Connection? connection = null;
-        try
-        {
-            if (target is not null)
-            {
-                connection = await services.Connections.OpenAsync(target, services.DataSources, scripted: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
 
-            var session = connection?.Session ?? context.Session;
-            var dialect = target is null ? context.Dialect : services.Drivers.Get(target.DriverId).Dialect;
-            var to = new TableRef(args["TargetSchema"] ?? (target is null ? from.Schema : null), args["TargetTable"] ?? sourceTable);
-            var plan = new ImportPlan
-            {
-                Target = to,
-                Columns = [.. data.Columns.Select(c => new ColumnMapping(c, c))],
-                CreateTableSql = TypeInference.CreateTable(to, data.Columns, [.. kept.Select(c => TypeMapping.Translate(c, context.Dialect, dialect))], dialect),
-                BatchSize = args.Number("BatchSize", 1000),
-                SingleTransaction = session.TransactionStatus == TransactionStatus.Idle,
-            };
-            var result = await ImportRunner.RunAsync(session, dialect, data, plan, cancellationToken: cancellationToken).ConfigureAwait(false);
-            return result.Completed
-                ? Done(Loc.Instance.Format("Script.Copied", result.Imported, from.ToSql(context.Dialect), (target is null ? string.Empty : target.Name + ": ") + to.ToSql(dialect)))
-                : Failed(Loc.Instance.Format("Script.CommandFailed", "copy", string.Join("; ", result.Errors.Select(e => e.Message))));
-        }
-        finally
+        // The rows go into the named data source, on a connection of its own (closed once they are copied), or into the
+        // console's own session.
+        await using var connection = target is null
+            ? null
+            : await services.Connections.OpenAsync(target, services.DataSources, scripted: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        var session = connection?.Session ?? context.Session;
+        var dialect = target is null ? context.Dialect : services.Drivers.Get(target.DriverId).Dialect;
+        var to = new TableRef(args["TargetSchema"] ?? (target is null ? from.Schema : null), args["TargetTable"] ?? sourceTable);
+        var plan = new ImportPlan
         {
-            if (connection is not null)
-            {
-                await connection.DisposeAsync().ConfigureAwait(false);
-            }
-        }
+            Target = to,
+            Columns = [.. data.Columns.Select(c => new ColumnMapping(c, c))],
+            CreateTableSql = TypeInference.CreateTable(to, data.Columns, [.. kept.Select(c => TypeMapping.Translate(c, context.Dialect, dialect))], dialect),
+            BatchSize = args.Number("BatchSize", 1000),
+            SingleTransaction = session.TransactionStatus == TransactionStatus.Idle,
+        };
+        var result = await ImportRunner.RunAsync(session, dialect, data, plan, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return result.Completed
+            ? Done(Loc.Instance.Format("Script.Copied", result.Imported, from.ToSql(context.Dialect), (target is null ? string.Empty : target.Name + ": ") + to.ToSql(dialect)))
+            : Failed(Loc.Instance.Format("Script.CommandFailed", "copy", string.Join("; ", result.Errors.Select(e => e.Message))));
     }
 }

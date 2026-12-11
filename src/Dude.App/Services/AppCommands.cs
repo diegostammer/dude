@@ -62,6 +62,7 @@ public static class AppCommands
         Add(CommandIds.PreviousTab, "Cmd.PreviousTab", "Cat.Window", m => m.Factory.CycleTab(-1));
         Add(CommandIds.MoveTabLeft, "Cmd.MoveTabLeft", "Cat.Window", m => m.Factory.MoveTab(-1), "reorder");
         Add(CommandIds.MoveTabRight, "Cmd.MoveTabRight", "Cat.Window", m => m.Factory.MoveTab(1), "reorder");
+        Add(CommandIds.SortTabs, "Cmd.SortTabs", "Cat.Window", m => m.Factory.SortTabs(), "order", "alphabetical");
         Add(CommandIds.SplitRight, "Cmd.SplitRight", "Cat.Window", m => m.Factory.Split(DockOperation.Right), "side by side", "group");
         Add(CommandIds.SplitDown, "Cmd.SplitDown", "Cat.Window", m => m.Factory.Split(DockOperation.Bottom), "group");
         Add(CommandIds.FloatTab, "Cmd.FloatTab", "Cat.Window", m => m.Factory.Float(), "detach", "undock", "window");
@@ -116,7 +117,7 @@ public static class AppCommands
         services.Commands.Register(new CommandDefinition(CommandIds.GoToLine, loc["Cmd.GoToLine"], loc["Cat.File"], () => active().PromptGoToLine())
         {
             Keywords = ["line number", "column", "jump"],
-            CanExecute = () => active().Factory.ActiveDocument is FileDocumentViewModel,
+            CanExecute = () => active().Factory.ActiveDocument is FileDocumentViewModel or QueryConsoleViewModel,
         });
         services.Commands.Register(new CommandDefinition(CommandIds.CopyLink, loc["Cmd.CopyLink"], loc["Cat.Database"], () => active().CopyLink(includeHost: true))
         {
@@ -156,6 +157,7 @@ public static class AppCommands
         ConsoleCommands.Register(services, active);
         RegisterQuickLists(services, active);
         RunConfigurationRunner.RegisterCommands(services, active);
+        SqlProjectCommands.Register(services, active);
     }
 
     /// <summary>(Re)registers one command per quick list so each can be found and bound to a shortcut.</summary>

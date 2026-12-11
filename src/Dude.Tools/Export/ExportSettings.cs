@@ -27,7 +27,7 @@ public static partial class ExportSettings
     {
         ArgumentNullException.ThrowIfNull(options);
         return JsonSerializer.Serialize(
-            new Saved(options.Format, options.Delimiter, options.Quoting, options.Header, options.NullText, options.LineEnding, options.ByteOrderMark, options.Encoding.WebName, options.DateTimeFormat, options.Binary, options.Pretty, options.RowsPerInsert),
+            new Saved(options.Format, options.Delimiter, options.Quoting, options.Header, options.NullText, options.LineEnding, options.ByteOrderMark, options.Encoding.WebName, options.DateTimeFormat, options.Binary, options.Pretty, options.RowsPerInsert, options.NumberFormat),
             Json);
     }
 
@@ -52,6 +52,7 @@ public static partial class ExportSettings
                     Binary = saved.Binary,
                     Pretty = saved.Pretty,
                     RowsPerInsert = Math.Max(1, saved.RowsPerInsert),
+                    NumberFormat = saved.NumberFormat,
                 }
                 : null;
         }
@@ -99,5 +100,6 @@ public static partial class ExportSettings
         string? DateTimeFormat,
         BinaryFormat Binary,
         bool Pretty,
-        int RowsPerInsert);
+        int RowsPerInsert,
+        string? NumberFormat = null);
 }

@@ -134,6 +134,22 @@ public class ConsoleExecutionTests : IDisposable
         s.Execution.ClearOutput.ShouldBeFalse();
         s.Execution.NewResultTab.ShouldBeFalse();
         s.Execution.ActivateOutput.ShouldBe(OutputActivation.ErrorsAndNoResults);
+        (s.Execution.MaxHistoryEntries, s.Execution.HistoryDoubleClick, s.Execution.NotifyAfterSeconds, s.Execution.KillAfterCancelSeconds).ShouldBe((10000, HistoryAction.Open, 20, 0));
+        (s.Editor.CompletionOnTyping, s.Editor.ParameterInfoOnTyping, s.Editor.UnderlineErrors, s.Editor.SuggestionCase, s.Editor.IntelliSenseMaxKb, s.Editor.AskToSaveOnClose)
+            .ShouldBe((false, true, true, WordCase.AsIs, 1024, false));
+        (s.Editor.ShowLineNumbers, s.Editor.VirtualSpace, s.Editor.FastScrollMultiplier).ShouldBe((true, false, 5));
+        new AppearanceSettings().SyntaxColorOverrides.ShouldBeEmpty();
+
+        // The code style travels as JSON; its formatter options follow.
+        var style = new CodeStyleSettings { AliasStyle = AliasStyle.WithoutAs, RemoveBrackets = true, BreakBeforeOn = false, AlignAliases = true };
+        var copy = CodeStyleSettings.FromJson(style.ToJson());
+        (copy.AliasStyle, copy.RemoveBrackets, copy.BreakBeforeOn, copy.AlignAliases).ShouldBe((AliasStyle.WithoutAs, true, false, true));
+        style.ToJson().ShouldContain("\"aliasStyle\": \"WithoutAs\"");
+        var options = copy.ToFormatOptions();
+        (options.AliasStyle, options.Brackets, options.BreakBeforeOn, options.AlignAliases).ShouldBe((AliasStyle.WithoutAs, BracketStyle.Remove, false, true));
+        new CodeStyleSettings().ToFormatOptions().Brackets.ShouldBe(BracketStyle.AsIs);
+        Should.Throw<System.Text.Json.JsonException>(() => CodeStyleSettings.FromJson("null"));
+        Should.Throw<System.Text.Json.JsonException>(() => CodeStyleSettings.FromJson("[1]"));
         s.CodeStyle.ToFormatOptions().ShouldBe(new FormatOptions());
 
         s.Execution.OnError = ErrorPolicy.Continue;
@@ -266,6 +282,21 @@ public class ConsoleExecutionTests : IDisposable
 
         LocalHistory.Compare("a\nb\nc", "a\nc\nd").ShouldBe("  a\n- b\n  c\n+ d");
         LocalHistory.Compare("x", "y").ShouldBe("+ y\n- x");
+    }
+
+    [Fact]
+    [Feature("EDIT-0211")]
+    public void Changed_lines_mark_new_and_edited_lines_and_where_lines_were_removed()
+    {
+        LocalHistory.ChangedLines("a\nb\nc", "a\nb\nc").ShouldBeEmpty();
+        LocalHistory.ChangedLines("a\nb\nc", "a\nX\nc").Order().ShouldBe([1]);
+        LocalHistory.ChangedLines("a\nb\nc", "a\nc").Order().ShouldBe([1]); // the line after the gap
+        LocalHistory.ChangedLines("a\nb", "a").Order().ShouldBe([0]); // removed at the end: the last line
+        LocalHistory.ChangedLines("a", "a\nb\nc").Order().ShouldBe([1, 2]);
+        LocalHistory.ChangedLines("a\nb", "c", maxLines: 1).ShouldBeEmpty("too long to compare");
+        LocalHistory.ChangedLines("a", "b\nc", maxLines: 1).ShouldBeEmpty();
+        Should.Throw<ArgumentNullException>(() => LocalHistory.ChangedLines(null!, "a"));
+        Should.Throw<ArgumentNullException>(() => LocalHistory.ChangedLines("a", null!));
     }
 
     [Fact]

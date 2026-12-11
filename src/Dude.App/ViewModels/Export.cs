@@ -68,7 +68,7 @@ public sealed partial class ExportViewModel : DudeDocument
     public static IReadOnlyList<string> Encodings => ExportSettings.Encodings;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDelimited), nameof(IsDsv), nameof(IsSql), nameof(IsTextFile), nameof(HasPretty), nameof(HasHeader))]
+    [NotifyPropertyChangedFor(nameof(IsDelimited), nameof(IsDsv), nameof(IsSql), nameof(IsTextFile), nameof(HasPretty), nameof(HasHeader), nameof(IsExcel))]
     public partial ExportFormat Format { get; set; }
 
     public bool IsDelimited => Format is ExportFormat.Csv or ExportFormat.Tsv or ExportFormat.Dsv;
@@ -78,6 +78,16 @@ public sealed partial class ExportViewModel : DudeDocument
     public bool IsSql => Format == ExportFormat.SqlInsert;
 
     public bool IsTextFile => Format != ExportFormat.Xlsx;
+
+    /// <summary>The format is Excel's (its number format applies).</summary>
+    public bool IsExcel => Format == ExportFormat.Xlsx;
+
+    /// <summary>Excel's format of numeric cells ("#,##0.00"); empty keeps General.</summary>
+    [ObservableProperty]
+    public partial string NumberFormat { get; set; } = string.Empty;
+
+    /// <summary>Excel limits the last export went past.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentQueue<ExcelLimit> _limits = new();
 
     public bool HasPretty => Format is ExportFormat.Json or ExportFormat.Xml;
 
@@ -192,6 +202,7 @@ public sealed partial class ExportViewModel : DudeDocument
         Binary = options.Binary;
         Pretty = options.Pretty;
         RowsPerInsert = options.RowsPerInsert.ToString(CultureInfo.InvariantCulture);
+        NumberFormat = options.NumberFormat ?? string.Empty;
     }
 
     /// <summary>The options as chosen (null with a message when one is not valid).</summary>
@@ -223,6 +234,8 @@ public sealed partial class ExportViewModel : DudeDocument
             Binary = Binary,
             Pretty = Pretty,
             RowsPerInsert = perInsert,
+            NumberFormat = NumberFormat.Trim().Length == 0 ? null : NumberFormat.Trim(),
+            ExcelLimitReached = _limits.Enqueue,
             TableName = TableName.Length == 0 || _request.More.Count > 0 ? _request.Name : TableName,
         };
     }
@@ -236,7 +249,7 @@ public sealed partial class ExportViewModel : DudeDocument
     [RelayCommand]
     public async Task BrowseAsync()
     {
-        if (PickFile is not null && await PickFile(new FileChoice(Title ?? string.Empty, true, Path.GetFileName(FilePath), ["*" + ExportSettings.Extension(Format)])).ConfigureAwait(true) is { } path)
+        if (PickFile is not null && await PickFile(new FileChoice(Title, true, Path.GetFileName(FilePath), ["*" + ExportSettings.Extension(Format)])).ConfigureAwait(true) is { } path)
         {
             FilePath = path;
         }
@@ -309,7 +322,7 @@ public sealed partial class ExportViewModel : DudeDocument
         _task = _services.Tasks.Run(Loc.Instance.Format("Export.Task", _request.Name), async (progress, cancellationToken) =>
         {
             await using var file = File.Create(path);
-            var rows = Counted(selection is null ? _request.Rows(cancellationToken) : selection.ToAsyncEnumerable(), total, progress, cancellationToken);
+            var rows = Counted(selection is null ? _request.Rows(cancellationToken) : selection.ToAsyncEnumerable(), total, progress);
             long count;
             if (zip)
             {
@@ -322,9 +335,17 @@ public sealed partial class ExportViewModel : DudeDocument
                 count = await RowExporter.WriteAsync(file, _request.Columns, rows, options, dialect, cancellationToken).ConfigureAwait(false);
             }
 
-            Dispatcher.UIThread.Post(() => Finish(Loc.Instance.Format("Export.Done", count, path), false));
+            Dispatcher.UIThread.Post(() => Finish(Loc.Instance.Format("Export.Done", count, path) + Limits(), false));
         });
         _ = WatchAsync(_task, path);
+    }
+
+    /// <summary>The Excel limits the export went past, as sentences after its result (empty when none).</summary>
+    private string Limits()
+    {
+        var text = string.Concat(_limits.Distinct().Select(l => " " + Loc.Instance["Export.ExcelLimit." + l]));
+        _limits.Clear();
+        return text;
     }
 
     /// <summary>Writes each table to its own file, one after the other, in one background task.</summary>
@@ -370,20 +391,20 @@ public sealed partial class ExportViewModel : DudeDocument
     }
 
     /// <summary>Counts rows as they are written and reports progress (when the total is known) to the task and the dialog.</summary>
-    private async IAsyncEnumerable<object?[]> Counted(IAsyncEnumerable<object?[]> rows, long? total, IProgress<double> progress, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private IAsyncEnumerable<object?[]> Counted(IAsyncEnumerable<object?[]> rows, long? total, IProgress<double> progress)
     {
         long count = 0;
-        await foreach (var row in rows.WithCancellation(cancellationToken).ConfigureAwait(false))
+        return rows.Select(row =>
         {
-            yield return row;
-            count++;
-            if (total is > 0 && count % 100 == 0)
+            if (total is > 0 && ++count % 100 == 0)
             {
                 var done = Math.Min(1, (double)count / total.Value);
                 progress.Report(done);
                 Dispatcher.UIThread.Post(() => Progress = done);
             }
-        }
+
+            return row;
+        });
     }
 
     private async Task WatchAsync(BackgroundTask task, string path)
@@ -397,7 +418,7 @@ public sealed partial class ExportViewModel : DudeDocument
                 TryDelete(path);
                 break;
             case BackgroundTaskState.Failed:
-                Finish(task.Error ?? string.Empty, true);
+                Finish(task.Error!, true); // a failed task always has its error
                 break;
         }
     }

@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:v="using:Dude.App.Views"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.StorageBrowserView"
+             x:DataType="vm:StorageBrowserViewModel">
+  <StackPanel Spacing="4">
+    <Grid Classes="form" ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+      <TextBlock Text="{l:Tr Storage.Kind}" VerticalAlignment="Center" />
+      <ComboBox Grid.Column="1" ItemsSource="{Binding Kinds}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Kind}" MinWidth="260"
+                AutomationProperties.Name="{l:Tr Storage.Kind}" />
+      <TextBlock Grid.Row="1" Text="{l:Tr Storage.Auth}" VerticalAlignment="Center" IsVisible="{Binding IsAzure}" />
+      <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static vm:StorageBrowserViewModel.Auths}" SelectedValueBinding="{ReflectionBinding Value}"
+                SelectedValue="{Binding Auth}" MinWidth="260" IsVisible="{Binding IsAzure}" AutomationProperties.Name="{l:Tr Storage.Auth}" />
+      <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Spacing="4" IsVisible="{Binding UsesAccount}">
+        <v:AzureScopeView DataContext="{Binding Scope}" />
+        <WrapPanel ItemSpacing="8" LineSpacing="4">
+          <Button Content="{l:Tr Deploy.LoadSubscriptions}" Command="{Binding LoadSubscriptionsCommand}" AutomationProperties.Name="{l:Tr Deploy.LoadSubscriptions}" />
+          <TextBlock Text="{l:Tr Deploy.Subscription}" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding Subscriptions}" SelectedItem="{Binding Subscription}" MinWidth="260" AutomationProperties.Name="{l:Tr Deploy.Subscription}" />
+          <TextBlock Text="{l:Tr Storage.Account}" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding StorageAccounts}" SelectedItem="{Binding StorageAccount}" MinWidth="200" AutomationProperties.Name="{l:Tr Storage.StorageAccounts}" />
+        </WrapPanel>
+      </StackPanel>
+      <TextBlock Grid.Row="3" Text="{l:Tr Storage.Account}" VerticalAlignment="Center" IsVisible="{Binding IsAzure}" />
+      <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Account}" IsVisible="{Binding IsAzure}" AutomationProperties.Name="{l:Tr Storage.Account}" />
+      <TextBlock Grid.Row="4" Text="{l:Tr Storage.Suffix}" VerticalAlignment="Center" IsVisible="{Binding IsAzure}" />
+      <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Suffix}" IsVisible="{Binding IsAzure}" AutomationProperties.Name="{l:Tr Storage.Suffix}" />
+      <TextBlock Grid.Row="5" Text="{l:Tr Storage.Auth.AccountKey}" VerticalAlignment="Center" IsVisible="{Binding UsesKey}" />
+      <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding AccountKey}" PasswordChar="•" IsVisible="{Binding UsesKey}" AutomationProperties.Name="{l:Tr Storage.Auth.AccountKey}" />
+      <TextBlock Grid.Row="6" Text="{l:Tr Storage.Sas}" VerticalAlignment="Center" IsVisible="{Binding UsesSas}" />
+      <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Sas}" PasswordChar="•" IsVisible="{Binding UsesSas}" AutomationProperties.Name="{l:Tr Storage.Sas}" />
+      <TextBlock Grid.Row="7" Text="{l:Tr Storage.Endpoint}" VerticalAlignment="Center" IsVisible="{Binding IsS3}" />
+      <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Endpoint}" PlaceholderText="https://s3.example.com:9000" IsVisible="{Binding IsS3}" AutomationProperties.Name="{l:Tr Storage.Endpoint}" />
+      <TextBlock Grid.Row="8" Text="{l:Tr Aws.Region}" VerticalAlignment="Center" IsVisible="{Binding IsS3}" />
+      <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding Region}" IsVisible="{Binding IsS3}" AutomationProperties.Name="{l:Tr Aws.Region}" />
+      <TextBlock Grid.Row="9" Text="{l:Tr Aws.AccessKeyId}" VerticalAlignment="Center" IsVisible="{Binding IsS3}" />
+      <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding AccessKey}" IsVisible="{Binding IsS3}" AutomationProperties.Name="{l:Tr Aws.AccessKeyId}" />
+      <TextBlock Grid.Row="10" Text="{l:Tr Aws.SecretKey}" VerticalAlignment="Center" IsVisible="{Binding IsS3}" />
+      <TextBox Grid.Row="10" Grid.Column="1" Text="{Binding SecretKey}" PasswordChar="•" IsVisible="{Binding IsS3}" AutomationProperties.Name="{l:Tr Aws.SecretKey}" />
+      <TextBlock Grid.Row="11" Text="{l:Tr Backup.Container}" VerticalAlignment="Center" />
+      <WrapPanel Grid.Row="11" Grid.Column="1" ItemSpacing="6" LineSpacing="4">
+        <TextBox Text="{Binding Container}" MinWidth="200" IsVisible="{Binding UsesSas}" AutomationProperties.Name="{l:Tr Storage.ContainerName}" />
+        <ComboBox ItemsSource="{Binding Containers}" SelectedItem="{Binding Container}" MinWidth="200" AutomationProperties.Name="{l:Tr Backup.Container}" />
+        <Button Content="{l:Tr AzureX.Connect}" Command="{Binding ConnectCommand}" Classes="accent" AutomationProperties.Name="{l:Tr Storage.Connect}" />
+        <Button Content="{l:Tr Storage.NewContainer}" Command="{Binding NewContainerCommand}" IsEnabled="{Binding IsConnected}" AutomationProperties.Name="{l:Tr Storage.NewContainer}" />
+        <Button Content="{l:Tr Monitor.Refresh}" Command="{Binding RefreshItemsCommand}" IsEnabled="{Binding HasContainer}" AutomationProperties.Name="{l:Tr Storage.RefreshBlobs}" />
+      </WrapPanel>
+    </Grid>
+    <WrapPanel ItemSpacing="6" LineSpacing="4" IsVisible="{Binding ShowCredential}">
+      <TextBlock Text="{l:Tr Storage.Credential}" Width="200" VerticalAlignment="Center" />
+      <ComboBox ItemsSource="{Binding CredentialKinds}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding CredentialKind}" MinWidth="220"
+                AutomationProperties.Name="{l:Tr Storage.Credential}" />
+      <TextBlock Text="{l:Tr Storage.SasDays}" VerticalAlignment="Center" IsVisible="{Binding NeedsSasDays}" />
+      <TextBox Text="{Binding SasDays}" Width="80" IsVisible="{Binding NeedsSasDays}" AutomationProperties.Name="{l:Tr Storage.SasDays}" />
+      <Button Content="{l:Tr Storage.CreateCredential}" Command="{Binding CreateCredentialCommand}" IsEnabled="{Binding HasContainer}" AutomationProperties.Name="{l:Tr Storage.CreateCredential}" />
+    </WrapPanel>
+    <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" />
+    <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" MaxHeight="220" AutomationProperties.Name="{l:Tr Storage.Blobs}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:StorageItemRow">
+          <Grid ColumnDefinitions="Auto,*,110,150">
+            <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}" />
+            <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="2" Text="{Binding Size}" VerticalAlignment="Center" HorizontalAlignment="Right" Classes="muted" />
+            <TextBlock Grid.Column="3" Text="{Binding Modified}" VerticalAlignment="Center" Margin="12,0,0,0" Classes="muted" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </StackPanel>
+</UserControl>

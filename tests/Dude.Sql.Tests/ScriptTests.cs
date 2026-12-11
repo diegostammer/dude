@@ -382,6 +382,12 @@ public class ParameterTests
         Parameters.Find("SELECT :x", Dialects.Pg, new ParameterStyle { CustomPatterns = [":x"] }).Count.ShouldBe(1, "overlapping custom matches are ignored");
     }
 
+    /// <summary>A value whose text is null.</summary>
+    private sealed class Textless
+    {
+        public override string? ToString() => null;
+    }
+
     [Fact]
     [Feature("EXEC-0022", "EXEC-0026", "EXEC-0121")]
     public void Binds_and_inlines_values_including_lists()
@@ -397,6 +403,8 @@ public class ParameterTests
         var nullInString = Parameters.Find("SELECT ':n'", Dialects.Pg, new ParameterStyle { InsideStrings = true });
         Parameters.Inline("SELECT ':n'", nullInString, new Dictionary<string, object?> { ["n"] = null }, Dialects.Pg).ShouldBe("SELECT ''");
         Parameters.Bind("SELECT ':n'", nullInString, new Dictionary<string, object?> { ["n"] = null }, i => "?").Sql.ShouldBe("SELECT ''");
+        Parameters.Inline("SELECT ':n'", nullInString, new Dictionary<string, object?> { ["n"] = new Textless() }, Dialects.Pg).ShouldBe("SELECT ''", "a value without text");
+        Parameters.Bind("SELECT ':n'", nullInString, new Dictionary<string, object?> { ["n"] = new Textless() }, i => "?").Sql.ShouldBe("SELECT ''");
         Should.Throw<KeyNotFoundException>(() => Parameters.Bind(sql, markers, new Dictionary<string, object?>(), i => "?"));
         Should.Throw<ArgumentNullException>(() => Parameters.Bind(null!, markers, values, i => "?"));
         Should.Throw<ArgumentNullException>(() => Parameters.Bind(sql, null!, values, i => "?"));

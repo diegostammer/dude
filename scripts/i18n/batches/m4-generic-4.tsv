@@ -1,0 +1,60 @@
+@keys Design.Kind.synonym,Design.Field.definition,Design.Field.include,Design.Field.synonymFor,Design.Field.schemaBinding,Design.Field.online,Design.Action.rebuild,Design.Action.reorganize,Design.Action.updateStatistics
+en	Synonym	Definition	Included columns	For object	Schema binding	Online	Rebuild	Reorganize	Update statistics
+de	Synonym	Definition	Eingeschlossene Spalten	Für Objekt	Schemabindung	Online	Neu erstellen	Reorganisieren	Statistiken aktualisieren
+fr	Synonyme	Définition	Colonnes incluses	Pour l’objet	Liaison au schéma	En ligne	Reconstruire	Réorganiser	Mettre à jour les statistiques
+es	Sinónimo	Definición	Columnas incluidas	Para el objeto	Enlace de esquema	En línea	Recompilar	Reorganizar	Actualizar estadísticas
+it	Sinonimo	Definizione	Colonne incluse	Per l’oggetto	Associazione allo schema	Online	Ricostruisci	Riorganizza	Aggiorna statistiche
+pt-BR	Sinônimo	Definição	Colunas incluídas	Para o objeto	Associação ao esquema	Online	Recriar	Reorganizar	Atualizar estatísticas
+pt-PT	Sinónimo	Definição	Colunas incluídas	Para o objeto	Associação ao esquema	Online	Reconstruir	Reorganizar	Atualizar estatísticas
+nl	Synoniem	Definitie	Opgenomen kolommen	Voor object	Schemabinding	Online	Opnieuw opbouwen	Reorganiseren	Statistieken bijwerken
+sv	Synonym	Definition	Inkluderade kolumner	För objekt	Schemabindning	Online	Bygg om	Omorganisera	Uppdatera statistik
+da	Synonym	Definition	Inkluderede kolonner	For objekt	Skemabinding	Online	Genopbyg	Reorganiser	Opdater statistik
+nb	Synonym	Definisjon	Inkluderte kolonner	For objekt	Skjemabinding	Online	Bygg på nytt	Omorganiser	Oppdater statistikk
+fi	Synonyymi	Määritelmä	Sisällytetyt sarakkeet	Kohteelle	Skeemasidonta	Online	Rakenna uudelleen	Järjestä uudelleen	Päivitä tilastot
+is	Samheiti	Skilgreining	Meðfylgjandi dálkar	Fyrir hlut	Skemabinding	Á netinu	Endurbyggja	Endurskipuleggja	Uppfæra tölfræði
+fo	Samheiti	Allýsing	Íroknaðar teigar	Fyri lut	Skipanarbinding	Á netinum	Endurbyggja	Endurskipa	Dagfør hagtøl
+pl	Synonim	Definicja	Kolumny dołączone	Dla obiektu	Powiązanie ze schematem	Online	Odbuduj	Reorganizuj	Aktualizuj statystyki
+cs	Synonymum	Definice	Zahrnuté sloupce	Pro objekt	Vazba na schéma	Online	Znovu sestavit	Reorganizovat	Aktualizovat statistiky
+sk	Synonymum	Definícia	Zahrnuté stĺpce	Pre objekt	Väzba na schému	Online	Znovu zostaviť	Reorganizovať	Aktualizovať štatistiky
+sl	Sinonim	Definicija	Vključeni stolpci	Za predmet	Vezava na shemo	Na spletu	Ponovno zgradi	Reorganiziraj	Posodobi statistiko
+hr	Sinonim	Definicija	Uključeni stupci	Za objekt	Vezanje uz shemu	Na mreži	Ponovno izgradi	Reorganiziraj	Ažuriraj statistiku
+bs	Sinonim	Definicija	Uključene kolone	Za objekat	Vezivanje za šemu	Na mreži	Ponovo izgradi	Reorganizuj	Ažuriraj statistiku
+sr-Cyrl	Синоним	Дефиниција	Укључене колоне	За објекат	Везивање за шему	На мрежи	Поново изгради	Реорганизуј	Ажурирај статистику
+mk	Синоним	Дефиниција	Вклучени колони	За објект	Врзување за шема	На мрежа	Повторно изгради	Реорганизирај	Ажурирај статистика
+bg	Синоним	Дефиниция	Включени колони	За обект	Обвързване със схема	Онлайн	Изгради наново	Реорганизирай	Обнови статистиката
+ru	Синоним	Определение	Включённые столбцы	Для объекта	Привязка к схеме	В сети	Перестроить	Реорганизовать	Обновить статистику
+uk	Синонім	Визначення	Включені стовпці	Для об’єкта	Прив’язка до схеми	Онлайн	Перебудувати	Реорганізувати	Оновити статистику
+be	Сінонім	Вызначэнне	Уключаныя слупкі	Для аб’екта	Прывязка да схемы	Анлайн	Перабудаваць	Рэарганізаваць	Абнавіць статыстыку
+et	Sünonüüm	Definitsioon	Kaasatud veerud	Objekti jaoks	Skeemiga sidumine	Võrgus	Ehita uuesti	Reorganiseeri	Värskenda statistikat
+lv	Sinonīms	Definīcija	Iekļautās kolonnas	Objektam	Saistīšana ar shēmu	Tiešsaistē	Pārbūvēt	Reorganizēt	Atjaunināt statistiku
+lt	Sinonimas	Apibrėžimas	Įtraukti stulpeliai	Objektui	Susiejimas su schema	Prisijungus	Perkurti	Pertvarkyti	Atnaujinti statistiką
+hu	Szinonima	Definíció	Belefoglalt oszlopok	Objektumhoz	Sémakötés	Online	Újraépítés	Átszervezés	Statisztika frissítése
+ro	Sinonim	Definiție	Coloane incluse	Pentru obiectul	Legare la schemă	Online	Reconstruiește	Reorganizează	Actualizează statisticile
+sq	Sinonim	Përkufizim	Kolona të përfshira	Për objektin	Lidhje me skemën	Në linjë	Rindërto	Riorganizo	Përditëso statistikat
+el	Συνώνυμο	Ορισμός	Συμπεριλαμβανόμενες στήλες	Για αντικείμενο	Δέσμευση σχήματος	Σε σύνδεση	Αναδόμηση	Αναδιοργάνωση	Ενημέρωση στατιστικών
+tr	Eş anlamlı	Tanım	Dahil edilen sütunlar	Nesne için	Şema bağlama	Çevrimiçi	Yeniden oluştur	Yeniden düzenle	İstatistikleri güncelle
+az	Sinonim	Tərif	Daxil edilmiş sütunlar	Obyekt üçün	Sxemə bağlama	Onlayn	Yenidən qur	Yenidən təşkil et	Statistikanı yenilə
+hy	Հոմանիշ	Սահմանում	Ներառված սյունակներ	Օբյեկտի համար	Սխեմային կապում	Առցանց	Վերակառուցել	Վերակազմակերպել	Թարմացնել վիճակագրությունը
+ka	სინონიმი	განსაზღვრება	ჩართული სვეტები	ობიექტისთვის	სქემასთან მიბმა	ონლაინ	ხელახლა აგება	რეორგანიზება	სტატისტიკის განახლება
+ar	مرادف	التعريف	الأعمدة المضمّنة	للكائن	الربط بالمخطط	متصل	إعادة البناء	إعادة التنظيم	تحديث الإحصاءات
+ur	مترادف	تعریف	شامل کالم	آبجیکٹ کے لیے	اسکیما سے پابندی	آن لائن	دوبارہ بنائیں	دوبارہ ترتیب دیں	اعداد و شمار اپ ڈیٹ کریں
+hi	पर्यायवाची	परिभाषा	शामिल कॉलम	ऑब्जेक्ट के लिए	स्कीमा बाइंडिंग	ऑनलाइन	फिर से बनाएँ	पुनर्गठित करें	आँकड़े अपडेट करें
+mr	समानार्थी	व्याख्या	समाविष्ट स्तंभ	ऑब्जेक्टसाठी	स्कीमा बंधन	ऑनलाइन	पुन्हा तयार करा	पुनर्रचना करा	आकडेवारी अद्यतनित करा
+bn	সমার্থক	সংজ্ঞা	অন্তর্ভুক্ত কলাম	অবজেক্টের জন্য	স্কিমা বন্ধন	অনলাইন	পুনর্নির্মাণ	পুনর্বিন্যাস	পরিসংখ্যান হালনাগাদ
+ta	ஒத்தசொல்	வரையறை	சேர்க்கப்பட்ட நெடுவரிசைகள்	பொருளுக்கு	திட்டப் பிணைப்பு	இணைப்பில்	மீண்டும் உருவாக்கு	மறுசீரமை	புள்ளிவிவரங்களைப் புதுப்பி
+te	పర్యాయపదం	నిర్వచనం	చేర్చిన నిలువు వరుసలు	ఆబ్జెక్ట్ కోసం	స్కీమా బంధనం	ఆన్‌లైన్	మళ్లీ నిర్మించు	పునర్వ్యవస్థీకరించు	గణాంకాలను నవీకరించు
+vi	Từ đồng nghĩa	Định nghĩa	Cột được bao gồm	Cho đối tượng	Ràng buộc lược đồ	Trực tuyến	Xây dựng lại	Tổ chức lại	Cập nhật thống kê
+id	Sinonim	Definisi	Kolom yang disertakan	Untuk objek	Pengikatan skema	Daring	Bangun ulang	Atur ulang	Perbarui statistik
+ja	シノニム	定義	付加列	対象オブジェクト	スキーマバインド	オンライン	再構築	再構成	統計の更新
+ko	동의어	정의	포함 열	대상 개체	스키마 바인딩	온라인	다시 작성	다시 구성	통계 업데이트
+zh-Hans	同义词	定义	包含列	对应对象	架构绑定	联机	重新生成	重新组织	更新统计信息
+zh-Hant	同義字	定義	內含資料行	對應物件	結構描述繫結	線上	重建	重新組織	更新統計資料
+ca	Sinònim	Definició	Columnes incloses	Per a l’objecte	Vinculació a l’esquema	En línia	Reconstrueix	Reorganitza	Actualitza les estadístiques
+eu	Sinonimoa	Definizioa	Barne hartutako zutabeak	Objekturako	Eskemarekiko lotura	Linean	Berreraiki	Berrantolatu	Eguneratu estatistikak
+gl	Sinónimo	Definición	Columnas incluídas	Para o obxecto	Vinculación ao esquema	En liña	Reconstruír	Reorganizar	Actualizar estatísticas
+cy	Cyfystyr	Diffiniad	Colofnau wedi’u cynnwys	Ar gyfer gwrthrych	Rhwymo i’r sgema	Ar-lein	Ailadeiladu	Ad-drefnu	Diweddaru ystadegau
+ga	Comhchiallach	Sainmhíniú	Colúin san áireamh	Don réad	Ceangal le scéimre	Ar líne	Atóg	Atheagraigh	Nuashonraigh staitisticí
+mt	Sinonimu	Definizzjoni	Kolonni inklużi	Għall-oġġett	Rabta mal-iskema	Online	Erġa’ ibni	Erġa’ organizza	Aġġorna l-istatistika
+lb	Synonym	Definitioun	Abegraff Kolonnen	Fir Objet	Schemabindung	Online	Nei opbauen	Reorganiséieren	Statistiken aktualiséieren
+rm	Sinonim	Definiziun	Colonnas inclusas	Per l’object	Liaziun cun la schema	Online	Reconstruir	Reorganisar	Actualisar las statisticas
+pcm	Synonym	Definishon	Columns wey dey inside	For object	Schema binding	Online	Build am again	Arrange am again	Update statistics

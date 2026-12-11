@@ -22,19 +22,50 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | Tmds.DBus.Protocol | 0.95.2 | MIT | Linux Secret Service (keychain) |
 | Npgsql | 11.0.0 | PostgreSQL | PostgreSQL driver |
 | MySqlConnector | 3.0.0 | MIT | MySQL and MariaDB driver |
+| Microsoft.Data.SqlClient | 8.0.0 | MIT | SQL Server and Azure SQL driver |
+| Microsoft.Data.SqlClient.Extensions.Azure | 8.0.0 | MIT | Microsoft Entra ID sign-in for the SQL Server driver |
+| Microsoft.Bcl.Cryptography | 10.0.16 | MIT | referenced directly to replace the 10.0.15 that SqlClient 8.0.0 brings (GHSA-jhxf-6qff-p2jg) |
+| Azure.Identity | 1.13.2 | MIT | Azure credential chain for cloud IAM tokens (PostgreSQL and MySQL on Azure) |
+| Microsoft.Identity.Client (MSAL) | 4.67.2 | MIT | linked Microsoft accounts: browser and device-code sign-in, token cache in the secret store, sovereign and custom clouds |
 | xunit.v3 | 4.0.3 | Apache-2.0 | tests |
 | Shouldly | 4.3.0 | BSD-3-Clause | test assertions |
 | Testcontainers.PostgreSql | 4.17.0 | MIT | database and SSH containers for integration tests (tests only) |
-| Testcontainers | 4.17.0 | MIT | generic containers (MySQL and MariaDB) for integration tests (tests only) |
+| Testcontainers | 4.17.0 | MIT | generic containers (MySQL, MariaDB and SQL Server) for integration tests (tests only) |
+| php:8-apache (Docker image) | 8.x | PHP License 3.01 (PHP), Apache-2.0 (httpd) | the web server that runs DUDE's own HTTP tunnel script in the tunnel tests (tests only; neither is shipped) |
+| Microsoft.ICU.ICU4C.Runtime | 72.1.0.3 | Unicode-3.0 (Unicode, Inc. licence, permissive) | app-local ICU for the SQL Server driver tests, which SqlClient needs on hosts in invariant-globalization mode (tests only) |
 | Verify.Avalonia | 1.4.1 | MIT | snapshot and screenshot tests |
 | Dock.Avalonia.Themes.Fluent, Dock.Model.Mvvm | 12.2.0 | MIT | docking theme and model |
 | Avalonia.Fonts.Inter | 12.2.1 | MIT (Inter font: SIL OFL 1.1) | interface font |
 | Avalonia.Skia | 12.2.1 | MIT | rendering in headless UI tests |
 | Microsoft.Extensions.DependencyInjection / Logging | 10.0.15 | MIT | services and logging |
 | System.Security.Cryptography.ProtectedData | 10.0.15 | MIT | Windows DPAPI for the vault key |
+| System.Management | 10.0.15 | MIT | WMI on Windows: the service state of registered SQL Servers |
 | Konscious.Security.Cryptography.Argon2 | 1.3.1 | MIT | master-password key derivation |
 | Microsoft.Testing.Extensions.CodeCoverage, TrxReport | 18.12.0, 2.5.0 | MIT | coverage and test reports |
 | dotnet-reportgenerator-globaltool | 5.5.11 | Apache-2.0 | coverage reports (build tool) |
+| Microsoft.Data.SqlClient | 8.0.0 | MIT | SQL Server connections of the SQL Server tools (projects, compare, data-tier tasks) |
+| Microsoft.SqlServer.TransactSql.ScriptDom | 180.154.0 | MIT | T-SQL parsing: project table files, problem locations, upgrade assessment, models read from T-SQL scripts |
+| Microsoft.ICU.ICU4C.Runtime | 72.1.0.3 | Unicode/ICU (permissive) | app-local ICU for the SQL Server tests on machines with invariant globalization (tests only) |
+
+## Downloaded on first use (Microsoft licence, not shipped)
+
+DacFx is not open source; DUDE uses it under the additional permission for vendors' database tooling libraries in
+[`LICENSING.md`](../LICENSING.md). DUDE compiles against it (`ExcludeAssets="runtime"`, so the build output does not contain it) and
+`src/Dude.Tools/SqlServer/DacFxLibrary.cs` downloads it from nuget.org the first time a SQL project, schema comparison or
+data-tier task needs it, after the user accepts Microsoft's licence. Every package is pinned to a version and checked
+against its SHA-512 before it is loaded. The test projects reference DacFx directly.
+
+DacFx can send usage data (Application Insights) when its host turns that on. DUDE never does: `DacFxLibrary.Activate`
+also switches it off and sets `DACFX_TELEMETRY_OPTOUT`, and DacFx's telemetry library, Microsoft.ApplicationInsights, is
+neither downloaded nor in the test projects' output (DacFx does not load it while its telemetry is off).
+
+| Package | Version | Licence | Use |
+|---|---|---|---|
+| Microsoft.SqlServer.DacFx | 170.6.60 | Microsoft (proprietary; [licence](https://www.nuget.org/packages/Microsoft.SqlServer.DacFx/170.6.60/License)) | building .sqlproj projects to .dacpac, schema compare, DACPAC/BACPAC extract, deploy, export, import, registration |
+| Microsoft.SqlServer.Types | 170.1000.7 | Microsoft (proprietary) | spatial and hierarchy types DacFx loads |
+| Microsoft.Build, Microsoft.Build.Framework, Microsoft.Build.Utilities.Core | 15.9.20 | MIT | DacFx's dependencies, downloaded with it |
+| Azure.Core, Azure.Storage.Blobs, Azure.Storage.Common | as pinned in DacFxLibrary.cs | MIT | DacFx's dependencies, downloaded with it |
+| Microsoft.SqlServer.Dacpacs.Master / Msdb / Azure.Master | as pinned in SqlPlatform.cs | Microsoft (proprietary) | system database references of SQL projects, downloaded when such a reference is added |
 
 ## Considered and not used
 
@@ -61,6 +92,7 @@ DUDE starts these when the user has them; it does not ship them. The tests downl
 | Lucide icons ([third_party/lucide](../third_party/lucide/LICENSE)) | 1.86.0 | ISC (Feather-derived icons: MIT) | line icons, imported by `scripts/icons/import_lucide.py` |
 | English word list ([third_party/scowl](../third_party/scowl/LICENSE)) | ESDB (SCOWL) size 50, revision f7f278c | permissive (Kevin Atkinson's notice; sources public domain) | spell checking in the SQL editor, imported by `scripts/spelling/import_scowl.py` |
 | Noto Sans Devanagari, Bengali, Tamil, Telugu, Arabic, Georgian, Armenian ([third_party/noto](../third_party/noto/OFL.txt)) | notofonts.github.io @ 4272183 | SIL OFL 1.1 | fallback fonts for scripts many systems lack, imported by `scripts/fonts/import_noto.py` |
+| Natural Earth 1:110m land ([third_party/naturalearth](../third_party/naturalearth/README.md)) | 5.x (ne_110m_land) | public domain | the offline vector map under spatial values (outer rings, 0.1° precision) |
 
 ## Build-time packaging tools (not shipped)
 

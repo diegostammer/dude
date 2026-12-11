@@ -72,6 +72,20 @@ public sealed partial class MainWindow : Window
 
     private MainWindowViewModel? ViewModel => DataContext as MainWindowViewModel;
 
+    /// <summary>
+    /// Drops a closed tab's view from the dock's view cache, which keeps one view per document to show it again. A closed
+    /// document is kept to be reopened, and with the cache entry its last view, and all in it, would stay in memory too;
+    /// reopened, it gets a new view.
+    /// </summary>
+    private void ForgetView(DudeDocument document)
+    {
+        foreach (var recycling in this.GetSelfAndVisualDescendants().Select(v => Avalonia.Controls.Recycling.ControlRecyclingDataTemplate.GetControlRecycling((AvaloniaObject)v)).OfType<Avalonia.Controls.Recycling.ControlRecycling>().Distinct().ToList())
+        {
+            recycling.Remove(document); // the cache's key: the document, or its id
+            recycling.Remove(document.Id);
+        }
+    }
+
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
@@ -99,19 +113,28 @@ public sealed partial class MainWindow : Window
                 await clipboard.SetTextAsync(text);
             }
         };
+        vm.ImageClipboardRequested += async (_, png) =>
+        {
+            if (Clipboard is { } clipboard)
+            {
+                using var stream = new MemoryStream(png);
+                await clipboard.SetBitmapAsync(new Avalonia.Media.Imaging.Bitmap(stream));
+            }
+        };
         vm.FileDialogs ??= new StorageFileDialogs(() => StorageProvider);
+        vm.Factory.DocumentClosed += (_, document) => ForgetView(document);
         vm.MenuRequested += (_, _) =>
         {
+            // The File menu opens: it is the first item of the menu bar, which the
+            // window's markup writes out, so it is always there.
             var menu = this.FindControl<Menu>("ClassicMenu")!;
-            if (menu.Items.Count > 0 && menu.Items[0] is MenuItem first)
-            {
-                first.Focus(NavigationMethod.Tab);
-                first.Open();
-            }
+            var first = (MenuItem)menu.Items[0]!;
+            first.Focus(NavigationMethod.Tab);
+            first.Open();
         };
         vm.ContextMenuRequested += (_, _) =>
         {
-            if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control { ContextMenu: { } menu } control)
+            if (FocusManager.GetFocusedElement() is Control { ContextMenu: { } menu } control)
             {
                 menu.Open(control);
             }
@@ -120,7 +143,7 @@ public sealed partial class MainWindow : Window
         {
             if (args.PropertyName == nameof(CommandPaletteViewModel.IsOpen) && vm.Palette.IsOpen)
             {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("PaletteQuery")?.Focus());
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("PaletteQuery")!.Focus()); // in the window's markup
             }
         };
         vm.Prompt.PropertyChanged += (_, args) =>
@@ -129,9 +152,9 @@ public sealed partial class MainWindow : Window
             {
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
-                    var box = this.FindControl<TextBox>("PromptText");
-                    box?.Focus();
-                    box?.SelectAll();
+                    var box = this.FindControl<TextBox>("PromptText")!; // in the window's markup
+                    box.Focus();
+                    box.SelectAll();
                 });
             }
         };
@@ -139,7 +162,7 @@ public sealed partial class MainWindow : Window
         {
             if (args.PropertyName == nameof(ConfirmViewModel.IsOpen) && vm.Confirm.IsOpen)
             {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<Button>("ConfirmNo")?.Focus());
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<Button>("ConfirmNo")!.Focus()); // always in the window's markup
             }
         };
     }

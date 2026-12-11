@@ -67,6 +67,43 @@ public class ViewModelEdgeTests
     }
 
     [AvaloniaFact]
+    [Feature("EXEC-0004", "EXEC-0094")]
+    public void History_filters_by_text_source_and_console_and_keeps_its_source_while_the_list_changes()
+    {
+        using var h = new Harness();
+        var first = Unreachable(h, "First");
+        var second = Unreachable(h, "Second");
+        var console = new QueryConsoleViewModel(h.Services, first);
+        h.Services.History.Add(new Core.History.HistoryEntry { DataSourceId = first.Id, Sql = "SELECT 1", Status = Core.History.RunStatus.Succeeded, Origin = console.HistoryOrigin });
+        h.Services.History.Add(new Core.History.HistoryEntry { DataSourceId = second.Id, Sql = "SELECT 2", Status = Core.History.RunStatus.Succeeded });
+        var history = new HistoryToolViewModel(h.Services);
+        history.Source.ShouldBe(history.Sources[0]);
+        history.Entries.Count.ShouldBe(2);
+
+        // A data source chosen stays chosen when the list changes; once deleted, all sources are listed.
+        history.Source = history.Sources.Single(s => s.Value == second.Id);
+        history.Entries.ShouldHaveSingleItem().Entry.Sql.ShouldBe("SELECT 2");
+        Unreachable(h, "Third");
+        Harness.Pump();
+        history.Source!.Value.ShouldBe(second.Id);
+        h.Services.DataSources.Remove(second.Id);
+        Harness.Pump();
+        history.Source.ShouldBe(history.Sources[0]);
+        history.Source = null;
+        history.Entries.Count.ShouldBe(2);
+
+        // Text, then this console only: without a console nothing is its own.
+        history.SearchText = " 1 ";
+        history.Entries.ShouldHaveSingleItem().Entry.Sql.ShouldBe("SELECT 1");
+        history.SearchText = string.Empty;
+        history.ThisConsoleOnly = true;
+        history.Entries.ShouldBeEmpty();
+        history.ActiveConsole = () => console;
+        history.Refresh();
+        history.Entries.ShouldHaveSingleItem().Entry.Sql.ShouldBe("SELECT 1");
+    }
+
+    [AvaloniaFact]
     public void Documents_hand_their_text_to_the_window_only_when_it_listens()
     {
         using var h = new Harness();
@@ -181,12 +218,15 @@ public class ViewModelEdgeTests
         var routine = new DbObject(ObjectKind.Function, "lonely");
         ObjectSql.Call(routine, "1", pg).ShouldBe("SELECT * FROM lonely(1);");
 
-        foreach (var kind in Enum.GetValues<GeneratedStatement>().Where(k => k != GeneratedStatement.Ddl))
+        foreach (var kind in Enum.GetValues<GeneratedStatement>().Where(k => k is not (GeneratedStatement.Ddl or GeneratedStatement.Alter or GeneratedStatement.DropAndCreate)))
         {
             SqlGenerator.Statement(kind, table, pg).ShouldNotBeNull();
         }
 
         Should.Throw<ArgumentOutOfRangeException>(() => SqlGenerator.Statement(GeneratedStatement.Ddl, table, pg));
+        // ALTER and DROP and CREATE are made of the server's DDL too (SQL Server), so they are not written here either.
+        Should.Throw<ArgumentOutOfRangeException>(() => SqlGenerator.Statement(GeneratedStatement.Alter, table, pg));
+        Should.Throw<ArgumentOutOfRangeException>(() => SqlGenerator.Statement(GeneratedStatement.DropAndCreate, table, pg));
     }
 
     [AvaloniaFact]

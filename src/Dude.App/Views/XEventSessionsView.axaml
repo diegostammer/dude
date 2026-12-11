@@ -1,0 +1,123 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:t="using:Dude.Tools.SqlServer"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.XEventSessionsView"
+             x:DataType="vm:XEventSessionsViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <Button Content="{l:Tr XEvents.NewSession}" Command="{Binding NewSessionCommand}" AutomationProperties.Name="{l:Tr XEvents.NewSession}" />
+        <Button Content="{l:Tr XEvents.Wizard}" Command="{Binding NewSessionWizardCommand}" AutomationProperties.Name="{l:Tr XEvents.Wizard}" />
+        <Button Content="{l:Tr XEvents.QuickStandard}" Command="{Binding QuickSessionCommand}" CommandParameter="Standard" AutomationProperties.Name="{l:Tr XEvents.QuickStandard}" />
+        <Button Content="{l:Tr XEvents.QuickTsql}" Command="{Binding QuickSessionCommand}" CommandParameter="TSQL" AutomationProperties.Name="{l:Tr XEvents.QuickTsql}" />
+        <Button Content="{l:Tr XEvents.NewTrace}" Command="{Binding NewTraceCommand}" AutomationProperties.Name="{l:Tr XEvents.NewTrace}" />
+        <Button Content="{l:Tr XEvents.OpenFile}" Command="{Binding OpenFileCommand}" AutomationProperties.Name="{l:Tr XEvents.OpenFile}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </WrapPanel>
+    </Border>
+    <Grid ColumnDefinitions="*,4,*">
+      <DockPanel Margin="6">
+        <WrapPanel DockPanel.Dock="Top" ItemSpacing="4" LineSpacing="4" Margin="0,0,0,4">
+          <Button Content="{l:Tr Agent.Start}" Command="{Binding StartSessionCommand}" IsEnabled="{Binding HasSession}" AutomationProperties.Name="{l:Tr Agent.Start}" />
+          <Button Content="{l:Tr Agent.Stop}" Command="{Binding StopSessionCommand}" IsEnabled="{Binding HasSession}" AutomationProperties.Name="{l:Tr Agent.Stop}" />
+          <Button Content="{l:Tr XEvents.Watch}" Command="{Binding WatchCommand}" IsEnabled="{Binding HasSession}" AutomationProperties.Name="{l:Tr XEvents.Watch}" />
+          <Button Content="{l:Tr Agent.Delete}" Command="{Binding DropSessionCommand}" IsEnabled="{Binding HasSession}" AutomationProperties.Name="{l:Tr Agent.Delete}" />
+        </WrapPanel>
+        <DataGrid ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}" IsReadOnly="True" GridLinesVisibility="Horizontal" CanUserSortColumns="True"
+                  AutomationProperties.Name="{l:Tr XEvents.Sessions}">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="{l:Tr Agent.Name}" Binding="{Binding Name}" x:DataType="t:XeSessionRow" />
+            <DataGridCheckBoxColumn Header="{l:Tr XEvents.Running}" Binding="{Binding Running}" x:DataType="t:XeSessionRow" />
+            <DataGridCheckBoxColumn Header="{l:Tr XEvents.StartWithServer}" Binding="{Binding StartWithServer}" x:DataType="t:XeSessionRow" />
+            <DataGridTextColumn Header="{l:Tr XEvents.Events}" Binding="{Binding Events}" x:DataType="t:XeSessionRow" />
+            <DataGridTextColumn Header="{l:Tr XEvents.Targets}" Binding="{Binding Targets}" x:DataType="t:XeSessionRow" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </DockPanel>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+      <ScrollViewer Grid.Column="2">
+        <StackPanel Margin="6" Spacing="8">
+          <!-- A Profiler trace. -->
+          <StackPanel Spacing="6" IsVisible="{Binding IsTracing}">
+            <TextBlock Text="{l:Tr XEvents.NewTrace}" FontWeight="SemiBold" FontSize="15" />
+            <ComboBox ItemsSource="{x:Static vm:XEventSessionsViewModel.TraceTemplates}" SelectedItem="{Binding TraceTemplate}" MinWidth="240"
+                      AutomationProperties.Name="{l:Tr XEvents.TraceTemplate}" ToolTip.Tip="{l:Tr XEvents.TraceTemplate}" />
+            <TextBox Text="{Binding TraceDatabase}" PlaceholderText="{l:Tr Agent.Database}" AutomationProperties.Name="{l:Tr XEvents.TraceDatabase}" ToolTip.Tip="{l:Tr XEvents.TraceDatabase}" />
+            <TextBox Text="{Binding TraceApplication}" PlaceholderText="{l:Tr XEvents.Application}" AutomationProperties.Name="{l:Tr XEvents.Application}" />
+            <TextBox Text="{Binding TraceLogin}" PlaceholderText="{l:Tr Activity.Login}" AutomationProperties.Name="{l:Tr XEvents.TraceLogin}" ToolTip.Tip="{l:Tr XEvents.TraceLogin}" />
+            <NumericUpDown Value="{Binding TraceMinDuration}" Minimum="0" FormatString="0" Width="200" HorizontalAlignment="Left"
+                           PlaceholderText="{l:Tr XEvents.MinDuration}" AutomationProperties.Name="{l:Tr XEvents.MinDuration}" ToolTip.Tip="{l:Tr XEvents.MinDuration}" />
+            <WrapPanel ItemSpacing="6">
+              <Button Content="{l:Tr XEvents.RunTrace}" Command="{Binding RunTraceCommand}" AutomationProperties.Name="{l:Tr XEvents.RunTrace}" />
+              <Button Content="{l:Tr Common.Cancel}" Command="{Binding CancelTraceCommand}" AutomationProperties.Name="{l:Tr XEvents.CancelTrace}" />
+            </WrapPanel>
+          </StackPanel>
+          <!-- A new session, as a dialog or a wizard. -->
+          <StackPanel Spacing="8" IsVisible="{Binding IsEditing}">
+            <StackPanel Spacing="6" IsVisible="{Binding ShowsGeneral}">
+              <TextBlock Text="{l:Tr XEvents.General}" FontWeight="SemiBold" FontSize="15" />
+              <TextBox Text="{Binding SessionName}" PlaceholderText="{l:Tr Agent.Name}" AutomationProperties.Name="{l:Tr XEvents.SessionName}" ToolTip.Tip="{l:Tr XEvents.SessionName}" />
+              <ComboBox ItemsSource="{x:Static vm:XEventSessionsViewModel.Templates}" SelectedItem="{Binding Template}" MinWidth="240"
+                        AutomationProperties.Name="{l:Tr XEvents.Template}" ToolTip.Tip="{l:Tr XEvents.Template}" />
+            </StackPanel>
+            <StackPanel Spacing="6" IsVisible="{Binding ShowsEvents}">
+              <TextBlock Text="{l:Tr XEvents.EventsPage}" FontWeight="SemiBold" FontSize="15" />
+              <TextBox Text="{Binding EventSearch}" PlaceholderText="{l:Tr XEvents.SearchEvents}" AutomationProperties.Name="{l:Tr XEvents.SearchEvents}" />
+              <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="6">
+                <ListBox ItemsSource="{Binding AvailableEvents}" SelectedItem="{Binding SelectedAvailable}" Height="160" AutomationProperties.Name="{l:Tr XEvents.Available}" />
+                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                  <Button Content="→" Command="{Binding AddEventCommand}" AutomationProperties.Name="{l:Tr XEvents.Add}" ToolTip.Tip="{l:Tr XEvents.Add}" />
+                  <Button Content="←" Command="{Binding RemoveEventCommand}" AutomationProperties.Name="{l:Tr XEvents.Remove}" ToolTip.Tip="{l:Tr XEvents.Remove}" />
+                </StackPanel>
+                <ListBox Grid.Column="2" ItemsSource="{Binding ChosenEvents}" SelectedItem="{Binding SelectedChosen}" Height="160" AutomationProperties.Name="{l:Tr XEvents.Selected}" />
+              </Grid>
+              <TextBlock Text="{l:Tr XEvents.Actions}" />
+              <TextBox Text="{Binding ActionSearch}" PlaceholderText="{l:Tr XEvents.SearchActions}" AutomationProperties.Name="{l:Tr XEvents.SearchActions}" />
+              <ScrollViewer Height="140">
+                <ItemsControl ItemsSource="{Binding Actions}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RoleChoice">
+                      <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}"><TextBlock Text="{Binding Name}" /></CheckBox>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+              <TextBox Text="{Binding Predicate}" PlaceholderText="sqlserver.database_name = N'shop'" AutomationProperties.Name="{l:Tr XEvents.Predicate}" ToolTip.Tip="{l:Tr XEvents.Predicate}" />
+            </StackPanel>
+            <StackPanel Spacing="6" IsVisible="{Binding ShowsStorage}">
+              <TextBlock Text="{l:Tr XEvents.Storage}" FontWeight="SemiBold" FontSize="15" />
+              <CheckBox Content="{l:Tr XEvents.RingBuffer}" IsChecked="{Binding RingBuffer}" AutomationProperties.Name="{l:Tr XEvents.RingBuffer}" />
+              <CheckBox Content="{l:Tr XEvents.ToFile}" IsChecked="{Binding ToFile}" AutomationProperties.Name="{l:Tr XEvents.ToFile}" />
+              <TextBox Text="{Binding FilePath}" IsEnabled="{Binding ToFile}" AutomationProperties.Name="{l:Tr XEvents.FilePath}" ToolTip.Tip="{l:Tr XEvents.FilePath}" />
+              <NumericUpDown Value="{Binding MaxFileMb}" Minimum="1" FormatString="0" Width="200" HorizontalAlignment="Left" IsEnabled="{Binding ToFile}"
+                             AutomationProperties.Name="{l:Tr XEvents.MaxFileMb}" ToolTip.Tip="{l:Tr XEvents.MaxFileMb}" />
+            </StackPanel>
+            <StackPanel Spacing="6" IsVisible="{Binding ShowsOptions}">
+              <TextBlock Text="{l:Tr XEvents.Options}" FontWeight="SemiBold" FontSize="15" />
+              <CheckBox Content="{l:Tr XEvents.StartWithServer}" IsChecked="{Binding StartWithServer}" AutomationProperties.Name="{l:Tr XEvents.StartWithServer}" />
+              <CheckBox Content="{l:Tr XEvents.TrackCausality}" IsChecked="{Binding TrackCausality}" AutomationProperties.Name="{l:Tr XEvents.TrackCausality}" />
+              <NumericUpDown Value="{Binding Latency}" Minimum="1" FormatString="0" Width="200" HorizontalAlignment="Left"
+                             AutomationProperties.Name="{l:Tr XEvents.Latency}" ToolTip.Tip="{l:Tr XEvents.Latency}" />
+              <CheckBox Content="{l:Tr XEvents.StartNow}" IsChecked="{Binding StartNow}" AutomationProperties.Name="{l:Tr XEvents.StartNow}" />
+              <CheckBox Content="{l:Tr XEvents.WatchNow}" IsChecked="{Binding WatchNow}" IsEnabled="{Binding StartNow}" AutomationProperties.Name="{l:Tr XEvents.WatchNow}" />
+            </StackPanel>
+            <WrapPanel ItemSpacing="6">
+              <Button Content="{l:Tr XEvents.Back}" Command="{Binding BackCommand}" IsVisible="{Binding IsWizard}" IsEnabled="{Binding CanBack}" AutomationProperties.Name="{l:Tr XEvents.Back}" />
+              <Button Content="{l:Tr XEvents.Next}" Command="{Binding NextCommand}" IsVisible="{Binding IsWizard}" IsEnabled="{Binding CanNext}" AutomationProperties.Name="{l:Tr XEvents.Next}" />
+              <Button Content="{l:Tr XEvents.Finish}" Command="{Binding CreateSessionCommand}" IsEnabled="{Binding CanFinish}" AutomationProperties.Name="{l:Tr XEvents.Finish}" />
+              <Button Content="{l:Tr XEvents.Script}" Command="{Binding ScriptSessionCommand}" AutomationProperties.Name="{l:Tr XEvents.Script}" />
+              <Button Content="{l:Tr Common.Cancel}" Command="{Binding CancelEditCommand}" AutomationProperties.Name="{l:Tr XEvents.CancelEdit}" />
+            </WrapPanel>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</UserControl>

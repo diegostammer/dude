@@ -243,6 +243,8 @@ public class AdminSecurityDatabaseUiTests(PostgresUi pg) : IAsyncDisposable
             start.Environment.Remove(name);
         }
 
+        // The test host ships its own ICU for SqlClient; the app's command line runs invariant, as the machine may have no ICU.
+        start.Environment["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1";
         foreach (var (name, value) in environment)
         {
             start.Environment[name] = value;

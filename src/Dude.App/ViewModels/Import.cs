@@ -27,6 +27,27 @@ public sealed partial class ImportColumn(string source, string target, string ty
     [ObservableProperty]
     public partial string TypeName { get; set; } = typeName;
 
+    /// <summary>The created column takes NULLs (inferred from the data: some value is missing).</summary>
+    [ObservableProperty]
+    public partial bool AllowNull { get; set; } = true;
+
+    /// <summary>The created column is part of the primary key.</summary>
+    [ObservableProperty]
+    public partial bool IsKey { get; set; }
+
+    /// <summary>SQL Server cannot index nvarchar(max): a key column takes the longest text a key holds.</summary>
+    partial void OnIsKeyChanged(bool value)
+    {
+        if (value && string.Equals(TypeName.Trim(), "nvarchar(max)", StringComparison.OrdinalIgnoreCase))
+        {
+            TypeName = "nvarchar(450)";
+        }
+    }
+
+    public string AllowNullLabel => Loc.Instance.Format("Import.AllowNullColumn", source);
+
+    public string KeyLabel => Loc.Instance.Format("Import.KeyColumn", source);
+
     public string IncludeLabel => Loc.Instance.Format("Import.IncludeColumn", source);
 
     public string TargetLabel => Loc.Instance.Format("Import.TargetColumn", source);
@@ -146,6 +167,39 @@ public sealed partial class ImportViewModel : DudeDocument
 
     public Func<FileChoice, Task<string?>>? PickFile { get; set; }
 
+    /// <summary>Reads the clipboard's text.</summary>
+    public Func<Task<string?>>? ReadClipboard { get; set; }
+
+    /// <summary>
+    /// Reads the clipboard's text instead of a file: JSON, a Markdown table, or delimited text (cells copied from a
+    /// spreadsheet are tab-separated).
+    /// </summary>
+    [RelayCommand]
+    public async Task PasteAsync()
+    {
+        StatusIsError = false;
+        Status = null;
+        if (ReadClipboard is null || await ReadClipboard().ConfigureAwait(true) is not { Length: > 0 } text)
+        {
+            Fail(Loc.Instance["Import.ClipboardEmpty"]);
+            return;
+        }
+
+        FilePath = string.Empty;
+        Sheets.Clear();
+        try
+        {
+            _data = TabularReaders.ReadPasted(text, Header);
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or FormatException)
+        {
+            _data = null;
+            Fail(Loc.Instance.Format("Import.CannotRead", e.Message));
+        }
+
+        Loaded();
+    }
+
     private void Fail(string message)
     {
         Status = message;
@@ -155,7 +209,7 @@ public sealed partial class ImportViewModel : DudeDocument
     [RelayCommand]
     public async Task BrowseAsync()
     {
-        if (PickFile is not null && await PickFile(new FileChoice(Title ?? string.Empty, false, string.Empty, ["*.csv", "*.tsv", "*.txt", "*.json", "*.xlsx", "*.sql", "*" + Dude.Tools.Export.TableDataFile.Extension, "*.zip"])).ConfigureAwait(true) is { } path)
+        if (PickFile is not null && await PickFile(new FileChoice(Title, false, string.Empty, ["*.csv", "*.tsv", "*.txt", "*.json", "*.md", "*.xlsx", "*.sql", "*" + Dude.Tools.Export.TableDataFile.Extension, "*.zip"])).ConfigureAwait(true) is { } path)
         {
             FilePath = path;
             await LoadAsync().ConfigureAwait(true);
@@ -217,6 +271,7 @@ public sealed partial class ImportViewModel : DudeDocument
                 _data = Path.GetExtension(name).ToLowerInvariant() switch
                 {
                     ".json" => TabularReaders.ReadJson(text),
+                    ".md" or ".markdown" => TabularReaders.ReadMarkdown(text),
                     ".sql" => SqlInsertReader.Read(text, Dialect.BackslashEscapes),
                     Dude.Tools.Export.TableDataFile.Extension => Dude.Tools.Export.TableDataFile.Read(text),
                     _ => TabularReaders.ReadCsv(text, new CsvReadOptions { Delimiter = Delimiter.Length == 0 ? null : Delimiter == "\\t" ? '\t' : Delimiter[0], Header = Header }),
@@ -229,6 +284,11 @@ public sealed partial class ImportViewModel : DudeDocument
             Fail(Loc.Instance.Format("Import.CannotRead", e.Message));
         }
 
+        Loaded();
+    }
+
+    private void Loaded()
+    {
         OnPropertyChanged(nameof(HasSheets));
         BuildMapping();
         OnPropertyChanged(nameof(IsLoaded));
@@ -246,9 +306,10 @@ public sealed partial class ImportViewModel : DudeDocument
         }
 
         var types = TypeInference.Infer(_data);
+        var nulls = TypeInference.HasNulls(_data);
         for (var i = 0; i < _data.Columns.Count; i++)
         {
-            Mapping.Add(new ImportColumn(_data.Columns[i], _data.Columns[i], TypeInference.TypeName(types[i], Dialect)));
+            Mapping.Add(new ImportColumn(_data.Columns[i], _data.Columns[i], TypeInference.TypeName(types[i], Dialect)) { AllowNull = nulls[i] });
         }
     }
 
@@ -279,6 +340,8 @@ public sealed partial class ImportViewModel : DudeDocument
             return;
         }
 
+        // Started while the file is still being read (a large one): the import takes it once it is read.
+        await (LoadCommand.ExecutionTask ?? Task.CompletedTask).ConfigureAwait(true);
         if (_data is not { } data)
         {
             Fail(Loc.Instance["Import.NoFile"]);
@@ -314,7 +377,10 @@ public sealed partial class ImportViewModel : DudeDocument
             KeyColumns = keys,
             StopOnError = StopOnError,
             SingleTransaction = StopOnError,
-            CreateTableSql = CreateTable ? TypeInference.CreateTable(target, [.. columns.Select(c => c.Target.Trim())], [.. columns.Select(c => c.TypeName.Trim())], dialect) : null,
+            CreateTableSql = CreateTable
+                ? TypeInference.CreateTable(target, [.. columns.Select(c => c.Target.Trim())], [.. columns.Select(c => c.TypeName.Trim())], dialect,
+                    [.. columns.Select(c => !c.AllowNull || c.IsKey)], [.. columns.Where(c => c.IsKey).Select(c => c.Target.Trim())])
+                : null,
         };
         if (DisableTriggers && CanDisableTriggers)
         {
@@ -340,26 +406,26 @@ public sealed partial class ImportViewModel : DudeDocument
         });
         await _task.Completion.ConfigureAwait(true);
         IsRunning = false;
-        switch (_task.State)
+        if (_task.State == BackgroundTaskState.Completed)
         {
-            case BackgroundTaskState.Completed:
-                foreach (var error in result!.Errors)
-                {
-                    Errors.Add(Loc.Instance.Format("Import.RowError", error.Row, error.Message));
-                }
+            foreach (var error in result!.Errors)
+            {
+                Errors.Add(Loc.Instance.Format("Import.RowError", error.Row, error.Message));
+            }
 
-                Progress = 1;
-                Status = Loc.Instance.Format(result.Completed ? "Import.Done" : "Import.Stopped", result.Imported, result.Failed, result.Elapsed.TotalSeconds);
-                StatusIsError = !result.Completed || result.Failed > 0;
-                CreateTable = CreateTable && !result.Completed;
-                break;
-            case BackgroundTaskState.Cancelled:
-            case BackgroundTaskState.Failed when _cancelled:
-                Fail(Loc.Instance["Import.Cancelled"]);
-                break;
-            default:
-                Fail(_task.Error ?? string.Empty);
-                break;
+            Progress = 1;
+            Status = Loc.Instance.Format(result.Completed ? "Import.Done" : "Import.Stopped", result.Imported, result.Failed, result.Elapsed.TotalSeconds);
+            StatusIsError = !result.Completed || result.Failed > 0;
+            CreateTable = CreateTable && !result.Completed;
+        }
+        else if (_task.State == BackgroundTaskState.Cancelled || _cancelled)
+        {
+            // A task cancelled, or failing once Cancel was asked (the driver's stop).
+            Fail(Loc.Instance["Import.Cancelled"]);
+        }
+        else
+        {
+            Fail(_task.Error!); // a failed task always has its error
         }
     }
 

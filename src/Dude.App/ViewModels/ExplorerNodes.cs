@@ -14,6 +14,8 @@ public sealed partial class DataSourceNode : ExplorerNode
 {
     private IReadOnlyList<DbObject> _databases = [];
 
+    protected override TimeSpan? ExpandTimeout => Owner.ExpandTimeout;
+
     public DataSourceNode(ExplorerToolViewModel owner, DataSource source)
     {
         Owner = owner;
@@ -72,13 +74,16 @@ public sealed partial class DataSourceNode : ExplorerNode
     /// <summary>The server's databases are its schemas (MySQL, MariaDB): known once connected.</summary>
     public bool SchemasAreDatabases { get; private set; }
 
+    /// <summary>The data source is a SQL Server (its databases hold their own principals, filegroups and keys).</summary>
+    public bool IsSqlServer => Source.DriverId == "sqlserver";
+
     public override string Label => Source.DisplayName;
 
     /// <summary>The data source's tags, on their colours.</summary>
     public IReadOnlyList<TagChip> TagChips => Owner.Chips(Source.Tags);
 
     /// <summary>The data source's own icon, else its connection type's, else a database.</summary>
-    public override string Icon => Source.Icon ?? Type.Icon ?? "Database";
+    public override string Icon => Source.Icon ?? Type.Icon ?? CloudHosts.DefaultIcon(Source);
 
     /// <summary>Where it connects; nothing in privacy mode.</summary>
     public override string? Detail => Owner.Options.HideHosts ? null : Source.WithActiveVariant() is var shown && shown.Database is null ? shown.Host : $"{shown.Database}@{shown.Host}";
@@ -152,11 +157,20 @@ public sealed partial class DataSourceNode : ExplorerNode
         SchemasAreDatabases = Owner.Services.Drivers.Get(Source.DriverId).Info.SchemasAreDatabases;
         var inspector = (ISchemaInspector)connection.Session;
         Model = await Owner.InspectAsync(inspector, Source).ConfigureAwait(true);
-        // The change tokens read PostgreSQL's catalog; other servers reload everything on Refresh.
-        Tokens = Source.DriverId == "mysql" ? null : await ExplorerToolViewModel.TokensAsync(connection.Session, Model).ConfigureAwait(true);
+        // The change tokens read PostgreSQL's or SQL Server's catalog; MySQL reloads everything on Refresh.
+        Tokens = Source.DriverId == "mysql" ? null : await ExplorerToolViewModel.TokensAsync(connection.Session, Model, Source.DriverId).ConfigureAwait(true);
         Owner.ApplyVirtual(this);
         LoadedDatabases.Clear();
         _databases = Source.SingleDatabase ? [] : await inspector.ListDatabasesAsync().ConfigureAwait(true);
+        if (IsSqlServer && Owner.Options.ShowPolicyHealth)
+        {
+            await ReadPolicyHealthAsync(connection.Session).ConfigureAwait(true);
+        }
+        else
+        {
+            PolicyHealth = [];
+        }
+
         LoadTime = clock.Elapsed;
         Owner.Services.LoggerFactory.CreateLogger("Explorer").LogInformation("Explorer loaded {DataSource} in {Milliseconds} ms ({Schemas} schemas, {Objects} objects)",
             Source.Name, (long)clock.Elapsed.TotalMilliseconds, Model.ChildrenOf(ObjectKind.Schema).Count(), Model.Descendants().Count());
@@ -189,7 +203,7 @@ public sealed partial class DataSourceNode : ExplorerNode
         if (Source.SingleDatabase || SchemasAreDatabases)
         {
             result.AddRange(ObjectNode.Groups(this, null, model, ObjectLevel.All));
-            return result;
+            return WithManagement(result);
         }
 
         var databases = _databases
@@ -199,6 +213,18 @@ public sealed partial class DataSourceNode : ExplorerNode
                 : new DatabaseNode(this, d, LoadedDatabases.GetValueOrDefault(d.Name), isCurrent: false));
         result.Add(new GroupNode(Loc.Instance["Explorer.Databases"], "Database", Owner.VirtualFolders(this, ExplorerToolViewModel.DatabasesContainer, [.. databases])) { IsExpanded = true }.Fill());
         result.AddRange(ObjectNode.Groups(this, null, model, ObjectLevel.Server));
+        return WithManagement(result);
+    }
+
+    /// <summary>SQL Server's "Management" (Policy Management) last, and the policy health marks on the nodes.</summary>
+    private List<ExplorerNode> WithManagement(List<ExplorerNode> result)
+    {
+        if (IsSqlServer)
+        {
+            result.Add(new GroupNode(Loc.Instance["Explorer.Management"], "Wrench", [new PolicyManagementNode(this)]).Fill());
+            ShowPolicyHealth(result);
+        }
+
         return result;
     }
 
@@ -299,6 +325,8 @@ public sealed class DatabaseNode : ExplorerNode
 
     public override bool HasLazyChildren => Model is null;
 
+    protected override TimeSpan? ExpandTimeout => Source.Owner.ExpandTimeout;
+
     protected override async Task<IReadOnlyList<ExplorerNode>> LoadChildrenAsync()
     {
         var connection = await Source.Owner.MetadataConnectionAsync(Source.Source, Info.Name).ConfigureAwait(true);
@@ -340,6 +368,12 @@ public sealed class GroupNode(string label, string icon, IEnumerable<ExplorerNod
 /// <summary>A database object (schema, table, column, …).</summary>
 public sealed partial class ObjectNode : ExplorerNode
 {
+    /// <summary>The name is being edited in the row (F2).</summary>
+    [ObservableProperty] public partial bool IsRenaming { get; set; }
+
+    /// <summary>The name typed in the row while renaming.</summary>
+    [ObservableProperty] public partial string RenameText { get; set; } = string.Empty;
+
     /// <summary>Objects of the whole server, shown once beside the databases.</summary>
     private static readonly HashSet<ObjectKind> ServerKinds = [ObjectKind.Role, ObjectKind.Tablespace];
 
@@ -452,7 +486,9 @@ public sealed partial class ObjectNode : ExplorerNode
         ObjectKind.Function or ObjectKind.Procedure or ObjectKind.Aggregate => "SquareFunction",
         ObjectKind.Trigger or ObjectKind.EventTrigger => "Zap",
         ObjectKind.Job when model.Subtype == "event" => "Timer",
-        ObjectKind.Other when model.Subtype == "partition" => "Columns2",
+        ObjectKind.Other when model.Subtype is "partition" or "partition-scheme" => "Columns2",
+        ObjectKind.Other when model.Subtype == "partition-function" => "SquareFunction",
+        ObjectKind.Other when SqlServerFolders.TryGetValue("other:" + model.Subtype, out var folder) => folder.Icon,
         _ => GroupOrder.FirstOrDefault(g => g.Kind == model.Kind).Icon ?? "Shapes",
     };
 
@@ -518,8 +554,8 @@ public sealed partial class ObjectNode : ExplorerNode
 
         bool Wanted(DbObject child) => (model.Kind != ObjectKind.Database || level switch
         {
-            ObjectLevel.Server => ServerKinds.Contains(child.Kind),
-            ObjectLevel.Database => !ServerKinds.Contains(child.Kind),
+            ObjectLevel.Server => IsServerObject(source, child),
+            ObjectLevel.Database => !IsServerObject(source, child),
             _ => true,
         }) && Shown(child.Kind, options) && (options.ShowSystemObjects || !child.IsSystem)
             && !(options.NonEmptyTablesOnly && child.Kind == ObjectKind.Table && child.RowEstimate == 0)
@@ -545,9 +581,86 @@ public sealed partial class ObjectNode : ExplorerNode
             return result;
         }
 
+        var sections = new List<ExplorerNode>();
+        if (source.IsSqlServer && model.Kind == ObjectKind.Database)
+        {
+            // SQL Server's rarely used objects sit in sections of their own: security, storage, programmability, server objects.
+            foreach (var section in candidates.Where(c => SqlServerSection(c) is not null).GroupBy(c => SqlServerSection(c)!).OrderBy(g => Array.IndexOf(SqlServerSections, g.Key)))
+            {
+                var icon = section.Key switch
+                {
+                    "Explorer.Security" => "ShieldUser",
+                    "Explorer.Storage" => "HardDrive",
+                    "Explorer.ServerObjects" => "Server",
+                    _ => "Code",
+                };
+                sections.Add(new GroupNode(Loc.Instance[section.Key], icon, [.. Folders(source, database, model, [.. section], GroupOrder, options)]).Fill());
+            }
+
+            candidates.RemoveAll(c => SqlServerSection(c) is not null);
+        }
+
         result.InsertRange(model.Kind == ObjectKind.Database ? result.Count : 0, Folders(source, database, model, candidates, tableLike ? TableGroupOrder : GroupOrder, options));
+        result.AddRange(sections);
         return result;
     }
+
+    /// <summary>The sections of a SQL Server database, in their order.</summary>
+    private static readonly string[] SqlServerSections = ["Explorer.Programmability", "Explorer.Storage", "Explorer.Security", "Explorer.ServerObjects"];
+
+    /// <summary>What a SQL Server object is for its section and folder: "other:" and its subtype, a server or database trigger, a user or role, or its kind.</summary>
+    private static string SqlServerShape(DbObject item) => item.Kind switch
+    {
+        ObjectKind.Other => "other:" + item.Subtype,
+        ObjectKind.EventTrigger => item.Subtype == "server" ? "server-trigger" : "database-trigger",
+        ObjectKind.Role => item.Subtype is "role" or "application-role" ? "role" : "user",
+        _ => item.Kind.ToString(),
+    };
+
+    /// <summary>The section of each SQL Server shape shown in one.</summary>
+    private static readonly Dictionary<string, string> SqlServerSectionOf = new(StringComparer.Ordinal)
+    {
+        ["server-trigger"] = "Explorer.ServerObjects",
+        ["other:linked-server"] = "Explorer.ServerObjects",
+        ["database-trigger"] = "Explorer.Programmability",
+        ["other:assembly"] = "Explorer.Programmability",
+        [nameof(ObjectKind.Tablespace)] = "Explorer.Storage",
+        ["other:partition-function"] = "Explorer.Storage",
+        ["other:partition-scheme"] = "Explorer.Storage",
+        ["other:fulltext-catalog"] = "Explorer.Storage",
+        ["role"] = "Explorer.Security",
+        ["user"] = "Explorer.Security",
+        ["other:certificate"] = "Explorer.Security",
+        ["other:symmetric-key"] = "Explorer.Security",
+        ["other:asymmetric-key"] = "Explorer.Security",
+    };
+
+    /// <summary>The folders SQL Server names its own way: users apart from roles, filegroups, keys, catalogs, database and server triggers.</summary>
+    private static readonly Dictionary<string, (string Key, string Icon)> SqlServerFolders = new(StringComparer.Ordinal)
+    {
+        ["user"] = ("Explorer.Users", "Users"),
+        [nameof(ObjectKind.Tablespace)] = ("Explorer.Filegroups", "HardDrive"),
+        ["server-trigger"] = ("Explorer.ServerTriggers", "Zap"),
+        ["other:linked-server"] = ("Explorer.LinkedServers", "Link"),
+        ["database-trigger"] = ("Explorer.DatabaseTriggers", "Zap"),
+        ["other:assembly"] = ("Explorer.Assemblies", "Package"),
+        ["other:partition-function"] = ("Explorer.PartitionFunctions", "SquareFunction"),
+        ["other:partition-scheme"] = ("Explorer.PartitionSchemes", "Columns2"),
+        ["other:fulltext-catalog"] = ("Explorer.FullTextCatalogs", "TextSearch"),
+        ["other:certificate"] = ("Explorer.Certificates", "ShieldCheck"),
+        ["other:symmetric-key"] = ("Explorer.EncryptionKeys", "Key"),
+        ["other:asymmetric-key"] = ("Explorer.EncryptionKeys", "Key"),
+    };
+
+    /// <summary>The section a database-level SQL Server object goes in, or null for one shown as usual.</summary>
+    internal static string? SqlServerSection(DbObject item) => SqlServerSectionOf.GetValueOrDefault(SqlServerShape(item));
+
+    /// <summary>
+    /// Whether an object of the data source's database is the server's (shown beside the databases): roles and tablespaces on
+    /// PostgreSQL and MySQL; on SQL Server, whose principals and filegroups belong to each database, only the server triggers.
+    /// </summary>
+    private static bool IsServerObject(DataSourceNode source, DbObject child) =>
+        source.IsSqlServer ? child is { Kind: ObjectKind.EventTrigger, Subtype: "server" } or { Kind: ObjectKind.Other, Subtype: "linked-server" } : ServerKinds.Contains(child.Kind);
 
     private static bool Shown(ObjectKind kind, ExplorerSettings options) => options.ViewMode switch
     {
@@ -579,8 +692,12 @@ public sealed partial class ObjectNode : ExplorerNode
         { Kind: ObjectKind.Job, Subtype: "event" } => ("Explorer.Events", "Timer"),
         { Kind: ObjectKind.Other, Subtype: "partition" } => ("Explorer.Partitions", "Columns2"),
         { Kind: ObjectKind.Role } when source.SchemasAreDatabases => ("Explorer.Users", "Users"),
+        _ when source.IsSqlServer => SqlServerFolderOf(item, key, icon),
         _ => (key, icon),
     };
+
+    private static (string Key, string Icon) SqlServerFolderOf(DbObject item, string key, string icon) =>
+        SqlServerFolders.TryGetValue(SqlServerShape(item), out var folder) ? folder : (key, icon);
 
     /// <summary>With "group by prefix", objects whose names share the part before "_" (two or more) go in a folder of their own.</summary>
     internal static IReadOnlyList<ExplorerNode> PrefixFolders(IReadOnlyList<ExplorerNode> nodes, ExplorerSettings options)

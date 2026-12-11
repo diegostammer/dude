@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Dude.Sdk;
 using Dude.Sdk.Backup;
 using Dude.Sdk.Metadata;
 using MySqlConnector;
@@ -65,17 +66,25 @@ public sealed partial class MySqlSession : ISqlDumper
             end = "UNLOCK TABLES";
         }
 
-        try
-        {
-            await WriteDumpAsync(plan, ddl, options, output, progress, say, cancellationToken).ConfigureAwait(false);
-        }
-        finally
+        async Task EndAsync()
         {
             if (end is not null)
             {
                 await LockedAsync(() => RunSilentAsync(end, CancellationToken.None)).ConfigureAwait(false);
             }
         }
+
+        try
+        {
+            await WriteDumpAsync(plan, ddl, options, output, progress, say, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            await EndAsync().ConfigureAwait(false);
+            throw e.Rethrow();
+        }
+
+        await EndAsync().ConfigureAwait(false);
     }
 
     /// <summary>The CREATE statement of a dumped object as the server writes it (a table without its triggers), owners left out when asked.</summary>
@@ -91,16 +100,21 @@ public sealed partial class MySqlSession : ISqlDumper
             ObjectKind.Procedure => await ShowCreateAsync($"SHOW CREATE PROCEDURE {name}", 2, cancellationToken).ConfigureAwait(false),
             ObjectKind.Trigger => await ShowCreateAsync($"SHOW CREATE TRIGGER {name}", 2, cancellationToken).ConfigureAwait(false),
             _ => await ShowCreateAsync($"SHOW CREATE EVENT {name}", 3, cancellationToken).ConfigureAwait(false),
-        } ?? item.Source ?? string.Empty;
-        sql = sql.TrimEnd().TrimEnd(';');
-        if (item.Kind == ObjectKind.View && item.Ancestor(ObjectKind.Schema)?.Name is { } database)
+        };
+        sql = DdlOrSource(sql, item).TrimEnd().TrimEnd(';');
+        if (item.Kind == ObjectKind.View)
         {
-            // MySQL names the view's own database in its definition: left out, the view restores into any database.
+            // MySQL names the view's own database (a dumped view is always read inside one) in its definition: left
+            // out, the view restores into any database.
+            var database = item.Ancestor(ObjectKind.Schema)!.Name;
             sql = sql.Replace($"`{database.Replace("`", "``", StringComparison.Ordinal)}`.", string.Empty, StringComparison.Ordinal);
         }
 
         return options.NoOwner ? Definer().Replace(sql, string.Empty) : sql;
     }
+
+    /// <summary>What SHOW CREATE gave, else the source the catalog read (both are NULL without the privilege to see them).</summary>
+    internal static string DdlOrSource(string? shown, DbObject item) => shown ?? item.Source ?? string.Empty;
 
     private async Task WriteDumpAsync(DumpPlan plan, Dictionary<DbObject, string> ddl, DumpOptions options, TextWriter output, IProgress<double>? progress, Action<string> say, CancellationToken cancellationToken)
     {

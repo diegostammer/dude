@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:v="using:Dude.App.Views"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:core="using:Dude.Core.Connections"
+             xmlns:cs="using:Dude.Core.CloudServices"
+             x:Class="Dude.App.Views.ManagedInstanceLinkView"
+             x:DataType="vm:ManagedInstanceLinkViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="24,12" Spacing="8" Width="900" HorizontalAlignment="Left">
+      <TextBlock Text="{l:Tr MiLink.Title}" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Text="{l:Tr MiLink.Intro}" Classes="muted" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Text="{l:Tr MiLink.Source}" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" MinWidth="260" AutomationProperties.Name="{l:Tr MiLink.Source}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:DataSource">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Grid.Row="1" Text="{l:Tr MiLink.Databases}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Databases}" PlaceholderText="{l:Tr MiLink.DatabasesHint}" AutomationProperties.Name="{l:Tr MiLink.Databases}" />
+        <TextBlock Grid.Row="2" Text="{l:Tr MiLink.Endpoint}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SourceEndpoint}" AutomationProperties.Name="{l:Tr MiLink.Endpoint}" />
+        <TextBlock Grid.Row="3" Text="{l:Tr MiLink.LinkName}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding LinkName}" AutomationProperties.Name="{l:Tr MiLink.LinkName}" />
+        <TextBlock Grid.Row="4" Text="{l:Tr MiLink.MasterKey}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="4" Grid.Column="1" PasswordChar="•" Text="{Binding MasterKeyPassword}" PlaceholderText="{l:Tr MiLink.MasterKeyHint}" AutomationProperties.Name="{l:Tr MiLink.MasterKey}" />
+      </Grid>
+      <v:AzureScopeView DataContext="{Binding Scope}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="{l:Tr MiLink.LoadInstances}" Command="{Binding LoadInstancesCommand}" AutomationProperties.Name="{l:Tr MiLink.LoadInstances}" />
+        <ComboBox ItemsSource="{Binding Instances}" SelectedItem="{Binding Instance}" MinWidth="320" AutomationProperties.Name="{l:Tr MiLink.Instance}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="cs:AzureResource">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <CheckBox IsChecked="{Binding Synchronous}" Content="{l:Tr MiLink.Synchronous}" AutomationProperties.Name="{l:Tr MiLink.Synchronous}" />
+        <CheckBox IsChecked="{Binding RunSql}" Content="{l:Tr MiLink.RunSql}" AutomationProperties.Name="{l:Tr MiLink.RunSql}" />
+      </StackPanel>
+      <WrapPanel ItemSpacing="8" LineSpacing="6">
+        <Button Content="{l:Tr MiLink.Check}" Command="{Binding CheckReadinessCommand}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="{l:Tr MiLink.Check}" />
+        <Button Content="{l:Tr MiLink.ShowScript}" Command="{Binding ShowScriptCommand}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="{l:Tr MiLink.ShowScript}" />
+        <Button Classes="accent" Content="{l:Tr MiLink.Create}" Command="{Binding CreateLinkCommand}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="{l:Tr MiLink.Create}" />
+        <Button Content="{l:Tr MiLink.Failover}" Command="{Binding FailoverCommand}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="{l:Tr MiLink.Failover}" />
+        <CheckBox IsChecked="{Binding Forced}" Content="{l:Tr MiLink.Forced}" AutomationProperties.Name="{l:Tr MiLink.Forced}" />
+      </WrapPanel>
+      <SelectableTextBlock Text="{Binding Status}" TextWrapping="Wrap" Classes.error="{Binding StatusIsError}" />
+      <ItemsControl ItemsSource="{Binding Checks}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:LinkCheckItem">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{Binding Result}" Classes.error="{Binding Failed}" Width="70" />
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Check.Detail}" Classes="muted" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBox Text="{Binding Script}" IsReadOnly="True" AcceptsReturn="True" MinHeight="120" IsVisible="{Binding Script, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.Name="{l:Tr MiLink.Script}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

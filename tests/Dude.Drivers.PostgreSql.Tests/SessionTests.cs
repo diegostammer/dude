@@ -1,5 +1,8 @@
+using System.Diagnostics;
 using Dude.Sdk.Connections;
+using Dude.Sdk.Editing;
 using Dude.Sdk.Sessions;
+using Npgsql;
 
 namespace Dude.Drivers.PostgreSql.Tests;
 
@@ -7,6 +10,102 @@ namespace Dude.Drivers.PostgreSql.Tests;
 public class SessionTests(PostgresFixture pg)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    [Feature("CONN-0019")]
+    public async Task Aurora_is_told_by_its_version_function()
+    {
+        await using (var admin = await pg.OpenAsync())
+        {
+            await PostgresFixture.OkAsync(admin, "DROP DATABASE IF EXISTS probe_flavors");
+            await PostgresFixture.OkAsync(admin, "CREATE DATABASE probe_flavors");
+        }
+
+        try
+        {
+            var builder = PostgresDriver.ConnectionString(pg.Settings with { Database = "probe_flavors" });
+            builder.Pooling = false;
+            await using var connection = new NpgsqlConnection(builder.ConnectionString);
+            await connection.OpenAsync(Ct);
+
+            async Task<string?> FlavorAfter(string sql)
+            {
+                await using (var command = new NpgsqlCommand(sql, connection))
+                {
+                    await command.ExecuteNonQueryAsync(Ct);
+                }
+
+                return (await ServerProbe.ReadAsync(connection, Ct)).Flavor;
+            }
+
+            (await FlavorAfter("SELECT 1")).ShouldBeNull();
+            (await FlavorAfter("CREATE FUNCTION aurora_version() RETURNS text AS $$ SELECT '1'::text $$ LANGUAGE sql")).ShouldBe("Amazon Aurora PostgreSQL");
+        }
+        finally
+        {
+            await using var admin = await pg.OpenAsync();
+            await PostgresFixture.OkAsync(admin, "DROP DATABASE probe_flavors");
+        }
+    }
+
+    [Fact]
+    [Feature("EXEC-0067")]
+    public async Task An_empty_search_path_has_no_current_schema_and_idle_commits_do_nothing()
+    {
+        await using var session = await pg.OpenAsync();
+        // The path names only a schema that is then dropped: none of it exists (9.1 refuses '' and unknown schemas).
+        await PostgresFixture.OkAsync(session, "CREATE SCHEMA covlib_gone; SET search_path = covlib_gone; DROP SCHEMA covlib_gone");
+        session.CurrentSchema.ShouldBeNull();
+        await session.CommitAsync(Ct);
+        await session.RollbackAsync(Ct);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+    }
+
+    [Fact]
+    public async Task Ping_answers_while_a_request_runs()
+    {
+        await using var session = await pg.OpenAsync();
+        var run = PostgresFixture.RunAsync(session, "SELECT pg_sleep(1)");
+        await Task.Delay(200, Ct);
+        (await session.PingAsync(Ct)).ShouldBeTrue("busy means alive");
+        await run;
+    }
+
+    [Fact]
+    [Feature("DBUG-0012")]
+    public async Task A_server_without_pldebugger_cannot_debug()
+    {
+        await using var session = await pg.OpenAsync();
+        await PostgresFixture.OkAsync(session, "CREATE OR REPLACE FUNCTION public.no_debug() RETURNS int LANGUAGE plpgsql AS $f$ BEGIN RETURN 1; END $f$");
+        var oid = (await PostgresFixture.RowsAsync(session, "SELECT 'public.no_debug'::regproc::oid"))[0][0]!.ToString();
+        var routine = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "public")
+            .Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Function, "no_debug") { Id = oid, Routine = new Dude.Sdk.Metadata.RoutineDetails(string.Empty, "int") { Language = "plpgsql" } });
+        var error = await Should.ThrowAsync<NotSupportedException>(() => PostgresDebugger.Instance.StartAsync(pg.Settings, routine, [], Ct));
+        error.Message.ShouldStartWith("The server has no PL/pgSQL debugger");
+        await PostgresFixture.OkAsync(session, "DROP FUNCTION public.no_debug()");
+    }
+
+    [Fact]
+    [Feature("GRID-0031")]
+    public async Task Edits_rows_with_typed_text_through_positional_parameters()
+    {
+        await using var session = await pg.OpenAsync();
+        var builder = PostgresDriver.Instance.CreateDmlBuilder();
+        builder.ParameterMarker(2).ShouldBe("$2");
+        await PostgresFixture.OkAsync(session, "DROP TABLE IF EXISTS public.edit_pg; CREATE TABLE public.edit_pg (id int PRIMARY KEY, amount numeric, note text)");
+        var table = new TableRef("public", "edit_pg");
+        var insert = builder.Build(new RowChange(ChangeKind.Insert, table) { Values = [new CellAssignment("id", 1), new CellAssignment("amount", "150"), new CellAssignment("note", null)] });
+        insert.Parameters.Select(p => p.TypeName).ShouldBe([null, "unknown", null], "only text goes untyped, for the server to convert");
+        await PostgresFixture.OkAsync(session, insert.Sql, new ExecutionOptions { Parameters = insert.Parameters });
+        (await PostgresFixture.RowsAsync(session, "SELECT amount + 1 FROM public.edit_pg"))[0][0].ShouldBe(151m);
+
+        // Parameters may also be named, null, or typed by name.
+        var named = await PostgresFixture.OkAsync(session, "SELECT @n::text IS NULL", new ExecutionOptions { Parameters = [new QueryParameter("n", null)] });
+        named.OfType<RowsChunk>().Single().Rows[0][0].ShouldBe(true);
+        var typed = await PostgresFixture.OkAsync(session, "SELECT pg_typeof($1)::text, $2::text IS NULL", new ExecutionOptions { Parameters = [new QueryParameter(null, 5L, "bigint"), new QueryParameter(null, null)] });
+        typed.OfType<RowsChunk>().Single().Rows[0].ShouldBe(["bigint", true]);
+        await PostgresFixture.OkAsync(session, "DROP TABLE public.edit_pg");
+    }
 
     [Fact]
     [Feature("CONN-0019")]
@@ -213,6 +312,12 @@ public class SessionTests(PostgresFixture pg)
         var message = await received.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
         message.Channel.ShouldBe("jobs");
         message.Text.ShouldBe("job 1 done");
+
+        // A session nobody listens to drops its notifications.
+        await using var unheard = await pg.OpenAsync();
+        await PostgresFixture.OkAsync(unheard, "LISTEN jobs");
+        await PostgresFixture.OkAsync(sender, "NOTIFY jobs, 'job 2 done'");
+        (await PostgresFixture.OkAsync(unheard, "SELECT 1")).OfType<RequestCompleted>().Single().Error.ShouldBeNull();
     }
 
     [Fact]
@@ -376,6 +481,26 @@ public class SessionTests(PostgresFixture pg)
     }
 
     [Fact]
+    public async Task Leaving_while_the_batch_still_runs_stops_the_rest_of_it()
+    {
+        await using var session = await pg.OpenAsync();
+        // The server sends results once its output buffer fills, so the first statement returns many rows.
+        const string Batch = "SELECT g FROM generate_series(1, 200000) g; SELECT pg_sleep(30); SELECT 2";
+        var left = Stopwatch.StartNew();
+        await foreach (var e in session.ExecuteAsync(Batch, new ExecutionOptions { ChunkSize = 10 }, Ct))
+        {
+            if (e is ResultSetStarted)
+            {
+                await Task.Delay(500, Ct); // the next events wait unread meanwhile
+                break;
+            }
+        }
+
+        left.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20), "the rest of the batch is stopped, not waited for");
+        (await PostgresFixture.RowsAsync(session, "SELECT 'still usable'"))[0][0].ShouldBe("still usable");
+    }
+
+    [Fact]
     public async Task Switches_schema_and_follows_typed_search_path_changes()
     {
         await using var session = await pg.OpenAsync();
@@ -404,5 +529,158 @@ public class SessionTests(PostgresFixture pg)
         var url = $"postgresql://dude:{PostgresFixture.Password}@{pg.Settings.Host}:{pg.Settings.Port}/shop?sslmode=disable&application_name=dude-url-test";
         await using var session = (PostgresSession)await PostgresDriver.Instance.OpenAsync(PostgresDriver.Instance.ParseUrl(url), Ct);
         (await PostgresFixture.RowsAsync(session, "SELECT current_setting('application_name')"))[0][0].ShouldBe("dude-url-test");
+    }
+
+    [Fact]
+    [Feature("EXEC-0010")]
+    public async Task The_token_of_the_call_and_of_the_enumerator_both_reach_the_request()
+    {
+        await using var session = await pg.OpenAsync();
+        using var enumeration = new CancellationTokenSource();
+        var events = new List<ExecutionEvent>();
+        await foreach (var e in session.ExecuteAsync("SELECT 1", null, Ct).WithCancellation(enumeration.Token))
+        {
+            events.Add(e);
+        }
+
+        events.OfType<RequestCompleted>().Single().Error.ShouldBeNull();
+
+        // Either token cancels: the enumerator's stops the request before it starts.
+        await enumeration.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var e in session.ExecuteAsync("SELECT 1", null, Ct).WithCancellation(enumeration.Token))
+            {
+                events.Add(e);
+            }
+        });
+        (await PostgresFixture.RowsAsync(session, "SELECT 1"))[0][0].ShouldBe(1, "the session is free again");
+    }
+
+    [Fact]
+    [Feature("EXEC-0010")]
+    public async Task A_parameter_value_the_library_cannot_send_fails_the_request()
+    {
+        await using var session = await pg.OpenAsync();
+        await Should.ThrowAsync<InvalidCastException>(() => PostgresFixture.RunAsync(session, "SELECT $1", new ExecutionOptions { Parameters = [new QueryParameter(null, new Uri("https://x"))] }));
+        (await PostgresFixture.RowsAsync(session, "SELECT 1"))[0][0].ShouldBe(1, "the session is free again");
+    }
+
+    [Fact]
+    [Feature("CONN-0225")]
+    public async Task A_connection_that_drops_fails_its_request_and_the_requests_after_it()
+    {
+        await using var relay = new Dude.Testing.TcpRelay(pg.Settings.Host!, pg.Settings.Port!.Value);
+        await using var session = await pg.OpenAsync(pg.Settings with { Host = "127.0.0.1", Port = relay.Port });
+        var run = PostgresFixture.RunAsync(session, "SELECT pg_sleep(10)");
+        await Task.Delay(500, Ct);
+        relay.Cut();
+        (await run).OfType<RequestCompleted>().Single().Error.ShouldNotBeNull("the network failure is the request's error");
+        session.IsOpen.ShouldBeFalse();
+        (await PostgresFixture.RunAsync(session, "SELECT 1")).OfType<RequestCompleted>().Single().Error!.Text.ShouldContain("open");
+    }
+
+    [Fact]
+    [Feature("CONN-0225")]
+    public async Task A_connection_that_drops_right_after_the_request_is_reported_closed()
+    {
+        // The relay drops the connection when the transaction probe that follows the failed request goes out.
+        await using var relay = new Dude.Testing.TcpRelay(pg.Settings.Host!, pg.Settings.Port!.Value);
+        await using var session = await pg.OpenAsync(pg.Settings with { Host = "127.0.0.1", Port = relay.Port });
+        relay.CutOnText(session.Server.Version >= new Version(9, 2) ? "dude.transaction_probe" : "extra_float_digits", utf16: false); // the probe before 9.2
+        var done = (await PostgresFixture.RunAsync(session, "SELECT 1 / 0")).OfType<RequestCompleted>().Single();
+        done.Error!.Code.ShouldBe("22012");
+        session.IsOpen.ShouldBeFalse();
+    }
+
+    [Fact]
+    [Feature("EXEC-0066")]
+    public async Task A_statement_that_ends_the_transaction_itself_leaves_no_savepoint_to_roll_back_to()
+    {
+        await using var session = await pg.OpenAsync();
+        await session.SetTransactionModeAsync(TransactionMode.Manual, Ct);
+        await PostgresFixture.OkAsync(session, "SELECT 1");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        var done = (await PostgresFixture.RunAsync(session, "SELECT 1; COMMIT; SELECT 1 / 0")).OfType<RequestCompleted>().Single();
+        done.Error!.Code.ShouldBe("22012");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle, "the COMMIT inside the request ended the transaction");
+        (await PostgresFixture.RowsAsync(session, "SELECT 1"))[0][0].ShouldBe(1);
+    }
+
+    [Fact]
+    [Feature("CONN-0225")]
+    public async Task Servers_before_9_2_have_their_transaction_state_read_through_a_built_in_setting()
+    {
+        await using var session = await pg.OpenAsync();
+        session.Server = session.Server with { Version = new Version(9, 1) };
+        var digits = (await PostgresFixture.RowsAsync(session, "SHOW extra_float_digits"))[0][0]; // 1 from 12, 0 before
+        await PostgresFixture.OkAsync(session, "BEGIN");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        (await PostgresFixture.RowsAsync(session, "SHOW extra_float_digits"))[0][0].ShouldBe(digits, "the probe puts the setting back");
+        await PostgresFixture.RunAsync(session, "SELECT 1 / 0", new ExecutionOptions { SavepointOnError = false });
+        session.TransactionStatus.ShouldBe(TransactionStatus.Failed);
+        await PostgresFixture.OkAsync(session, "ROLLBACK");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+
+        // A setting that already holds the probe's mark gets another one.
+        await PostgresFixture.OkAsync(session, "SET extra_float_digits = -13");
+        await PostgresFixture.OkAsync(session, "BEGIN");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        (await PostgresFixture.RowsAsync(session, "SHOW extra_float_digits"))[0][0].ShouldBe("-13");
+        await PostgresFixture.OkAsync(session, "ROLLBACK");
+
+        // Before 9.3 results come without their source columns, and a type another session created is read once its list is reloaded.
+        await using var other = await pg.OpenAsync();
+        await PostgresFixture.OkAsync(other, "DROP TYPE IF EXISTS covlib_mood; CREATE TYPE covlib_mood AS ENUM ('calm')");
+        try
+        {
+            var events = await PostgresFixture.OkAsync(session, "SELECT 'calm'::covlib_mood AS mood");
+            events.OfType<ResultSetStarted>().Single().Columns.Single().Source.ShouldBeNull();
+            (await PostgresFixture.RowsAsync(session, "SELECT 'calm'::covlib_mood"))[0][0].ShouldBe("calm");
+        }
+        finally
+        {
+            await PostgresFixture.OkAsync(other, "DROP TYPE covlib_mood");
+        }
+    }
+
+    [Fact]
+    [Feature("MONI-0025")]
+    public async Task A_session_waiting_for_a_lock_names_the_session_that_holds_it()
+    {
+        await using var holder = await pg.OpenAsync();
+        await using var waiter = await pg.OpenAsync();
+        await using var monitor = await pg.OpenAsync();
+        await PostgresFixture.OkAsync(holder, "DROP TABLE IF EXISTS covlib_block; CREATE TABLE covlib_block (id int PRIMARY KEY); INSERT INTO covlib_block VALUES (1)");
+        try
+        {
+            await holder.SetTransactionModeAsync(TransactionMode.Manual, Ct);
+            await PostgresFixture.OkAsync(holder, "UPDATE covlib_block SET id = 1");
+            var waiting = PostgresFixture.RunAsync(waiter, "UPDATE covlib_block SET id = 1");
+            try
+            {
+                // pg_blocking_pids arrived in 9.6: older servers name no blocker.
+                var named = holder.Server.Version >= new Version(9, 6);
+                await Task.Delay(300, Ct);
+                var blockers = (await monitor.ListSessionsAsync(Ct)).Single(s => s.Id == waiter.SessionId).BlockedBy;
+                for (var i = 0; i < 100 && named && blockers.Count == 0; i++)
+                {
+                    await Task.Delay(100, Ct);
+                    blockers = (await monitor.ListSessionsAsync(Ct)).Single(s => s.Id == waiter.SessionId).BlockedBy;
+                }
+
+                blockers.ShouldBe(named ? [holder.SessionId] : []);
+            }
+            finally
+            {
+                // The lock is let go whatever happened, so the waiter and the cleanup never wait for it.
+                await holder.RollbackAsync(Ct);
+                (await waiting).OfType<RequestCompleted>().Single().Error.ShouldBeNull();
+            }
+        }
+        finally
+        {
+            await PostgresFixture.OkAsync(monitor, "DROP TABLE IF EXISTS covlib_block");
+        }
     }
 }

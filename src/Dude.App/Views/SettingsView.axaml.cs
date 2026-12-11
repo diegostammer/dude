@@ -15,7 +15,7 @@ public sealed partial class SettingsView : UserControl
         var quickLists = this.FindControl<ListBox>("QuickListBox")!;
         quickLists.AddHandler(GotFocusEvent, (_, e) =>
         {
-            if (e.Source is Control { DataContext: QuickListRowViewModel row })
+            if (((Avalonia.StyledElement)e.Source!).DataContext is QuickListRowViewModel row) // focus is always on an element
             {
                 quickLists.SelectedItem = row;
             }

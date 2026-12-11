@@ -51,10 +51,12 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public async Task DebugRoutine()
     {
-        if (!CanDebug || Selected is not ObjectNode node || DesignSource is not { } source)
+        if (Selected is not ObjectNode node || Services.Drivers.Get(node.Source.Source.DriverId).Debugger?.CanDebug(node.Model) != true)
         {
             return;
         }
+
+        var source = node.EffectiveSource; // the selection's data source with its database
 
         var model = node.Model;
         if (model.Source is null)
@@ -124,7 +126,11 @@ public sealed partial class ExplorerToolViewModel
 
     /// <summary>The selected object has a form that changes it (functions and triggers load their source first).</summary>
     public bool CanEditObject => Selected is ObjectNode node && SelectedDesigner is { } designer
-        && (node.Model.Kind is ObjectKind.Function or ObjectKind.Trigger || designer.EditForm(node.Model) is not null);
+        && (LoadsSource(node) || designer.EditForm(node.Model) is not null);
+
+    /// <summary>Objects whose form needs their text, read when the tree has not loaded it: functions and triggers (and on SQL Server views and procedures).</summary>
+    internal static bool LoadsSource(ObjectNode node) =>
+        node.Model.Kind is ObjectKind.Function or ObjectKind.Trigger || (node.Source.IsSqlServer && node.Model.Kind is ObjectKind.View or ObjectKind.Procedure);
 
     /// <summary>One-step actions on the selected object or database (refresh, detach, drop).</summary>
     public IReadOnlyList<MenuChoice> ObjectActionChoices => SelectedDesigner is { } designer && Selected is ObjectNode or DatabaseNode
@@ -157,13 +163,14 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public async Task EditObject()
     {
-        if (Selected is not ObjectNode node || SelectedDesigner is not { } designer || DesignSource is not { } source)
+        if (Selected is not ObjectNode node || SelectedDesigner is not { } designer)
         {
             return;
         }
 
+        var source = node.EffectiveSource; // the selection's data source with its database
         var model = node.Model;
-        if (model.Source is null && model.Kind is ObjectKind.Function or ObjectKind.Trigger)
+        if (model.Source is null && LoadsSource(node))
         {
             try
             {

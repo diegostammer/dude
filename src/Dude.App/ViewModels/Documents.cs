@@ -61,6 +61,10 @@ public abstract partial class DudeDocument : Document
     [ObservableProperty]
     public partial bool IsPinned { get; set; }
 
+    /// <summary>A preview tab (its title in italics): the next object previewed replaces it.</summary>
+    [ObservableProperty]
+    public partial bool IsPreview { get; set; }
+
     /// <summary>True while the tab runs something (a query, an import); the tab shows a marker.</summary>
     [ObservableProperty]
     public partial bool IsBusy { get; set; }
@@ -336,7 +340,10 @@ public sealed partial class FileDocumentViewModel : DudeDocument
     public FileDocumentViewModel? PlainText => PowerShell is null ? this : null;
 
     /// <summary>A SQL file (or a new file).</summary>
-    public bool IsSql => Path is null || Path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase);
+    public bool IsSql => Path is null || (AssociationOf(Path) ?? (Path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) ? FileEditorKind.Sql : FileEditorKind.Text)) == FileEditorKind.Sql;
+
+    /// <summary>The editor the user chose for files with this one's extension (Settings › Files), or null.</summary>
+    private FileEditorKind? AssociationOf(string path) => FileAssociations.For(TextSettings.FileAssociations, path);
 
     /// <summary>Writes the text to the file in the tab's encoding. Returns false for a new file (it needs a path) or on failure.</summary>
     public bool Save()
@@ -516,7 +523,8 @@ public sealed partial class FileDocumentViewModel : DudeDocument
     // ---- Markdown and reader mode -----------------------------------------------------------------
 
     /// <summary>A Markdown file: it shows a live preview beside the text.</summary>
-    public bool IsMarkdown => Path is { } path && (path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".markdown", StringComparison.OrdinalIgnoreCase));
+    public bool IsMarkdown => Path is { } path
+        && (AssociationOf(path) ?? (path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".markdown", StringComparison.OrdinalIgnoreCase) ? FileEditorKind.Markdown : FileEditorKind.Text)) == FileEditorKind.Markdown;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsPreview), nameof(EditorSpan))]
@@ -616,5 +624,5 @@ public static class DataSourceLook
         ConnectionTypes.ColorOf(source, services.DataSources.ConnectionTypes);
 
     public static string Icon(AppServices services, DataSource source) =>
-        source.Icon ?? ConnectionTypes.Find(source.ConnectionType, services.DataSources.ConnectionTypes).Icon ?? "Database";
+        source.Icon ?? ConnectionTypes.Find(source.ConnectionType, services.DataSources.ConnectionTypes).Icon ?? CloudHosts.DefaultIcon(source);
 }

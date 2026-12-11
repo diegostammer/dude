@@ -137,7 +137,7 @@ public sealed partial class CompareDataViewModel : DudeDocument
             await using var connection = await _services.Connections.OpenAsync(DataSource, _services.DataSources).ConfigureAwait(true);
             var (left, _) = await ReadAsync(connection.Session, Left, "1 = 0").ConfigureAwait(true);
             var (right, _) = await ReadAsync(connection.Session, Right, "1 = 0").ConfigureAwait(true);
-            var key = KeyList() is { Count: > 0 } typed ? typed : await PrimaryKeyAsync(connection.Session, Left).ConfigureAwait(true);
+            var key = KeyList() is { Count: > 0 } typed ? typed : await PrimaryKeyAsync(connection.Session, _services.Drivers.Get(DataSource.DriverId).Dialect, Left).ConfigureAwait(true);
             Mappings.Clear();
             foreach (var (l, r) in DataCompare.MapColumns(left, right))
             {
@@ -201,7 +201,7 @@ public sealed partial class CompareDataViewModel : DudeDocument
             var key = Mappings.Count > 0 ? Mappings.Where(m => m.IsKey && m.Right.Length > 0).Select(m => m.Left).ToList() : KeyList();
             if (key.Count == 0 && Mappings.Count == 0)
             {
-                key = [.. await PrimaryKeyAsync(connection.Session, Left).ConfigureAwait(true)];
+                key = [.. await PrimaryKeyAsync(connection.Session, _services.Drivers.Get(DataSource.DriverId).Dialect, Left).ConfigureAwait(true)];
                 KeyColumns = string.Join(", ", key);
             }
 
@@ -261,9 +261,9 @@ public sealed partial class CompareDataViewModel : DudeDocument
         return (columns, rows);
     }
 
-    private static async Task<IReadOnlyList<string>> PrimaryKeyAsync(IDbSession session, string table)
+    private static async Task<IReadOnlyList<string>> PrimaryKeyAsync(IDbSession session, Sdk.Dialects.SqlDialect dialect, string table)
     {
-        var parts = table.Split('.', 2);
+        var parts = table.Split('.', 2).Select(dialect.Unquote).ToArray();
         if (session is not ISchemaInspector inspector || parts.Length != 2)
         {
             return [];

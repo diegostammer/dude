@@ -18,6 +18,26 @@ public sealed partial class DataEditorSettingsViewModel(AppServices services) : 
         }
     }
 
+    public decimal SelectTopRows
+    {
+        get => S.SelectTopRows;
+        set
+        {
+            S.SelectTopRows = (int)Math.Max(1, value);
+            services.Settings.Save();
+        }
+    }
+
+    public decimal EditTopRows
+    {
+        get => S.EditTopRows;
+        set
+        {
+            S.EditTopRows = (int)Math.Max(1, value);
+            services.Settings.Save();
+        }
+    }
+
     public bool CountOnOpen
     {
         get => S.CountOnOpen;
@@ -205,6 +225,31 @@ public sealed partial class DataEditorSettingsViewModel(AppServices services) : 
 
     /// <summary>Double-click actions in the order shown.</summary>
     public static IReadOnlyList<GridDoubleClick> DoubleClickChoices { get; } = Enum.GetValues<GridDoubleClick>();
+
+    /// <summary>The cell border colour: a "#RRGGBB" colour, or empty for the theme's; anything else is not kept.</summary>
+    public string BorderColor
+    {
+        get => S.BorderColor;
+        set
+        {
+            var color = value.Trim();
+            if (color.Length == 0 || AppearanceViewModel.IsHex(color))
+            {
+                S.BorderColor = color.ToUpperInvariant();
+                services.Settings.Save();
+            }
+        }
+    }
+
+    public bool DetectJsonInText
+    {
+        get => S.DetectJsonInText;
+        set
+        {
+            S.DetectJsonInText = value;
+            services.Settings.Save();
+        }
+    }
 
     public GridDoubleClick DoubleClick
     {

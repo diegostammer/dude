@@ -78,7 +78,8 @@ public sealed partial class ExplorerToolViewModel
             return;
         }
 
-        if (KeyPattern().Match(text) is not { Success: true } m)
+        var m = KeyPattern().Match(text);
+        if (!m.Success)
         {
             Notify(Loc.Instance["Virtual.Key"], Loc.Instance["Virtual.KeyFormat"], Core.Notifications.NotificationSeverity.Warning);
             return;

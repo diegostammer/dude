@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.MsLogView"
+             x:DataType="vm:MsLogViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <ComboBox ItemsSource="{Binding LogKinds}" SelectedItem="{Binding LogKind}" MinWidth="180" Height="26" AutomationProperties.Name="{l:Tr MsLog.Kind}" />
+        <ComboBox ItemsSource="{Binding Archives}" SelectedItem="{Binding Archive}" MinWidth="70" Height="26" IsVisible="{Binding IsErrorLog}"
+                  AutomationProperties.Name="{l:Tr MsLog.Archive}" ToolTip.Tip="{l:Tr MsLog.Archive}" />
+        <ComboBox ItemsSource="{Binding Audits}" SelectedItem="{Binding Audit}" MinWidth="160" Height="26" IsVisible="{Binding IsAudit}"
+                  AutomationProperties.Name="{l:Tr MsLog.Audit}" />
+        <TextBox Text="{Binding AuditFiles}" MinWidth="320" IsVisible="{Binding IsAudit}" PlaceholderText="/var/opt/mssql/data/*.sqlaudit"
+                 AutomationProperties.Name="{l:Tr MsLog.AuditFiles}" ToolTip.Tip="{l:Tr MsLog.AuditFilesHint}" />
+        <TextBox Text="{Binding Search}" MinWidth="200" PlaceholderText="{l:Tr MsLog.Search}" AutomationProperties.Name="{l:Tr MsLog.Search}" />
+        <Button Command="{Binding RefreshCommand}" Content="{l:Tr MsLog.Find}" AutomationProperties.Name="{l:Tr MsLog.Find}" />
+        <Button Command="{Binding CopyCommand}" Content="{l:Tr Reports.CopyRows}" AutomationProperties.Name="{l:Tr Reports.CopyRows}" />
+        <Button Command="{Binding RecycleCommand}" Content="{l:Tr MsLog.Recycle}" AutomationProperties.Name="{l:Tr MsLog.Recycle}" IsVisible="{Binding IsErrorLog}" />
+        <TextBlock Text="{l:Tr MsLog.Retention}" VerticalAlignment="Center" IsVisible="{Binding IsErrorLog}" />
+        <TextBox Text="{Binding Retention}" Width="50" IsVisible="{Binding IsErrorLog}" AutomationProperties.Name="{l:Tr MsLog.Retention}" />
+        <Button Command="{Binding ApplyRetentionCommand}" Content="{l:Tr MsLog.Apply}" AutomationProperties.Name="{l:Tr MsLog.Apply}" IsVisible="{Binding IsErrorLog}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" />
+      </WrapPanel>
+    </Border>
+    <c:TextTableGrid Table="{Binding Table}" Margin="6" AutomationProperties.Name="{l:Tr MsLog.Grid}" />
+  </DockPanel>
+</UserControl>

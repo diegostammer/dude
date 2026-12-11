@@ -45,8 +45,17 @@ public class ShellCoverageTests
         using var h = new Harness();
         var welcome = new WelcomeDocumentViewModel(h.Services);
         welcome.OpenRecentWorkspaceCommand.Execute("/nowhere"); // nobody listens: nothing happens
-        Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(h.Services.LoggerFactory.CreateLogger("x"), "kept");
-        new LogToolViewModel(h.Services.Logs).Entries.ShouldContain(e => e.Message == "kept");
+        var logger = h.Services.LoggerFactory.CreateLogger("x");
+        for (var i = 0; i < 2005; i++)
+        {
+            Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(logger, "line {Number}", i);
+        }
+
+        Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(logger, "kept");
+        var log = new LogToolViewModel(h.Services.Logs, h.Services.ClientEvents);
+        log.Entries.ShouldContain(e => e.Message == "kept");
+        log.Entries.Count.ShouldBe(2000, "the window keeps the latest 2000");
+        log.Shown.ShouldBe(log.Entries);
     }
 
     [AvaloniaFact]
@@ -295,6 +304,11 @@ public class ShellCoverageTests
         new ViewLocator().Build("not a view model").ShouldBeNull();
         Converters.EnumEquals.ConvertBack(false, typeof(object), PaletteMode.All, System.Globalization.CultureInfo.InvariantCulture)
             .ShouldBe(Avalonia.Data.BindingOperations.DoNothing);
+
+        // A file that is not an image shows no picture.
+        var notImage = Path.Combine(h.Root, "not-an-image.png");
+        File.WriteAllText(notImage, "plain text");
+        Converters.PathToBitmap.Convert(notImage, typeof(object), null, System.Globalization.CultureInfo.InvariantCulture).ShouldBeNull();
     }
 
     [AvaloniaFact]

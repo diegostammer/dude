@@ -189,6 +189,27 @@ public class QueryHistoryTests : IDisposable
     }
 
     [Fact]
+    [Feature("EXEC-0004", "EXEC-0006")]
+    public void The_history_keeps_the_newest_entries_up_to_its_size_and_lists_one_consoles_own()
+    {
+        var keep = 3;
+        using var history = new QueryHistory(_dir.Combine("capped.db")) { MaxEntries = () => keep };
+        var first = history.Add(new HistoryEntry { Sql = "SELECT 1", Origin = "console:a" });
+        foreach (var n in new[] { 2, 3, 4 })
+        {
+            history.Add(new HistoryEntry { Sql = $"SELECT {n}", Origin = n % 2 == 0 ? "console:b" : "console:a" });
+        }
+
+        history.Search().Select(e => e.Sql).ShouldBe(["SELECT 4", "SELECT 3", "SELECT 2"]);
+        history.Search(new HistoryQuery { Origin = "console:b" }).Select(e => e.Sql).ShouldBe(["SELECT 4", "SELECT 2"]);
+        history.Delete(first.Id).ShouldBeFalse("the cap took it already");
+        history.Delete(history.Search()[0].Id).ShouldBeTrue();
+        keep = 0;
+        history.Add(new HistoryEntry { Sql = "SELECT 5" });
+        history.Search().Count.ShouldBe(3);
+    }
+
+    [Fact]
     [Feature("ADMN-0034", "ADMN-0035", "ADMN-0147")]
     public void Keeps_a_tamper_evident_audit_log()
     {
@@ -315,6 +336,47 @@ public class ScriptRunnerTests : IDisposable
         await Run(new ScriptRunner(new FakeSession(), Dialect), "@accept y", noPromptText);
         noPromptText.Asked.ShouldBe(["y:y"]);
         await Run(new ScriptRunner(new FakeSession(), Dialect), "@include part.sql", new ScriptedHost(), new RunOptions());
+    }
+
+    [Fact]
+    [Feature("EXEC-0081", "EXEC-0089")]
+    public async Task Odd_statements_and_a_reader_that_stops_early()
+    {
+        // A variable without a value ("\set name" or "@set = 1") says how to write it, and stops the script unless errors continue.
+        var runner = new ScriptRunner(new FakeSession(), Dialect);
+        var alone = await Run(runner, "\\set alone\nSELECT 1;", new ScriptedHost());
+        alone.OfType<ScriptMessage>().Single().Text.ShouldBe("set: a variable needs a name and a value, as \"@set name = value\" or \"\\set name value\"; got \"alone\".");
+        alone.OfType<ScriptFinished>().Single().Stopped.ShouldBeTrue();
+        runner.Variables["alone"].ShouldBeNull();
+        var unnamed = await Run(new ScriptRunner(new FakeSession(), Dialect), "@set = 1\nSELECT 1;", new ScriptedHost(), new RunOptions { OnError = ErrorPolicy.Continue });
+        unnamed.OfType<ScriptMessage>().Single().Text.ShouldEndWith("got \"= 1\".");
+        unnamed.OfType<ScriptFinished>().Single().Executed.ShouldBe(1);
+
+        // Production protection lets a statement of nothing through: it has no verb to protect.
+        var session = new FakeSession();
+        var protect = await Run(new ScriptRunner(session, Dialect), "(;", new ScriptedHost(), new RunOptions { SafeMode = SafeModeLevel.ProtectData });
+        session.Executed.Select(e => e.Sql).ShouldBe(["("]);
+        protect.OfType<ScriptFinished>().Single().Blocked.ShouldBe(0);
+
+        // A reader that stops after the first event ends the run there.
+        var stopped = new FakeSession();
+        await foreach (var e in new ScriptRunner(stopped, Dialect).RunAsync("SELECT 1; SELECT 2;", new RunOptions(), new ScriptedHost(), Ct))
+        {
+            e.ShouldNotBeNull();
+            break;
+        }
+
+        stopped.Executed.Count.ShouldBeLessThan(2);
+
+        // A token given to the run and another to its enumeration: either one can cancel it.
+        using var other = new CancellationTokenSource();
+        var both = new List<ScriptEvent>();
+        await foreach (var e in new ScriptRunner(new FakeSession(), Dialect).RunAsync("SELECT 1;", new RunOptions(), new ScriptedHost(), Ct).WithCancellation(other.Token))
+        {
+            both.Add(e);
+        }
+
+        both.OfType<ScriptFinished>().Single().Executed.ShouldBe(1);
     }
 
     /// <summary>Client commands of the tools: run with expanded arguments, and an active export takes the next results.</summary>

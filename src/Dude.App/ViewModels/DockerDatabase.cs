@@ -158,6 +158,12 @@ public sealed partial class DockerDatabaseViewModel : DudeDocument
     [RelayCommand]
     public async Task Remove()
     {
+        if (ContainerName.Trim().Length == 0)
+        {
+            (Status, StatusIsError) = (Loc.Instance["Docker.Missing"], true);
+            return;
+        }
+
         var remove = PostgresDocker.Remove(ContainerName);
         Append("$ " + NativeTools.Render(remove, new ToolLocation(), Windows));
         var code = await ProcessRunner.RunAsync(NativeTools.Plan(remove, new ToolLocation(), Windows), Append).ConfigureAwait(true);

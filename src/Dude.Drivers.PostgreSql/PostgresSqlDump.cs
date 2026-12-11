@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Dude.Sdk;
 using Dude.Sdk.Backup;
 using Dude.Sdk.Metadata;
 using Npgsql;
@@ -33,10 +34,13 @@ public sealed partial class PostgresSession : ISqlDumper
 
             await WriteDumpAsync(plan, options, output, progress, say, cancellationToken).ConfigureAwait(false);
         }
-        finally
+        catch (Exception e)
         {
             await LockedAsync(() => RunSilentAsync("ROLLBACK", CancellationToken.None)).ConfigureAwait(false);
+            throw e.Rethrow();
         }
+
+        await LockedAsync(() => RunSilentAsync("ROLLBACK", CancellationToken.None)).ConfigureAwait(false);
     }
 
     private async Task WriteDumpAsync(DumpPlan plan, DumpOptions options, TextWriter output, IProgress<double>? progress, Action<string> say, CancellationToken cancellationToken)
@@ -204,7 +208,7 @@ public sealed partial class PostgresSession : ISqlDumper
                 {
                     // Chosen tables bring the sequences their defaults draw from.
                     var used = tables.SelectMany(t => t.ChildrenOf(ObjectKind.Column))
-                        .Select(c => c.Column?.Default is { } d ? NextVal().Match(d) : Match.Empty)
+                        .Select(c => c.Column!.Default is { } d ? NextVal().Match(d) : Match.Empty) // the inspector reads every column with its details
                         .Where(m => m.Success)
                         .Select(m => m.Groups[1].Value.Split('.')[^1].Trim('"'))
                         .ToHashSet(StringComparer.Ordinal);

@@ -523,6 +523,15 @@ public class DriverContractTests
     }
 
     [Fact]
+    [Feature("CONN-0285")]
+    public async Task Drivers_find_no_servers_unless_their_engine_can_be_discovered()
+    {
+        IDriver driver = new Minimal();
+        (await driver.DiscoverAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken)).ShouldBeEmpty();
+        new DiscoveredServer("h", 1, "n", "d").Properties.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Drivers_get_the_generic_dml_builder_unless_they_provide_their_own()
     {
         IDriver driver = new Minimal();
@@ -536,6 +545,8 @@ public class DriverContractTests
         driver.ModelSql.ShouldBeNull("drivers without model engineering have none");
         driver.Debugger.ShouldBeNull("drivers without a routine debugger have none");
         driver.RoutineCaller.ShouldBeNull("drivers without a routine caller have none");
+        driver.CannotConnectHere(new ConnectionSettings { DriverId = "m", Transport = Transport.Socket }).ShouldBeNull("drivers can use every transport they offer unless they say otherwise");
+        Should.NotThrow(driver.ClearPools, "drivers without a pool have nothing to clear");
     }
 
     [Fact]

@@ -746,9 +746,9 @@ public sealed partial class FilesToolViewModel : Tool
         foreach (var folder in folders)
         {
             var watcher = new FileSystemWatcher(folder) { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName };
-            watcher.Created += (_, _) => Changed();
-            watcher.Deleted += (_, _) => Changed();
-            watcher.Renamed += (_, _) => Changed();
+            watcher.Created += (_, e) => Changed(folder, e.FullPath);
+            watcher.Deleted += (_, e) => Changed(folder, e.FullPath);
+            watcher.Renamed += (_, e) => Changed(folder, e.FullPath);
             watcher.EnableRaisingEvents = true;
             _watchers.Add(watcher);
         }
@@ -766,7 +766,23 @@ public sealed partial class FilesToolViewModel : Tool
         _refresh?.Stop();
     }
 
-    /// <summary>Rebuilds the tree shortly after a change on disk (many changes at once rebuild it once).</summary>
+    /// <summary>
+    /// Rebuilds the tree shortly after a change on disk (many changes at once rebuild it once). Changes inside a Git
+    /// folder's own data (.git) are not the files the tree shows: reading the Git states for the rebuild rewrites the
+    /// index there, which would rebuild the tree again, over and over.
+    /// </summary>
+    private void Changed(string folder, string path)
+    {
+        if (!IsGitData(folder, path))
+        {
+            Changed();
+        }
+    }
+
+    /// <summary>Whether <paramref name="path"/>, under the watched <paramref name="folder"/>, is in a .git folder.</summary>
+    internal static bool IsGitData(string folder, string path) =>
+        Path.GetRelativePath(folder, path).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Contains(".git", StringComparer.Ordinal);
+
     private void Changed() => Dispatcher.UIThread.Post(() =>
     {
         _refresh ??= new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background, (_, _) =>

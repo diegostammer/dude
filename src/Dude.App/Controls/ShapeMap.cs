@@ -8,7 +8,9 @@ namespace Dude.App.Controls;
 
 /// <summary>
 /// Draws spatial values as vector shapes, fitted to the control (x to the right, y up, the aspect kept): polygons
-/// filled, lines stroked, points as dots; the current row's shapes stand out.
+/// filled, lines stroked, points as dots; the current row's shapes stand out. With a <see cref="Map"/> (a map tab of
+/// longitudes and latitudes), the map's view places them instead (Web Mercator, zoomed with the wheel and moved by
+/// dragging), over DUDE's offline world map and the user's tile layers.
 /// </summary>
 public sealed class ShapeMap : Control
 {
@@ -27,7 +29,30 @@ public sealed class ShapeMap : Control
     public static readonly StyledProperty<Point> PointerAtProperty =
         AvaloniaProperty.Register<ShapeMap, Point>(nameof(PointerAt), defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
 
-    static ShapeMap() => AffectsRender<ShapeMap>(ShapesProperty);
+    /// <summary>The map tab's view (null fits the shapes to the control, with nothing under them).</summary>
+    public static readonly StyledProperty<GeoMapViewModel?> MapProperty =
+        AvaloniaProperty.Register<ShapeMap, GeoMapViewModel?>(nameof(Map));
+
+    /// <summary>Changes whenever the map must be drawn again (it moved, a tile arrived, a layer changed).</summary>
+    public static readonly StyledProperty<int> RevisionProperty =
+        AvaloniaProperty.Register<ShapeMap, int>(nameof(Revision));
+
+    /// <summary>Where a drag over a map tab started, and that map.</summary>
+    private (Point From, GeoMapViewModel Map)? _drag;
+
+    static ShapeMap() => AffectsRender<ShapeMap>(ShapesProperty, MapProperty, RevisionProperty);
+
+    public GeoMapViewModel? Map
+    {
+        get => GetValue(MapProperty);
+        set => SetValue(MapProperty, value);
+    }
+
+    public int Revision
+    {
+        get => GetValue(RevisionProperty);
+        set => SetValue(RevisionProperty, value);
+    }
 
     public IReadOnlyList<MapShape> Shapes => GetValue(ShapesProperty);
 
@@ -53,29 +78,58 @@ public sealed class ShapeMap : Control
     {
         base.OnPointerPressed(e);
         PointerAt = e.GetPosition(this);
-        SelectedIndex = HitTest(Shapes, Bounds.Size, PointerAt);
+        SelectedIndex = HitTest(Shapes, Bounds.Size, PointerAt, Map is { } map ? map.Project : null);
+        _drag = Map is { } dragged ? (PointerAt, dragged) : null;
     }
 
     protected override void OnPointerMoved(Avalonia.Input.PointerEventArgs e)
     {
         base.OnPointerMoved(e);
         var at = e.GetPosition(this);
-        HoveredIndex = HitTest(Shapes, Bounds.Size, at);
+
+        // Dragging moves a map tab's view.
+        if (_drag is { } drag)
+        {
+            drag.Map.Pan(at - drag.From);
+            _drag = (at, drag.Map);
+            return;
+        }
+
+        HoveredIndex = HitTest(Shapes, Bounds.Size, at, Map is { } view ? view.Project : null);
         if (HoveredIndex is not null)
         {
             PointerAt = at;
         }
     }
 
+    protected override void OnPointerReleased(Avalonia.Input.PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        _drag = null;
+    }
+
+    /// <summary>The wheel zooms a map tab's view in and out around the pointer.</summary>
+    protected override void OnPointerWheelChanged(Avalonia.Input.PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        Map?.ZoomAt(e.Delta.Y, e.GetPosition(this));
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        Map?.Resize(e.NewSize);
+    }
+
     /// <summary>The index of the topmost shape at a point (points within a few pixels, lines near their stroke, polygons inside), or null.</summary>
-    internal static int? HitTest(IReadOnlyList<MapShape> shapes, Size size, Point at)
+    internal static int? HitTest(IReadOnlyList<MapShape> shapes, Size size, Point at, Func<(double X, double Y), Point>? view = null)
     {
         if (shapes.Count == 0)
         {
             return null;
         }
 
-        var project = Projection(shapes, size);
+        var project = view ?? Projection(shapes, size);
         var reach = new Pen(Brushes.Black, 8);
         for (var i = shapes.Count - 1; i >= 0; i--)
         {
@@ -136,13 +190,19 @@ public sealed class ShapeMap : Control
     {
         base.Render(context);
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); // the whole map takes pointer input
+        var map = Map;
+        if (map is not null)
+        {
+            MapLayers.Render(context, map, Bounds.Size);
+        }
+
         var shapes = Shapes;
         if (shapes.Count == 0)
         {
             return;
         }
 
-        var project = Projection(shapes, Bounds.Size);
+        var project = map is null ? Projection(shapes, Bounds.Size) : map.Project;
         foreach (var (shape, current) in shapes.OrderBy(s => s.IsCurrent).Select(s => (s.Shape, s.IsCurrent)))
         {
             var pen = current ? CurrentStroke : Stroke;

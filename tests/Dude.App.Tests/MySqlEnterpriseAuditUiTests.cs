@@ -276,50 +276,50 @@ public class MySqlEnterpriseAuditUiTests(EnterpriseServers servers)
 
         // The firewall plugin, with an account profile recorded then protecting.
         var firewall = await Open<MySqlFirewallViewModel>(h, u, "Plugins", "Explorer.Firewall");
-        firewall.Status.ShouldBe(T("Firewall.State.None"));
+        firewall.Status.ShouldBe(T("EntFirewall.State.None"));
         u.Pick(T("Enterprise.InstallAs"), T("Enterprise.Plugin"));
-        await Confirmed(u, h, firewall, "Firewall.Install", "INSTALL PLUGIN mysql_firewall SONAME 'firewall.so'");
+        await Confirmed(u, h, firewall, "EntFirewall.Install", "INSTALL PLUGIN mysql_firewall SONAME 'firewall.so'");
         firewall.Installed.ShouldBe(AuditInstall.Plugin, firewall.Status);
-        u.Fill(T("Firewall.NewName"), $"{EnterpriseServers.AppUser}@%");
-        u.Check(T("Firewall.IsGroup"), false);
-        u.Pick(T("Firewall.NewMode"), "RECORDING");
-        await Confirmed(u, h, firewall, "Firewall.Create", $"set_firewall_mode('{EnterpriseServers.AppUser}@%', 'RECORDING')");
+        u.Fill(T("EntFirewall.NewName"), $"{EnterpriseServers.AppUser}@%");
+        u.Check(T("EntFirewall.IsGroup"), false);
+        u.Pick(T("EntFirewall.NewMode"), "RECORDING");
+        await Confirmed(u, h, firewall, "EntFirewall.Create", $"set_firewall_mode('{EnterpriseServers.AppUser}@%', 'RECORDING')");
         (await AppAsync(host, port, "SELECT id FROM shop.items WHERE id = 1")).ShouldBeNull();
-        u.ClickCell(u.Find<DataGrid>(T("Firewall.Profiles")), 0, T("DataSource.Name"));
+        u.ClickCell(u.Find<DataGrid>(T("EntFirewall.Profiles")), 0, T("DataSource.Name"));
         await Until(() => firewall.Rules.Count > 0, "the recorded rules");
-        firewall.Selected!.KindText.ShouldBe(T("Firewall.Account"));
+        firewall.Selected!.KindText.ShouldBe(T("EntFirewall.Account"));
         firewall.IsGroupSelected.ShouldBeFalse();
-        await Confirmed(u, h, firewall, "Firewall.Protect", "INSERT INTO `mysql`.firewall_whitelist");
+        await Confirmed(u, h, firewall, "EntFirewall.Protect", "INSERT INTO `mysql`.firewall_whitelist");
         firewall.Selected!.Mode.ShouldBe("PROTECTING");
         (await AppAsync(host, port, "SELECT id FROM shop.items WHERE id = 2")).ShouldBeNull();
         (await AppAsync(host, port, "SELECT COUNT(*) FROM shop.items")).ShouldNotBeNull().ShouldContain("Firewall");
 
         // A rule added, then taken away again.
-        u.Fill(T("Firewall.NewRule"), "SELECT COUNT(*) FROM shop.items");
-        await Confirmed(u, h, firewall, "Firewall.AddRule", "read_firewall_whitelist(");
+        u.Fill(T("EntFirewall.NewRule"), "SELECT COUNT(*) FROM shop.items");
+        await Confirmed(u, h, firewall, "EntFirewall.AddRule", "read_firewall_whitelist(");
         (await AppAsync(host, port, "SELECT COUNT(*) FROM shop.items")).ShouldBeNull();
         await Until(() => firewall.Rules.Contains("SELECT COUNT ( * ) FROM `shop` . `items`"), "the new rule");
-        u.ClickRow(u.Find<ListBox>(T("Firewall.Rules")), "SELECT COUNT ( * ) FROM `shop` . `items`");
-        await Confirmed(u, h, firewall, "Firewall.RemoveRule");
+        u.ClickRow(u.Find<ListBox>(T("EntFirewall.Rules")), "SELECT COUNT ( * ) FROM `shop` . `items`");
+        await Confirmed(u, h, firewall, "EntFirewall.RemoveRule");
         (await AppAsync(host, port, "SELECT COUNT(*) FROM shop.items")).ShouldNotBeNull();
         (await AppAsync(host, port, "SELECT id FROM shop.items WHERE id = 3")).ShouldBeNull();
-        u.Tab("Firewall.Activity");
-        u.Find<ListBox>(T("Firewall.Counters")).Items.Cast<string>().ShouldContain(c => c.StartsWith("Firewall_access_denied = ", StringComparison.Ordinal) && !c.EndsWith(" 0", StringComparison.Ordinal));
-        await Confirmed(u, h, firewall, "Firewall.LogOn", "SET PERSIST mysql_firewall_trace = ON");
+        u.Tab("EntFirewall.Activity");
+        u.Find<ListBox>(T("EntFirewall.Counters")).Items.Cast<string>().ShouldContain(c => c.StartsWith("Firewall_access_denied = ", StringComparison.Ordinal) && !c.EndsWith(" 0", StringComparison.Ordinal));
+        await Confirmed(u, h, firewall, "EntFirewall.LogOn", "SET PERSIST mysql_firewall_trace = ON");
         firewall.LogsBlocked.ShouldBeTrue();
-        await Confirmed(u, h, firewall, "Firewall.LogOff");
+        await Confirmed(u, h, firewall, "EntFirewall.LogOff");
         firewall.LogsBlocked.ShouldBeFalse();
-        u.Tab("Firewall.Profiles");
+        u.Tab("EntFirewall.Profiles");
 
         // Reset forgets the rules; the plugin goes away again.
-        await Confirmed(u, h, firewall, "Firewall.Reset");
+        await Confirmed(u, h, firewall, "EntFirewall.Reset");
         firewall.Profiles.Single().Mode.ShouldBe("OFF");
-        u.ClickCell(u.Find<DataGrid>(T("Firewall.Profiles")), 0, T("DataSource.Name"));
+        u.ClickCell(u.Find<DataGrid>(T("EntFirewall.Profiles")), 0, T("DataSource.Name"));
         await Until(() => firewall.Selected is not null, "the profile");
         firewall.Rules.ShouldBeEmpty();
-        await Confirmed(u, h, firewall, "Firewall.Record", $"set_firewall_mode('{EnterpriseServers.AppUser}@%', 'RECORDING')");
+        await Confirmed(u, h, firewall, "EntFirewall.Record", $"set_firewall_mode('{EnterpriseServers.AppUser}@%', 'RECORDING')");
         await Until(() => firewall.Profiles.Single().Mode == "RECORDING", "the profile to record again");
-        await Confirmed(u, h, firewall, "Firewall.Uninstall", "UNINSTALL PLUGIN mysql_firewall");
+        await Confirmed(u, h, firewall, "EntFirewall.Uninstall", "UNINSTALL PLUGIN mysql_firewall");
         firewall.Installed.ShouldBe(AuditInstall.None);
     }
 }

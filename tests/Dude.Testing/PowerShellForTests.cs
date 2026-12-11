@@ -7,8 +7,40 @@ namespace Dude.Testing;
 /// </summary>
 public static class PowerShellForTests
 {
+    private const string InvariantVariable = "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT";
+
+    /// <summary>
+    /// The SQL Server test projects ship their own ICU and are run with DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0 so that
+    /// SqlClient gets culture data even where the machine has no ICU; pwsh, started by the tests, inherits that setting
+    /// but not the ICU, and stops at once ("Couldn't find a valid ICU package"). Where the machine has no ICU, the tests
+    /// get a small wrapper that starts pwsh in invariant mode. The variable is not changed for this process: SqlClient
+    /// reads it when it first opens a connection and would then refuse to work in the SQL Server tests that run later.
+    /// </summary>
+    private static string InvariantWhereNeeded(string pwsh)
+    {
+        if (!OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable(InvariantVariable) != "0" || SystemHasIcu())
+        {
+            return pwsh;
+        }
+
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"dude-pwsh-invariant-{Environment.ProcessId}"));
+        var wrapper = Path.Combine(folder.FullName, "pwsh");
+        File.WriteAllText(wrapper, $"#!/bin/sh\n{InvariantVariable}=1 exec '{pwsh.Replace("'", "'\\''", StringComparison.Ordinal)}' \"$@\"\n");
+        File.SetUnixFileMode(wrapper, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        return wrapper;
+    }
+
+    /// <summary>Whether a system ICU (libicuuc) is installed where .NET looks for it.</summary>
+    private static bool SystemHasIcu() =>
+        new[] { "/usr/lib", "/usr/lib64", "/lib", "/lib64", "/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu", "/usr/local/lib" }
+            .Where(Directory.Exists)
+            .Any(folder => Directory.EnumerateFiles(folder, "libicuuc.so*").Any());
+
     /// <summary>The pwsh executable.</summary>
-    public static string Pwsh => Find("DUDE_PWSH", Path.Combine("powershell", OperatingSystem.IsWindows() ? "pwsh.exe" : "pwsh"), onPath: true);
+    public static string Pwsh => _pwsh.Value;
+
+    private static readonly Lazy<string> _pwsh = new(() => InvariantWhereNeeded(
+        Find("DUDE_PWSH", Path.Combine("powershell", OperatingSystem.IsWindows() ? "pwsh.exe" : "pwsh"), onPath: true)));
 
     /// <summary>The PSES folder (it holds PowerShellEditorServices/Start-EditorServices.ps1).</summary>
     public static string EditorServices => Find("DUDE_PSES", "pses", onPath: false);

@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.TuningAdvisorView"
+             x:DataType="vm:TuningAdvisorViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <ComboBox ItemsSource="{Binding Databases}" SelectedItem="{Binding Database}" MinWidth="180"
+                  AutomationProperties.Name="{l:Tr Agent.Database}" ToolTip.Tip="{l:Tr Agent.Database}" PlaceholderText="{l:Tr Agent.Database}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextWrapping="Wrap" MaxWidth="900" />
+      </WrapPanel>
+    </Border>
+    <ScrollViewer>
+      <StackPanel Margin="8" Spacing="8" MaxWidth="1200" HorizontalAlignment="Left">
+        <TextBlock Text="{l:Tr Tuning.Workload}" FontWeight="SemiBold" FontSize="14" />
+        <WrapPanel ItemSpacing="8" LineSpacing="4">
+          <TextBlock Text="{l:Tr Tuning.Source}" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding WorkloadSource}" MinWidth="200" AutomationProperties.Name="{l:Tr Tuning.Source}" />
+          <Button Content="{l:Tr Tuning.OpenFile}" Command="{Binding OpenWorkloadFileCommand}" AutomationProperties.Name="{l:Tr Tuning.OpenFile}" />
+        </WrapPanel>
+        <TextBox Text="{Binding Workload}" IsVisible="{Binding IsScript}" AcceptsReturn="True" Height="150" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                 AutomationProperties.Name="{l:Tr Tuning.Workload}" PlaceholderText="{l:Tr Tuning.Workload}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsTraceTable}">
+          <TextBlock Text="{l:Tr Tuning.TraceTableName}" VerticalAlignment="Center" Width="200" />
+          <TextBox Text="{Binding TraceTable}" MinWidth="260" PlaceholderText="dbo.trace" AutomationProperties.Name="{l:Tr Tuning.TraceTableName}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsTop}">
+          <TextBlock Text="{l:Tr Tuning.Top}" VerticalAlignment="Center" Width="200" />
+          <TextBox Text="{Binding Top}" Width="80" AutomationProperties.Name="{l:Tr Tuning.Top}" />
+        </StackPanel>
+        <WrapPanel ItemSpacing="12" LineSpacing="4">
+          <CheckBox IsChecked="{Binding RecommendIndexes}" Content="{l:Tr Tuning.Indexes}" AutomationProperties.Name="{l:Tr Tuning.Indexes}" />
+          <CheckBox IsChecked="{Binding RecommendStatistics}" Content="{l:Tr Tuning.Statistics}" AutomationProperties.Name="{l:Tr Tuning.Statistics}" />
+          <TextBlock Text="{l:Tr Tuning.Budget}" VerticalAlignment="Center" />
+          <TextBox Text="{Binding Budget}" Width="80" AutomationProperties.Name="{l:Tr Tuning.Budget}" />
+          <Button Content="{l:Tr Tuning.Analyze}" Command="{Binding AnalyzeCommand}" Classes="accent" AutomationProperties.Name="{l:Tr Tuning.Analyze}" />
+        </WrapPanel>
+        <StackPanel Spacing="6" IsVisible="{Binding HasReport}">
+          <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <WrapPanel ItemSpacing="6" LineSpacing="4">
+            <Button Content="{l:Tr Tuning.SaveReport}" Command="{Binding SaveReportCommand}" AutomationProperties.Name="{l:Tr Tuning.SaveReport}" />
+            <Button Content="{l:Tr File.OpenInConsole}" Command="{Binding OpenRecommendationsCommand}" AutomationProperties.Name="{l:Tr File.OpenInConsole}" />
+          </WrapPanel>
+          <TextBlock Text="{l:Tr Tuning.Recommendations}" FontWeight="SemiBold" />
+          <c:TextTableGrid Table="{Binding Recommendations}" MaxHeight="240" AutomationProperties.Name="{l:Tr Tuning.Recommendations}" />
+          <TextBlock Text="{l:Tr Tuning.Statements}" FontWeight="SemiBold" />
+          <c:TextTableGrid Table="{Binding Statements}" MaxHeight="280" AutomationProperties.Name="{l:Tr Tuning.Statements}" />
+        </StackPanel>
+        <Separator Margin="0,6" />
+        <TextBlock Text="{l:Tr Tuning.Hints}" FontWeight="SemiBold" FontSize="14" />
+        <TextBox Text="{Binding HintStatement}" AcceptsReturn="True" Height="90" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                 AutomationProperties.Name="{l:Tr Tuning.HintStatement}" PlaceholderText="{l:Tr Tuning.HintStatement}" />
+        <WrapPanel ItemSpacing="8" LineSpacing="4">
+          <TextBlock Text="{l:Tr Tuning.Budget}" VerticalAlignment="Center" />
+          <TextBox Text="{Binding HintBudget}" Width="80" AutomationProperties.Name="{l:Tr Tuning.HintBudget}" />
+          <Button Content="{l:Tr Tuning.FindHints}" Command="{Binding FindHintsCommand}" AutomationProperties.Name="{l:Tr Tuning.FindHints}" />
+        </WrapPanel>
+        <TextBlock Text="{Binding HintAdvice}" TextWrapping="Wrap" FontWeight="SemiBold" />
+        <c:TextTableGrid Table="{Binding HintTrials}" MaxHeight="300" AutomationProperties.Name="{l:Tr Tuning.Hints}" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

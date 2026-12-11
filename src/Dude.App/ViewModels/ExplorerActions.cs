@@ -172,6 +172,20 @@ public sealed partial class ExplorerToolViewModel
         DdlGeneratorRequested?.Invoke(this, new DdlGeneratorViewModel(Services, source, title, objects, DdlOf, withData));
     }
 
+    /// <summary>The DDL generator for objects chosen elsewhere (the details pane).</summary>
+    internal void ScriptObjects(IReadOnlyList<ObjectNode> objects) => OpenDdlGenerator("DdlGen.TitleFor", [.. objects.SelectMany(Expanded)], withData: false);
+
+    /// <summary>Drops several objects after one confirmation that shows every statement.</summary>
+    internal Task DropObjectsAsync(IReadOnlyList<ObjectNode> objects) =>
+        ChangeAsync(objects[0], "Explorer.Drop", string.Join(Environment.NewLine, objects.Select(o => ObjectSql.Drop(o.Model, DialectOf(o)))), ask: true);
+
+    /// <summary>Asks for the details pane.</summary>
+    public event EventHandler? DetailsRequested;
+
+    /// <summary>Opens the details pane on the selection.</summary>
+    [RelayCommand]
+    public void ShowDetails() => DetailsRequested?.Invoke(this, EventArgs.Empty);
+
     /// <summary>The DDL generator for the selected objects (a schema stands for its objects).</summary>
     [RelayCommand]
     public void GenerateDdl() => OpenDdlGenerator("DdlGen.TitleFor", [.. SelectedObjects.SelectMany(Expanded)], withData: false);
@@ -284,13 +298,13 @@ public sealed partial class ExplorerToolViewModel
         if (fresh is null)
         {
             // Dropped since the last load.
-            model.Parent?.Remove(model);
+            model.Parent!.Remove(model); // below its database, every object has its parent
             container.Children.Remove(target);
             Notify(Loc.Instance["Explorer.RefreshObject"], Loc.Instance.Format("Explorer.ObjectGone", model.Name));
             return;
         }
 
-        model.Parent?.Replace(fresh);
+        model.Parent!.Replace(fresh); // below its database, every object has its parent
         if (node.Database is null)
         {
             ApplyVirtual(node.Source);
@@ -323,6 +337,9 @@ public sealed partial class ExplorerToolViewModel
     public bool IsRoutineSelected => SelectedObjectNode?.Model.Kind is ObjectKind.Function or ObjectKind.Procedure;
 
     public bool IsTableSelected => SelectedObjectNode?.Model.Kind == ObjectKind.Table;
+
+    /// <summary>A table, view, materialized view or foreign table is selected (its rows can be read).</summary>
+    public bool IsTableLikeSelected => SelectedObjectNode?.Model.Kind is ObjectKind.Table or ObjectKind.View or ObjectKind.MaterializedView or ObjectKind.ForeignTable;
 
     public bool IsSchemaSelected => SelectedObjectNode?.Model.Kind == ObjectKind.Schema;
 
@@ -376,11 +393,38 @@ public sealed partial class ExplorerToolViewModel
     public async Task RenameObject()
     {
         if (SelectedObjectNode is { } node && CanRenameObject
-            && await Ask(Loc.Instance["Explorer.Rename"], node.Model.Name).ConfigureAwait(true) is { Length: > 0 } name && name != node.Model.Name)
+            && await Ask(Loc.Instance["Explorer.Rename"], node.Model.Name).ConfigureAwait(true) is { Length: > 0 } name)
         {
-            var sql = await ColumnChangeAsync(node, newName: name.Trim()).ConfigureAwait(true) ?? ObjectSql.Rename(node.Model, name.Trim(), DialectOf(node));
+            await RenameAsync(node, name).ConfigureAwait(true);
+        }
+    }
+
+    private async Task RenameAsync(ObjectNode node, string name)
+    {
+        if (name.Trim() is { Length: > 0 } trimmed && trimmed != node.Model.Name)
+        {
+            var sql = await ColumnChangeAsync(node, newName: trimmed).ConfigureAwait(true) ?? ObjectSql.Rename(node.Model, trimmed, DialectOf(node));
             await ChangeAsync(node, "Explorer.Rename", sql, ask: false).ConfigureAwait(true);
         }
+    }
+
+    /// <summary>F2: the selected object's name becomes editable in its row.</summary>
+    [RelayCommand]
+    public void BeginRename()
+    {
+        if (SelectedObjectNode is { } node && CanRenameObject)
+        {
+            node.RenameText = node.Model.Name;
+            node.IsRenaming = true;
+        }
+    }
+
+    /// <summary>Enter in the row's name box: renames the object to what was typed (nothing changes when it is the same).</summary>
+    public Task CommitRenameAsync(ObjectNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        node.IsRenaming = false;
+        return RenameAsync(node, node.RenameText);
     }
 
     [RelayCommand]
@@ -388,7 +432,7 @@ public sealed partial class ExplorerToolViewModel
     {
         if (SelectedObjectNode is { } node && CanDropObject)
         {
-            await ChangeAsync(node, "Explorer.Drop", ObjectSql.Drop(node.Model, DialectOf(node)), ask: true).ConfigureAwait(true);
+            await ChangeAsync(node, "Explorer.Drop", ObjectSql.Drop(node.Model, DialectOf(node)), ask: true, await DependentsNoteAsync(node).ConfigureAwait(true)).ConfigureAwait(true);
         }
     }
 
@@ -451,7 +495,35 @@ public sealed partial class ExplorerToolViewModel
         var dialect = DialectOf(node);
         var copy = dialect.Qualify(node.Model.Ancestor(ObjectKind.Schema)?.Name, name.Trim());
         var withRows = Confirm is null || await Confirm(Loc.Instance["Explorer.DuplicateTable"], Loc.Instance["Explorer.CopyRowsToo"]).ConfigureAwait(true);
+        if (ObjectSql.IsSqlServer(dialect))
+        {
+            await DuplicateSqlServerTable(node, name.Trim(), withRows, dialect).ConfigureAwait(true);
+            return;
+        }
+
         var sql = (ObjectSql.IsMySql(dialect) ? $"CREATE TABLE {copy} LIKE {ObjectSql.Name(node.Model, dialect)};" : $"CREATE TABLE {copy} (LIKE {ObjectSql.Name(node.Model, dialect)} INCLUDING ALL);") + (withRows ? $" INSERT INTO {copy} SELECT * FROM {ObjectSql.Name(node.Model, dialect)};" : string.Empty);
+        await ChangeAsync(node, "Explorer.DuplicateTable", sql, ask: false).ConfigureAwait(true);
+    }
+
+    /// <summary>SQL Server has no CREATE TABLE … LIKE: the copy is scripted from the table's model, read through the driver.</summary>
+    private async Task DuplicateSqlServerTable(ObjectNode node, string name, bool withRows, Sdk.Dialects.SqlDialect dialect)
+    {
+        var schema = node.Model.Ancestor(ObjectKind.Schema)!.Name;
+        string sql;
+        try
+        {
+            var modelSql = Services.Drivers.Get(node.Source.Source.DriverId).ModelSql!;
+            var connection = await MetadataConnectionAsync(node.Source.Source, node.Database).ConfigureAwait(true);
+            var table = await modelSql.ReadTableAsync(connection.Session, schema, node.Model.Name).ConfigureAwait(true)
+                ?? throw new InvalidOperationException(Loc.Instance.Format("Explorer.NoDdl", node.Model.Name));
+            sql = ObjectSql.SqlServerDuplicate(modelSql, table, schema, name, withRows, dialect);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Notify(Loc.Instance["Explorer.DuplicateTable"], e.Message, NotificationSeverity.Error);
+            return;
+        }
+
         await ChangeAsync(node, "Explorer.DuplicateTable", sql, ask: false).ConfigureAwait(true);
     }
 
@@ -462,7 +534,7 @@ public sealed partial class ExplorerToolViewModel
         if (SelectedObjectNode is { } node && IsTableSelected
             && await Ask(Loc.Instance["Explorer.AddColumn"], string.Empty).ConfigureAwait(true) is { Length: > 0 } definition)
         {
-            await ChangeAsync(node, "Explorer.AddColumn", $"ALTER TABLE {ObjectSql.Name(node.Model, DialectOf(node))} ADD COLUMN {definition.Trim()};", ask: false).ConfigureAwait(true);
+            await ChangeAsync(node, "Explorer.AddColumn", $"ALTER TABLE {ObjectSql.Name(node.Model, DialectOf(node))} {(ObjectSql.IsSqlServer(DialectOf(node)) ? "ADD" : "ADD COLUMN")} {definition.Trim()};", ask: false).ConfigureAwait(true);
         }
     }
 
@@ -478,10 +550,10 @@ public sealed partial class ExplorerToolViewModel
     }
 
     /// <summary>Runs a statement that changes an object (after showing it when <paramref name="ask"/>), then reloads the object's database.</summary>
-    private async Task ChangeAsync(ObjectNode node, string titleKey, string sql, bool ask)
+    private async Task ChangeAsync(ObjectNode node, string titleKey, string sql, bool ask, string note = "")
     {
         var title = Loc.Instance[titleKey];
-        if (ask && Confirm is { } confirm && !await confirm(title, Loc.Instance.Format("Explorer.RunConfirm", sql)).ConfigureAwait(true))
+        if (ask && Confirm is { } confirm && !await confirm(title, Loc.Instance.Format("Explorer.RunConfirm", sql) + note).ConfigureAwait(true))
         {
             return;
         }
@@ -494,7 +566,11 @@ public sealed partial class ExplorerToolViewModel
                 await connection.Session.SetTransactionModeAsync(Sdk.Sessions.TransactionMode.Auto).ConfigureAwait(true);
             }
 
-            await ObjectSql.QueryAsync(connection.Session, sql).ConfigureAwait(true);
+            foreach (var batch in DesignDocumentViewModel.Batches(sql, DialectOf(node)))
+            {
+                await ObjectSql.QueryAsync(connection.Session, batch).ConfigureAwait(true);
+            }
+
             Notify(title, sql);
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -612,14 +688,14 @@ public sealed partial class ExplorerToolViewModel
     }
 
     /// <summary>
-    /// Writes the selected data sources (or all, when none is selected) to a ZIP file; with a password, their saved
+    /// Writes the selected data sources (a folder's, or all when none is selected) to a ZIP file; with a password, their saved
     /// passwords go in too, encrypted with it.
     /// </summary>
     [RelayCommand]
     public async Task ExportToFile()
     {
         var title = Loc.Instance["Explorer.ExportFile"];
-        var sources = SelectedSources();
+        var sources = Selected is FolderNode ? [.. GroupSources.Select(n => n.Source)] : SelectedSources(); // a folder: its group of data sources
         if (PickFile is null || await PickFile(new FileRequest(title, true, "data-sources.zip")).ConfigureAwait(true) is not { } path)
         {
             return;

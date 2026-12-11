@@ -158,9 +158,15 @@ public sealed partial class ExplorerToolViewModel
         "SELECT n.nspname, c.relname, c.relkind::text, c.xmin::text FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace " +
         "WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')";
 
+    /// <summary>SQL Server's: each table, view and sequence with the time its definition last changed.</summary>
+    private const string SqlServerRelationTokens =
+        "SELECT s.name, o.name, RTRIM(o.type), CONVERT(varchar(30), o.modify_date, 126) FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id " +
+        "WHERE o.type IN ('U', 'V', 'SO')";
+
     internal static ObjectKind KindOf(string relkind) => relkind switch
     {
-        "v" => ObjectKind.View,
+        "v" or "V" => ObjectKind.View,
+        "SO" => ObjectKind.Sequence,
         "m" => ObjectKind.MaterializedView,
         "f" => ObjectKind.ForeignTable,
         "S" => ObjectKind.Sequence,
@@ -168,11 +174,11 @@ public sealed partial class ExplorerToolViewModel
     };
 
     /// <summary>Each relation of the loaded schemas with a token that changes whenever its definition changes.</summary>
-    internal static async Task<Dictionary<(string Schema, string Name, ObjectKind Kind), string>> TokensAsync(IDbSession session, DbObject model)
+    internal static async Task<Dictionary<(string Schema, string Name, ObjectKind Kind), string>> TokensAsync(IDbSession session, DbObject model, string driverId = "postgresql")
     {
         var schemas = model.ChildrenOf(ObjectKind.Schema).Select(s => s.Name).ToHashSet(StringComparer.Ordinal);
         var tokens = new Dictionary<(string, string, ObjectKind), string>();
-        foreach (var row in await ObjectSql.QueryAsync(session, RelationTokens).ConfigureAwait(true))
+        foreach (var row in await ObjectSql.QueryAsync(session, driverId == "sqlserver" ? SqlServerRelationTokens : RelationTokens).ConfigureAwait(true))
         {
             var schema = (string)row[0]!;
             if (schemas.Contains(schema))
@@ -198,7 +204,7 @@ public sealed partial class ExplorerToolViewModel
 
         var connection = await MetadataConnectionAsync(node.Source).ConfigureAwait(true);
         var model = node.Model;
-        var now = await TokensAsync(connection.Session, model).ConfigureAwait(true);
+        var now = await TokensAsync(connection.Session, model, node.Source.DriverId).ConfigureAwait(true);
         var before = node.Tokens;
         var inspector = (ISchemaInspector)connection.Session;
         var changed = 0;
@@ -225,6 +231,11 @@ public sealed partial class ExplorerToolViewModel
         node.Tokens = now;
         node.Adopt(Snapshot(model));
         ApplyVirtual(node);
+        if (node.IsSqlServer && Options.ShowPolicyHealth)
+        {
+            await node.ReadPolicyHealthAsync(connection.Session).ConfigureAwait(true); // the health state changes with each evaluation
+        }
+
         node.Regroup();
         MarkOpenObjects();
         Services.LoggerFactory.CreateLogger("Explorer").LogInformation("Explorer refreshed {DataSource}: {Changed} objects changed", node.Source.Name, changed);

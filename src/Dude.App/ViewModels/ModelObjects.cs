@@ -26,7 +26,7 @@ public abstract class ModelEditorViewModel(ModelDocumentViewModel document) : Ob
     protected static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
-/// <summary>A schema's name, character set, collation and comment; routines are added here.</summary>
+/// <summary>A schema's name, character set, collation and comment; routines, sequences and synonyms are added here.</summary>
 public sealed partial class SchemaEditorViewModel(ModelDocumentViewModel document, ModelSchema schema) : ModelEditorViewModel(document)
 {
     /// <summary>Adds a stored procedure to the schema and opens its editor.</summary>
@@ -34,9 +34,33 @@ public sealed partial class SchemaEditorViewModel(ModelDocumentViewModel documen
     public void AddRoutine()
     {
         var name = ModelNames.Unique("routine{n}", schema.Routines.Select(r => r.Name));
-        var routine = new ModelRoutine { Name = name, Definition = $"CREATE PROCEDURE {name}()\nBEGIN\nEND" };
+        var routine = new ModelRoutine { Name = name, Definition = Document.Sql.NewProcedure(name) };
         Document.Change(Loc.Instance["Model.AddRoutine"], () => schema.Routines.Add(routine));
         Document.Edit(routine.Id);
+    }
+
+    /// <summary>The engine has character sets (MySQL, MariaDB).</summary>
+    public bool HasCharsets => Document.Sql.Features.HasFlag(ModelFeatures.Charsets);
+
+    /// <summary>The engine has sequences and synonyms (SQL Server).</summary>
+    public bool HasSequences => Document.Sql.Features.HasFlag(ModelFeatures.Sequences);
+
+    /// <summary>Adds a sequence to the schema and opens its editor.</summary>
+    [RelayCommand]
+    public void AddSequence()
+    {
+        var sequence = new ModelSequence { Name = ModelNames.Unique("sequence{n}", schema.Sequences.Select(q => q.Name)) };
+        Document.Change(Loc.Instance["Model.AddSequence"], () => schema.Sequences.Add(sequence));
+        Document.Edit(sequence.Id);
+    }
+
+    /// <summary>Adds a synonym to the schema and opens its editor.</summary>
+    [RelayCommand]
+    public void AddSynonym()
+    {
+        var synonym = new ModelSynonym { Name = ModelNames.Unique("synonym{n}", schema.Synonyms.Select(y => y.Name)) };
+        Document.Change(Loc.Instance["Model.AddSynonym"], () => schema.Synonyms.Add(synonym));
+        Document.Edit(synonym.Id);
     }
 
     public string Name
@@ -64,14 +88,63 @@ public sealed partial class SchemaEditorViewModel(ModelDocumentViewModel documen
     }
 }
 
-/// <summary>A view: its name, algorithm, security, check option and query.</summary>
+/// <summary>A sequence: its name, type, start, increment, bounds, cycling, cache and comment.</summary>
+public sealed class SequenceEditorViewModel(ModelDocumentViewModel document, ModelSequence sequence) : ModelEditorViewModel(document)
+{
+    public static IReadOnlyList<string> Types { get; } = ["TINYINT", "SMALLINT", "INT", "BIGINT", "DECIMAL(38, 0)", "NUMERIC(38, 0)"];
+
+    public string Name { get => sequence.Name; set => Set(sequence.Name, value.Trim(), v => sequence.Name = v, Loc.Instance["Explorer.Rename"]); }
+
+    public string Type { get => sequence.Type; set => Set(sequence.Type, value.Trim().Length == 0 ? "BIGINT" : value.Trim(), v => sequence.Type = v, Loc.Instance["Properties.DataType"]); }
+
+    public string Start { get => sequence.Start ?? string.Empty; set => Set(sequence.Start, Blank(value), v => sequence.Start = v, Loc.Instance["Design.Field.start"]); }
+
+    public string Increment { get => sequence.Increment ?? string.Empty; set => Set(sequence.Increment, Blank(value), v => sequence.Increment = v, Loc.Instance["Design.Field.increment"]); }
+
+    public string Minimum { get => sequence.Minimum ?? string.Empty; set => Set(sequence.Minimum, Blank(value), v => sequence.Minimum = v, Loc.Instance["Design.Field.minValue"]); }
+
+    public string Maximum { get => sequence.Maximum ?? string.Empty; set => Set(sequence.Maximum, Blank(value), v => sequence.Maximum = v, Loc.Instance["Design.Field.maxValue"]); }
+
+    public bool Cycle { get => sequence.Cycle; set => Set(sequence.Cycle, value, v => sequence.Cycle = v, Loc.Instance["Design.Field.cycle"]); }
+
+    /// <summary>How many values the server keeps in memory: empty for its default, 0 for none.</summary>
+    public string Cache { get => sequence.Cache ?? string.Empty; set => Set(sequence.Cache, Blank(value), v => sequence.Cache = v, Loc.Instance["Design.Field.cache"]); }
+
+    public string Comment { get => sequence.Comment ?? string.Empty; set => Set(sequence.Comment, Blank(value), v => sequence.Comment = v, Loc.Instance["Design.Field.comment"]); }
+}
+
+/// <summary>A synonym: its name, the object it stands for and its comment.</summary>
+public sealed class SynonymEditorViewModel(ModelDocumentViewModel document, ModelSynonym synonym) : ModelEditorViewModel(document)
+{
+    public string Name { get => synonym.Name; set => Set(synonym.Name, value.Trim(), v => synonym.Name = v, Loc.Instance["Explorer.Rename"]); }
+
+    /// <summary>The object: [server.][database.][schema.]name.</summary>
+    public string Target { get => synonym.Target; set => Set(synonym.Target, value.Trim(), v => synonym.Target = v, Loc.Instance["Design.Field.synonymFor"]); }
+
+    public string Comment { get => synonym.Comment ?? string.Empty; set => Set(synonym.Comment, Blank(value), v => synonym.Comment = v, Loc.Instance["Design.Field.comment"]); }
+}
+
+/// <summary>A view: its name, algorithm, security, check option (MySQL), schema binding (SQL Server) and query.</summary>
 public sealed class ViewEditorViewModel(ModelDocumentViewModel document, ModelView view) : ModelEditorViewModel(document)
 {
+    /// <summary>The engine has view algorithms and SQL SECURITY (MySQL, MariaDB).</summary>
+    public bool HasAlgorithms => Document.Sql.Features.HasFlag(ModelFeatures.ViewAlgorithms);
+
+    /// <summary>The engine binds views to their tables' schema (SQL Server).</summary>
+    public bool HasSchemaBinding => Document.Sql.Features.HasFlag(ModelFeatures.SchemaBinding);
+
+    public bool SchemaBinding { get => view.SchemaBinding; set => Set(view.SchemaBinding, value, v => view.SchemaBinding = v, Loc.Instance["Design.Field.schemaBinding"]); }
+
+    private static readonly string[] AllCheckOptions = ["NONE", "CASCADED", "LOCAL"];
+
+    private static readonly string[] PlainCheckOptions = ["NONE", "CASCADED"];
+
+    /// <summary>The check options the engine has: CASCADED and LOCAL on MySQL, plain CHECK OPTION on SQL Server.</summary>
+    public IReadOnlyList<string> CheckOptions => HasAlgorithms ? AllCheckOptions : PlainCheckOptions;
+
     public static IReadOnlyList<string> Algorithms { get; } = ["UNDEFINED", "MERGE", "TEMPTABLE"];
 
     public static IReadOnlyList<string> Securities { get; } = ["DEFINER", "INVOKER"];
-
-    public static IReadOnlyList<string> CheckOptions { get; } = ["NONE", "CASCADED", "LOCAL"];
 
     public string Name
     {
@@ -397,7 +470,13 @@ public sealed class ModelOptionsViewModel(ModelDocumentViewModel document) : Obs
 
     public string IndexName { get => O.IndexName; set => Set(O.IndexName, value, (o, v) => o.IndexName = v); }
 
-    public static IReadOnlyList<string> Rules { get; } = ["NO ACTION", "RESTRICT", "CASCADE", "SET NULL"];
+    /// <summary>The engine the model targets (SQL Server / Azure SQL, MySQL / MariaDB…).</summary>
+    public string EngineName => document.Sql.EngineName;
+
+    private (IModelSql Sql, IReadOnlyList<string> Rules)? _rules;
+
+    /// <summary>The referential actions of the model's engine (read once per engine, so the drop-downs keep their choice).</summary>
+    public IReadOnlyList<string> Rules => (_rules is { } known && known.Sql == document.Sql ? known : (_rules = (document.Sql, document.Sql.ReferentialActions)).Value).Rules;
 
     public string ForeignKeyOnDelete { get => O.ForeignKeyOnDelete; set => Set(O.ForeignKeyOnDelete, value, (o, v) => o.ForeignKeyOnDelete = v); }
 

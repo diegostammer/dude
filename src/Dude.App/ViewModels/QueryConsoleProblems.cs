@@ -4,6 +4,7 @@ using Dude.App.Localization;
 using Dude.Sdk.Dialects;
 using Dude.Sql.Analysis;
 using Dude.Sql.Editing;
+using Dude.Tools.SqlServer;
 
 namespace Dude.App.ViewModels;
 
@@ -12,6 +13,9 @@ public enum ProblemKind
 {
     /// <summary>The server rejected a statement of the last run.</summary>
     Server,
+
+    /// <summary>The parser finds a syntax error.</summary>
+    Syntax,
 
     /// <summary>An inspection found a mistake the server would reject or misread.</summary>
     Semantic,
@@ -76,9 +80,20 @@ public sealed partial class QueryConsoleViewModel
     private void RefreshProblems()
     {
         var problems = new List<EditorProblem>(_serverErrors);
-        foreach (var found in SqlInspections.Inspect(Text, Dialect, _metadata() ?? _schemaModel))
+        if (InsightEnabled)
         {
-            problems.Add(new EditorProblem(ProblemKind.Semantic, found.Start, found.Length, LineOf(found.Start), InspectionText(found, Dialect).Message));
+            if (Dialect is TSqlDialect tsql)
+            {
+                foreach (var error in TSqlSyntax.Check(Text, tsql))
+                {
+                    problems.Add(new EditorProblem(ProblemKind.Syntax, error.Start, error.Length, LineOf(error.Start), error.Message));
+                }
+            }
+
+            foreach (var found in SqlInspections.Inspect(Text, Dialect, Model))
+            {
+                problems.Add(new EditorProblem(ProblemKind.Semantic, found.Start, found.Length, LineOf(found.Start), InspectionText(found, Dialect).Message));
+            }
         }
 
         foreach (var word in Misspellings)
@@ -89,18 +104,26 @@ public sealed partial class QueryConsoleViewModel
         Problems = [.. problems.OrderBy(p => p.Start).ThenBy(p => p.Kind)];
     }
 
+    /// <summary>The message and fix label of each inspection (SELECT of a procedure is the remaining one).</summary>
+    private static readonly Dictionary<string, Func<SqlInspection, SqlDialect, (string Message, string FixLabel)>> Inspections = new()
+    {
+        [SqlInspections.LoadBackslash] = (p, _) => (Loc.Instance.Format("Inspect.LoadBackslash", p.Subject), Loc.Instance["Inspect.UseSlashes"]),
+        [SqlInspections.LoadRelative] = (p, _) => (Loc.Instance.Format("Inspect.LoadRelative", p.Subject), string.Empty),
+        [SqlInspections.MySql8Syntax] = (p, d) => (Loc.Instance.Format("Inspect.MySql8", p.Subject, d.ServerVersion), string.Empty),
+        [SqlInspections.FunctionSpace] = (p, _) => (Loc.Instance.Format("Inspect.FunctionSpace", p.Subject), Loc.Instance["Inspect.RemoveSpace"]),
+        [SqlInspections.NationalText] = (p, _) => (Loc.Instance.Format("Inspect.NationalText", p.Subject), Loc.Instance["Inspect.AddNPrefix"]),
+        [SqlInspections.OrderByInSubquery] = (_, _) => (Loc.Instance["Inspect.OrderBySubquery"], string.Empty),
+        [SqlInspections.FunctionVersion] = (p, _) => (Loc.Instance.Format("Inspect.FunctionVersion", p.Subject, p.Detail), string.Empty),
+        [SqlInspections.ArgumentCount] = (p, _) => (Loc.Instance.Format("Inspect.ArgumentCount", [p.Subject, .. p.Detail!.Split('|')]), string.Empty),
+        [SqlInspections.UnknownObject] = (p, _) => (Loc.Instance.Format("Inspect.UnknownObject", p.Subject), string.Empty),
+        [SqlInspections.FirstInBatch] = (p, _) => (Loc.Instance.Format("Inspect.FirstInBatch", p.Subject), Loc.Instance["Inspect.AddGo"]),
+    };
+
     /// <summary>The message of an inspection and the label of its fix.</summary>
     public static (string Message, string FixLabel) InspectionText(SqlInspection problem, SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(problem);
         ArgumentNullException.ThrowIfNull(dialect);
-        return problem.Id switch
-        {
-            SqlInspections.LoadBackslash => (Loc.Instance.Format("Inspect.LoadBackslash", problem.Subject), Loc.Instance["Inspect.UseSlashes"]),
-            SqlInspections.LoadRelative => (Loc.Instance.Format("Inspect.LoadRelative", problem.Subject), string.Empty),
-            SqlInspections.MySql8Syntax => (Loc.Instance.Format("Inspect.MySql8", problem.Subject, dialect.ServerVersion), string.Empty),
-            SqlInspections.FunctionSpace => (Loc.Instance.Format("Inspect.FunctionSpace", problem.Subject), Loc.Instance["Inspect.RemoveSpace"]),
-            _ => (Loc.Instance.Format("Inspect.SelectProcedure", problem.Subject), Loc.Instance["Inspect.UseCall"]),
-        };
+        return Inspections.TryGetValue(problem.Id, out var text) ? text(problem, dialect) : (Loc.Instance.Format("Inspect.SelectProcedure", problem.Subject), Loc.Instance["Inspect.UseCall"]);
     }
 }

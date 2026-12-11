@@ -130,7 +130,7 @@ public sealed record RefreshInterval(int Seconds)
 /// A live view of a server on its own connection: refreshes on demand or every few seconds while auto-refresh is on.
 /// Nothing connects until the tab is first shown.
 /// </summary>
-public abstract partial class MonitorDocument : SourceDocument
+public abstract partial class MonitorDocument : SourceDocument, IAutoRefreshing
 {
     private readonly DispatcherTimer _timer;
     private Connection? _connection;
@@ -167,6 +167,8 @@ public abstract partial class MonitorDocument : SourceDocument
     partial void OnIntervalChanged(RefreshInterval value) => _timer.Interval = TimeSpan.FromSeconds(value.Seconds);
 
     partial void OnAutoRefreshChanged(bool value) => _timer.IsEnabled = value;
+
+    public void EndAutoRefresh() => AutoRefresh = false;
 
     /// <summary>Loads the first time the tab is shown.</summary>
     public void EnsureStarted()

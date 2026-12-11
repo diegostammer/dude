@@ -108,6 +108,7 @@ public sealed class ModelingTests
         ModelEditing.AddTable(model, schema).Name.ShouldBe("table2");
         ModelEditing.AddView(schema).Name.ShouldBe("view1");
         ModelEditing.AddRoutineGroup(schema).Name.ShouldBe("routines1");
+        ModelEditing.AddRoutineGroup(schema).Name.ShouldBe("routines2");
 
         // Identifying 1:1 to a table without a primary key: the parent gets one; the key joins the child's primary key.
         var parent = new ModelTable { Name = "parent", Columns = [new() { Name = "id" }] };
@@ -124,6 +125,12 @@ public sealed class ModelingTests
         var bare = new ModelTable { Name = "bare" };
         schema.Tables.Add(bare);
         ModelEditing.Relate(model, RelationshipKind.OneToOne, schema, bare, schema, new ModelTable { Name = "lonely" });
+
+        // A primary key without columns is replaced; the parent's other indexes stay.
+        var keyless = new ModelTable { Name = "keyless" };
+        keyless.Indexes.AddRange([new ModelIndex { Name = "PRIMARY", Kind = IndexKind.Primary }, new ModelIndex { Name = "ix" }]);
+        ModelEditing.Relate(model, RelationshipKind.OneToMany, schema, bare, schema, keyless);
+        keyless.Indexes.Select(i => (i.Name, i.Columns.Count)).ShouldBe([("PRIMARY", 1), ("ix", 0)]);
 
         // Many-to-many: an associative table with identifying keys to both sides, in another schema too.
         var other = new ModelSchema { Name = "other" };
@@ -188,6 +195,13 @@ public sealed class ModelingTests
         group.Routines.ShouldBeEmpty();
         ModelEditing.Delete(model, view.Id).ShouldBeTrue();
         ModelEditing.Delete(model, type.Id).ShouldBeTrue();
+        var sequence = new ModelSequence { Name = "order_no" };
+        var synonym = new ModelSynonym { Name = "purchases" };
+        schema.Sequences.Add(sequence);
+        schema.Synonyms.Add(synonym);
+        ModelEditing.Delete(model, sequence.Id).ShouldBeTrue();
+        ModelEditing.Delete(model, synonym.Id).ShouldBeTrue();
+        (schema.Sequences.Count, schema.Synonyms.Count).ShouldBe((0, 0));
         ModelEditing.Delete(model, "nothing").ShouldBeFalse();
         ModelEditing.Delete(model, schema.Id).ShouldBeTrue();
         model.Schemas.ShouldBeEmpty();
@@ -507,6 +521,21 @@ public sealed class ModelingTests
         var foreignKey = new ModelTable { Name = "f", Columns = [new() { Name = "a", Type = "INT" }], ForeignKeys = [new() { Name = "k", Columns = ["a"], ReferencedTable = "f", ReferencedColumns = ["a"] }] };
         var lone = new DataModel { Schemas = [new() { Name = "x", Tables = [foreignKey] }] };
         ModelValidation.Validate(lone, ["INT"]).Select(i => i.Code).ShouldBe(["NoPrimaryKey", "ForeignKeyNotIndexed"]);
+
+        // A full-text index does not make an index on its columns redundant; an index shorter than a key does not cover it.
+        var wide = new ModelTable
+        {
+            Name = "w",
+            Columns = [new() { Name = "a", Type = "INT" }, new() { Name = "b", Type = "INT" }, new() { Name = "c", Type = "INT" }],
+            Indexes =
+            [
+                new() { Name = "PRIMARY", Kind = IndexKind.Primary, Columns = [new() { Column = "c" }] },
+                new() { Name = "ix", Columns = [new() { Column = "a" }] },
+                new() { Name = "ft", Kind = IndexKind.FullText, Columns = [new() { Column = "a" }] },
+            ],
+            ForeignKeys = [new() { Name = "k", Columns = ["a", "b"], ReferencedTable = "w", ReferencedColumns = ["c", "c"] }],
+        };
+        ModelValidation.Validate(new DataModel { Schemas = [new() { Name = "x", Tables = [wide] }] }, ["INT"]).Select(i => i.Code).ShouldBe(["ForeignKeyNotIndexed"]);
     }
 
     [Fact]
@@ -516,6 +545,10 @@ public sealed class ModelingTests
         var (model, schema, customers, _) = Shop();
         customers.Comment = "People & firms";
         customers.Columns[1].Comment = "<name>";
+        customers.Columns.Add(new ModelColumn { Name = "code", Type = "INT", Unsigned = true });
+        customers.Indexes.Add(new ModelIndex { Name = "uq_code", Kind = IndexKind.Unique, Columns = [new ModelIndexColumn { Column = "code", Descending = true }] });
+        customers.Columns.Add(new ModelColumn { Name = "parent", Type = "INT" });
+        customers.ForeignKeys.Add(new ModelForeignKey { Name = "fk_self", Columns = ["parent"], ReferencedSchema = "shop", ReferencedTable = "customers", ReferencedColumns = ["id"] });
         customers.Triggers.Add(new ModelTrigger { Name = "t", Body = "SET NEW.x = 1" });
         schema.Views.Add(new ModelView { Name = "v", Definition = "SELECT 1" });
         schema.Routines.Add(new ModelRoutine { Name = "r", Definition = "CREATE PROCEDURE r() SELECT 1" });
@@ -527,6 +560,9 @@ public sealed class ModelingTests
         html.ShouldContain("<td>&lt;name&gt;</td>");
         html.ShouldContain("<td>PK AI</td>");
         html.ShouldContain("fk_orders_customers: (customers_id) → customers (id)");
+        html.ShouldContain("fk_self: (parent) → shop.customers (id)");
+        html.ShouldContain("<td>INT UNSIGNED</td><td>YES</td><td></td><td>UQ </td>");
+        html.ShouldContain("code DESC");
         html.ShouldContain("<h3>View v</h3>");
         html.ShouldContain("procedure r");
         var text = ModelReport.Render(model, ModelReport.Text, new ReportOptions { Columns = false, Indexes = false, ForeignKeys = false, Triggers = false, Views = false, Routines = false });
@@ -588,6 +624,8 @@ public sealed class ModelingTests
         shop.Add(new DbObject(ObjectKind.Procedure, "p") { Source = "CREATE PROCEDURE p() SELECT 1" });
         shop.Add(new DbObject(ObjectKind.Procedure, "q") { Routine = new RoutineDetails("", null) });
         shop.Add(new DbObject(ObjectKind.Table, "plain"));
+        shop.Add(new DbObject(ObjectKind.Table, "internal") { IsSystem = true });
+        catalog.Add(new DbObject(ObjectKind.Table, "outside")); // not in a schema
         var importable = CatalogImport.Importable(catalog).ToList();
         importable.Select(o => o.Name).ShouldBe(["orders", "plain", "v", "empty", "f", "p", "q"], ignoreOrder: true);
 
@@ -713,6 +751,20 @@ public sealed class ModelingTests
         imported.Indexes.ShouldBeEmpty();
         imported.Checks.ShouldBeEmpty();
         imported.ForeignKeys.Single().ShouldSatisfyAllConditions(k => k.ReferencedTable.ShouldBeEmpty(), k => k.ReferencedSchema.ShouldBeNull(), k => k.Mandatory.ShouldBeFalse());
+
+        // A key is one-to-one when a unique index, not a plain one, covers its columns.
+        var keyed = new DbObject(ObjectKind.Table, "keyed");
+        keyed.Add(new DbObject(ObjectKind.Column, "n") { Column = new ColumnDetails("int", true, 1) });
+        keyed.Add(new DbObject(ObjectKind.Index, "ix") { Index = new IndexDetails(["n"], false) });
+        keyed.Add(new DbObject(ObjectKind.UniqueKey, "uq") { Key = new KeyDetails(["n"]) });
+        keyed.Add(new DbObject(ObjectKind.ForeignKey, "f1") { Key = new KeyDetails(["n"]) });
+        keyed.Add(new DbObject(ObjectKind.ForeignKey, "f2") { Key = new KeyDetails(["n"]) });
+        CatalogImport.Table(keyed).ForeignKeys.Select(k => k.OneToOne).ShouldBe([true, true]);
+        var plain = new DbObject(ObjectKind.Table, "plain");
+        plain.Add(new DbObject(ObjectKind.Column, "n") { Column = new ColumnDetails("int", true, 1) });
+        plain.Add(new DbObject(ObjectKind.Index, "ix") { Index = new IndexDetails(["n"], false) });
+        plain.Add(new DbObject(ObjectKind.ForeignKey, "f") { Key = new KeyDetails(["n"]) });
+        CatalogImport.Table(plain).ForeignKeys.Single().OneToOne.ShouldBeFalse();
     }
 
     [Fact]
@@ -725,18 +777,20 @@ public sealed class ModelingTests
         {
             Schemas =
             [
-                new() { Name = "SHOP", Tables = [new() { Name = "orders" }, new() { Name = "items" }], Views = [new() { Name = "v" }], Routines = [new() { Name = "r" }] },
+                new() { Name = "SHOP", Tables = [new() { Name = "orders" }, new() { Name = "items" }], Views = [new() { Name = "v" }], Routines = [new() { Name = "r" }], Sequences = [new() { Name = "s" }], Synonyms = [new() { Name = "y" }] },
                 new() { Name = "archive", Charset = "latin1", Tables = [new() { Name = "old" }] },
             ],
             Users = [new() { Name = "app", Host = "%", Comment = "new" }, new() { Name = "report", Host = "localhost" }],
+            DataTypes = [new() { Name = "money" }],
         };
-        CatalogImport.Merge(model, Imported(), ConflictRule.Skip).ShouldBe(new ImportSummary(5, 0, 2));
+        CatalogImport.Merge(model, Imported(), ConflictRule.Skip).ShouldBe(new ImportSummary(8, 0, 2));
+        (schema.Sequences.Single().Name, schema.Synonyms.Single().Name, model.DataTypes.Single().Name).ShouldBe(("s", "y", "money"));
         schema.Tables.Select(t => t.Name).ShouldBe(["customers", "orders", "items"]);
         model.Schemas.Last().ShouldSatisfyAllConditions(s => s.Name.ShouldBe("archive"), s => s.Charset.ShouldBe("latin1"));
-        CatalogImport.Merge(model, Imported(), ConflictRule.Overwrite).ShouldBe(new ImportSummary(0, 7, 0));
+        CatalogImport.Merge(model, Imported(), ConflictRule.Overwrite).ShouldBe(new ImportSummary(0, 10, 0));
         schema.Table("orders")!.ShouldSatisfyAllConditions(t => t.Id.ShouldBe(orders.Id), t => t.Columns.ShouldBeEmpty());
         model.Users[0].Comment.ShouldBe("new");
-        CatalogImport.Merge(model, Imported(), ConflictRule.Duplicate).ShouldBe(new ImportSummary(5, 0, 2));
+        CatalogImport.Merge(model, Imported(), ConflictRule.Duplicate).ShouldBe(new ImportSummary(8, 0, 2));
         schema.Tables.Select(t => t.Name).ShouldBe(["customers", "orders", "items", "orders_2", "items_2"]);
     }
 }

@@ -13,6 +13,18 @@
     <TextBlock Text="{l:Tr Settings.DataEditorMaxValue}" />
     <NumericUpDown Value="{Binding MaxValueLength}" Minimum="100" Maximum="100000000" Increment="1000" FormatString="0" Width="180" HorizontalAlignment="Left"
                    AutomationProperties.Name="{l:Tr Settings.DataEditorMaxValue}" />
+    <StackPanel Orientation="Horizontal" Spacing="16">
+      <StackPanel Spacing="4">
+        <TextBlock Text="{l:Tr Settings.SelectTopRows}" />
+        <NumericUpDown Value="{Binding SelectTopRows}" Minimum="1" Maximum="1000000" Increment="100" FormatString="0" Width="180"
+                       AutomationProperties.Name="{l:Tr Settings.SelectTopRows}" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <TextBlock Text="{l:Tr Settings.EditTopRows}" />
+        <NumericUpDown Value="{Binding EditTopRows}" Minimum="1" Maximum="1000000" Increment="100" FormatString="0" Width="180"
+                       AutomationProperties.Name="{l:Tr Settings.EditTopRows}" />
+      </StackPanel>
+    </StackPanel>
     <CheckBox IsChecked="{Binding CountOnOpen}" Content="{l:Tr Settings.DataEditorCount}" AutomationProperties.Name="{l:Tr Settings.DataEditorCount}" />
     <TextBlock Classes="h3" Text="{l:Tr Settings.GridLook}" />
     <TextBlock Text="{l:Tr Settings.GridFont}" />
@@ -28,6 +40,9 @@
     <CheckBox IsChecked="{Binding ShowHints}" Content="{l:Tr Settings.GridHints}" AutomationProperties.Name="{l:Tr Settings.GridHints}" />
     <CheckBox IsChecked="{Binding SuggestValues}" Content="{l:Tr Settings.GridSuggest}" AutomationProperties.Name="{l:Tr Settings.GridSuggest}" />
     <CheckBox IsChecked="{Binding AutoRecordMode}" Content="{l:Tr Settings.GridAutoRecord}" AutomationProperties.Name="{l:Tr Settings.GridAutoRecord}" />
+    <CheckBox IsChecked="{Binding DetectJsonInText}" Content="{l:Tr Settings.GridDetectJson}" AutomationProperties.Name="{l:Tr Settings.GridDetectJson}" />
+    <TextBlock Text="{l:Tr Settings.GridBorderColor}" />
+    <TextBox Text="{Binding BorderColor}" Width="120" HorizontalAlignment="Left" PlaceholderText="#RRGGBB" AutomationProperties.Name="{l:Tr Settings.GridBorderColor}" />
     <TextBlock Text="{l:Tr Settings.GridPager}" />
     <ComboBox ItemsSource="{Binding PagerPlaces}" SelectedItem="{Binding Pager}" Width="220" AutomationProperties.Name="{l:Tr Settings.GridPager}">
       <ComboBox.ItemTemplate>

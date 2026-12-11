@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:v="using:Dude.App.Views"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.AzureExplorerView"
+             x:DataType="vm:AzureExplorerViewModel">
+  <DockPanel Margin="24,12">
+    <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+      <TextBlock Text="{l:Tr AzureX.Title}" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Text="{l:Tr AzureX.Intro}" Classes="muted" TextWrapping="Wrap" />
+      <v:AzureScopeView DataContext="{Binding Scope}" />
+      <WrapPanel ItemSpacing="8" LineSpacing="6">
+        <Button Classes="accent" Content="{l:Tr AzureX.Load}" Command="{Binding LoadCommand}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="{l:Tr AzureX.Load}" />
+        <TextBox Text="{Binding Search}" Width="240" PlaceholderText="{l:Tr AzureX.Search}" AutomationProperties.Name="{l:Tr AzureX.Search}" />
+        <ComboBox ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" MinWidth="200" AutomationProperties.Name="{l:Tr AzureX.FilterKind}" />
+        <Button Content="{l:Tr AzureX.DatabaseHub}" Command="{Binding OpenDatabaseHubCommand}" AutomationProperties.Name="{l:Tr AzureX.DatabaseHub}" />
+        <Button Content="{l:Tr AzureX.Deploy}" Command="{Binding DeployCommand}" AutomationProperties.Name="{l:Tr AzureX.Deploy}" />
+        <Button Content="{l:Tr AzureX.ManageAccounts}" Command="{Binding ManageAccountsCommand}" AutomationProperties.Name="{l:Tr AzureX.ManageAccounts}" />
+      </WrapPanel>
+    </StackPanel>
+    <SelectableTextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0" Text="{Binding Status}" TextWrapping="Wrap" Classes.error="{Binding StatusIsError}" />
+    <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr AzureX.Tree}">
+      <TreeView.Styles>
+        <Style Selector="TreeViewItem" x:DataType="vm:AzureNode">
+          <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+        </Style>
+      </TreeView.Styles>
+      <TreeView.ContextMenu>
+        <ContextMenu>
+          <MenuItem Header="{l:Tr AzureX.Connect}" Command="{Binding ConnectCommand}" IsVisible="{Binding CanConnect}" />
+          <MenuItem Header="{l:Tr AzureX.AddDataSource}" Command="{Binding AddDataSourceCommand}" IsVisible="{Binding CanConnect}" />
+          <MenuItem Header="{l:Tr AzureX.OpenPortal}" Command="{Binding OpenPortalCommand}" IsVisible="{Binding CanOpenPortal}" />
+          <MenuItem Header="{l:Tr AzureX.OpenInFabric}" Command="{Binding OpenInFabricCommand}" IsVisible="{Binding CanOpenInFabric}" />
+          <MenuItem Header="{l:Tr AzureX.AddFirewallRule}" Command="{Binding AddFirewallRuleCommand}" IsVisible="{Binding HasFirewall}" />
+          <MenuItem Header="{l:Tr AzureX.LinkInstance}" Command="{Binding LinkInstanceCommand}" IsVisible="{Binding IsManagedInstance}" />
+          <MenuItem Header="{l:Tr AzureX.NewFabricDatabase}" Command="{Binding CreateFabricDatabaseCommand}" IsVisible="{Binding IsFabricWorkspace}" />
+          <MenuItem Header="{l:Tr AzureX.DeleteFabricDatabase}" Command="{Binding DeleteFabricDatabaseCommand}" IsVisible="{Binding IsFabricDatabase}" />
+          <MenuItem Header="{l:Tr AzureX.DeleteArc}" Command="{Binding DeleteArcInstanceCommand}" IsVisible="{Binding IsArc}" />
+        </ContextMenu>
+      </TreeView.ContextMenu>
+      <TreeView.ItemTemplate>
+        <TreeDataTemplate x:DataType="vm:AzureNode" ItemsSource="{Binding Children}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="{Binding Title}" />
+            <TextBlock Text="{Binding Detail}" Classes="muted" />
+          </StackPanel>
+        </TreeDataTemplate>
+      </TreeView.ItemTemplate>
+    </TreeView>
+  </DockPanel>
+</UserControl>

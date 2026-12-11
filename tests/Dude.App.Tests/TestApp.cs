@@ -30,12 +30,12 @@ public sealed class Harness : IDisposable
     /// <param name="configure">Changes the services before the window opens.</param>
     /// <param name="paths">Changes the folders before the services start (an administrator's folder, for example).</param>
     /// <param name="root">The folder of settings and data; given, it is kept on dispose (a later harness "restarts" on it).</param>
-    public Harness(Action<AppServices>? configure = null, Func<AppPaths, AppPaths>? paths = null, string? root = null)
+    public Harness(Action<AppServices>? configure = null, Func<AppPaths, AppPaths>? paths = null, string? root = null, IPlatform? platform = null)
     {
         _keepRoot = root is not null;
         Root = root ?? Path.Combine(Path.GetTempPath(), "dude-ui-tests", Guid.NewGuid().ToString("N"));
         var resolved = AppPaths.Resolve(new HostPlatform(), Root);
-        Services = new AppServices(paths?.Invoke(resolved) ?? resolved, new HostPlatform(), "0.1.0-test");
+        Services = new AppServices(paths?.Invoke(resolved) ?? resolved, platform ?? new HostPlatform(), "0.1.0-test");
         Services.Vault.Protectors = TestKeychain.Protectors(Services.Paths); // never the real OS keychain
 
         // Tests that are not about trusted commands run their shell commands unasked (the user turns the question on).

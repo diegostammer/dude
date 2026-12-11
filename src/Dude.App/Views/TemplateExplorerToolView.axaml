@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.TemplateExplorerToolView"
+             x:DataType="vm:TemplateExplorerToolViewModel">
+  <DockPanel>
+    <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,4" ItemSpacing="6" LineSpacing="4">
+      <Button Padding="8,3" Content="{l:Tr Templates.Open}" Command="{Binding OpenCommand}" IsEnabled="{Binding HasTemplate}" AutomationProperties.Name="{l:Tr Templates.Open}" />
+      <Button Padding="8,3" Content="{l:Tr Templates.Insert}" Command="{Binding InsertCommand}" IsEnabled="{Binding HasTemplate}" AutomationProperties.Name="{l:Tr Templates.Insert}" />
+      <Button Padding="8,3" Content="{l:Tr Templates.NewFolder}" Command="{Binding NewFolderCommand}" AutomationProperties.Name="{l:Tr Templates.NewFolder}" />
+      <Button Padding="8,3" Content="{l:Tr Templates.NewTemplate}" Command="{Binding NewTemplateCommand}" AutomationProperties.Name="{l:Tr Templates.NewTemplate}" />
+      <Button Padding="8,3" Content="{l:Tr Templates.Delete}" Command="{Binding DeleteCommand}" IsEnabled="{Binding CanDelete}" AutomationProperties.Name="{l:Tr Templates.Delete}" />
+    </WrapPanel>
+    <TextBox DockPanel.Dock="Top" Margin="6,0,6,4" Text="{Binding Filter}" PlaceholderText="{l:Tr Templates.Filter}" AutomationProperties.Name="{l:Tr Templates.Filter}" />
+    <Border DockPanel.Dock="Bottom" Height="140" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="6">
+      <ScrollViewer>
+        <SelectableTextBlock Text="{Binding Preview}" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="11" AutomationProperties.Name="{l:Tr Templates.Preview}" />
+      </ScrollViewer>
+    </Border>
+    <TreeView Name="TemplateTree" ItemsSource="{Binding Folders}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Templates.Title}">
+      <TreeView.ItemTemplate>
+        <TreeDataTemplate ItemsSource="{Binding Children}" x:DataType="vm:TemplateNode">
+          <TextBlock Text="{Binding Label}" />
+        </TreeDataTemplate>
+      </TreeView.ItemTemplate>
+    </TreeView>
+  </DockPanel>
+</UserControl>

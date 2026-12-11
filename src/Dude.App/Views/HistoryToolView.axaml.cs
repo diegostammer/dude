@@ -10,7 +10,7 @@ public sealed partial class HistoryToolView : UserControl
     {
         AvaloniaXamlLoader.Load(this);
 
-        // Double-clicking an entry opens it in a console.
-        this.FindControl<ListBox>("HistoryList")!.DoubleTapped += (_, _) => (DataContext as HistoryToolViewModel)?.OpenInConsole();
+        // Double-clicking an entry opens it in a console, or runs it (Settings → Execution).
+        this.FindControl<ListBox>("HistoryList")!.DoubleTapped += (_, _) => ((HistoryToolViewModel)DataContext!).Activate();
     }
 }

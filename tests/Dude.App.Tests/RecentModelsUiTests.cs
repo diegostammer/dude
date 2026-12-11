@@ -40,6 +40,7 @@ public class RecentModelsUiTests
         // A new model from the welcome page joins the recent models, with when it was opened and no database yet.
         u.Click(u.Find<Button>(T("Welcome.NewModel")));
         await u.AnswerPrompt(h, Path.Combine(h.Root, "shop"));
+        await u.ChooseEngine(h);
         var shop = Path.Combine(h.Root, "shop.dudemodel");
         await Opened(h, shop);
         Welcome(u, h);
@@ -66,6 +67,7 @@ public class RecentModelsUiTests
         // File › Open data model asks for the file; the newest comes first.
         u.Menu(T("Menu.File"), T("Cmd.NewModel"));
         await u.AnswerPrompt(h, Path.Combine(h.Root, "plans"));
+        await u.ChooseEngine(h);
         await Opened(h, Path.Combine(h.Root, "plans.dudemodel"));
         u.Menu(T("Menu.File"), T("Cmd.OpenModel"));
         await u.AnswerPrompt(h, shop);

@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.ExplorerDetailsView"
+             x:DataType="vm:ExplorerDetailsViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <StackPanel Orientation="Horizontal" Margin="6,3" Spacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding BackCommand}" IsEnabled="{Binding CanGoBack}"
+                ToolTip.Tip="{l:Tr Details.Back}" AutomationProperties.Name="{l:Tr Details.Back}">
+          <c:Icon Kind="ArrowLeft" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ForwardCommand}" IsEnabled="{Binding CanGoForward}"
+                ToolTip.Tip="{l:Tr Details.Forward}" AutomationProperties.Name="{l:Tr Details.Forward}">
+          <c:Icon Kind="ArrowRight" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding UpCommand}" IsEnabled="{Binding CanGoUp}"
+                ToolTip.Tip="{l:Tr Details.Up}" AutomationProperties.Name="{l:Tr Details.Up}">
+          <c:Icon Kind="ChevronsLeft" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding SyncCommand}"
+                ToolTip.Tip="{l:Tr Details.Sync}" AutomationProperties.Name="{l:Tr Details.Sync}">
+          <c:Icon Kind="Locate" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <TextBox Text="{Binding Search}" Width="200" PlaceholderText="{l:Tr Details.Search}" AutomationProperties.Name="{l:Tr Details.Search}" />
+        <Button Content="{l:Tr Details.Columns}" AutomationProperties.Name="{l:Tr Details.Columns}">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+              <ItemsControl ItemsSource="{Binding Columns}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DetailColumn">
+                    <CheckBox IsChecked="{Binding IsShown}" Content="{Binding Title}" AutomationProperties.Name="{Binding Title}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+        <Button Content="{l:Tr Details.Script}" Command="{Binding ScriptSelectedCommand}" AutomationProperties.Name="{l:Tr Details.Script}" />
+        <Button Content="{l:Tr Details.Drop}" Command="{Binding DropSelectedCommand}" AutomationProperties.Name="{l:Tr Details.Drop}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" Margin="6,0" />
+      </StackPanel>
+    </Border>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding LocationText}" Classes="muted" Margin="8,4" />
+    <DataGrid Name="Grid" ItemsSource="{Binding Rows}" SelectionMode="Extended" IsReadOnly="True" CanUserReorderColumns="True" CanUserSortColumns="True"
+              CanUserResizeColumns="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column" AutomationProperties.Name="{l:Tr Details.Title}" />
+  </DockPanel>
+</UserControl>

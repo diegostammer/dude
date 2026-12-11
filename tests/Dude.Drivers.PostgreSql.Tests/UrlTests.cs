@@ -1,4 +1,6 @@
 using Dude.Sdk.Connections;
+using Dude.Sdk.Metadata;
+using Dude.Sdk.Sessions;
 
 namespace Dude.Drivers.PostgreSql.Tests;
 
@@ -351,6 +353,75 @@ public class UrlTests
         ServerProbe.DetectFlavor("PostgreSQL 14.9 (PolarDB 14.9.13.0 build)").ShouldBe("PolarDB for PostgreSQL");
         ServerProbe.DetectFlavor("PostgreSQL 15.5 on x86_64, Fujitsu Enterprise Postgres 15").ShouldBe("Fujitsu Enterprise Postgres");
         ValueReaderTruncates();
+    }
+
+    [Fact]
+    public async Task Managed_services_are_found_by_what_only_they_have_and_products_by_their_extension()
+    {
+        static Func<string, Task<bool>> Has(string? flavor) => query => Task.FromResult(ServerProbe.FlavorQueries.Any(q => q.Flavor == flavor && q.Query == query));
+        (await ServerProbe.FlavorAsync("PostgreSQL 15.4, Redshift 1.0", [], Has("Neon"))).ShouldBe("Amazon Redshift", "the version text comes first");
+        foreach (var (flavor, _) in ServerProbe.FlavorQueries)
+        {
+            (await ServerProbe.FlavorAsync("PostgreSQL 16.1", ["timescaledb"], Has(flavor))).ShouldBe(flavor);
+        }
+
+        (await ServerProbe.FlavorAsync("PostgreSQL 16.1", ["timescaledb"], Has(null))).ShouldBe("TimescaleDB");
+        (await ServerProbe.FlavorAsync("PostgreSQL 16.1", ["citus"], Has(null))).ShouldBe("Citus");
+        (await ServerProbe.FlavorAsync("PostgreSQL 16.1", ["postgis"], Has(null))).ShouldBeNull();
+    }
+
+    /// <summary>A result column as a data library may describe it.</summary>
+    private sealed class TestColumn : System.Data.Common.DbColumn
+    {
+        public TestColumn(string? name, string? type, Type? clr, string? table, string? column, bool? key, int? size)
+        {
+            (ColumnName, DataTypeName, DataType, BaseSchemaName, BaseTableName, BaseColumnName, IsKey, ColumnSize) = (name!, type, clr, "s", table, column, key, size);
+        }
+    }
+
+    [Fact]
+    public void Result_columns_the_library_describes_only_partly_are_described_plainly()
+    {
+        var bare = ResultColumns.Column(3, new TestColumn(null, null, null, null, null, null, null));
+        (bare.Ordinal, bare.Name, bare.TypeName, bare.ClrType, bare.Source, bare.IsKey, bare.Length).ShouldBe((3, string.Empty, "unknown", typeof(object), (ColumnSource?)null, false, (int?)null));
+        ResultColumns.Column(0, new TestColumn("c", "text", typeof(string), "t", string.Empty, false, int.MaxValue)).Source.ShouldBeNull("a column without its source column cannot be edited");
+        ResultColumns.Column(0, new TestColumn("c", "text", typeof(string), "t", string.Empty, false, int.MaxValue)).Length.ShouldBeNull();
+        var full = ResultColumns.Column(1, new TestColumn("c", "varchar(10)", typeof(string), "t", "c", true, 10));
+        (full.Source, full.IsKey, full.Length).ShouldBe((new ColumnSource("s", "t", "c"), true, (int?)10));
+        ResultColumns.Column(0, new TestColumn("c", "int", typeof(int), "t", "c", false, 0)).Length.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Catalog_queries_follow_the_server_version()
+    {
+        static Dude.Sdk.Servers.ServerProfile Pg(int major, int minor = 0, params string[] features) =>
+            new() { Product = "PostgreSQL", Version = new Version(major, minor), Features = new HashSet<string>(features, StringComparer.OrdinalIgnoreCase) };
+
+        // Sessions: wait events, blocking pids and backend types where the version has them.
+        var old = PostgresSession.SessionsSql(Pg(9, 1));
+        old.ShouldContain("CASE WHEN a.waiting THEN 'Lock' END");
+        old.ShouldContain("'{}'::int[]");
+        old.ShouldContain("a.procpid");
+        old.ShouldEndWith("WHERE true ORDER BY a.backend_start");
+        var current = PostgresSession.SessionsSql(Pg(17, 0, "wait-events", "blocking-pids", "backend-type"));
+        current.ShouldContain("pg_blocking_pids(a.pid)");
+        current.ShouldContain("a.backend_type = 'client backend'");
+
+        // Database counters: deadlocks and temporary bytes from 9.2; a database that read nothing has all its reads from the cache.
+        PostgresSession.DatabaseStatsSql(Pg(9, 1)).ShouldContain("tup_deleted, 0, 0, pg_database_size");
+        PostgresSession.DatabaseStatsSql(Pg(9, 2)).ShouldContain("deadlocks, temp_bytes");
+        PostgresSession.CacheHitRatio(0, 0).ShouldBe(100);
+        PostgresSession.CacheHitRatio(1, 3).ShouldBe(75);
+
+        // Routines: prokind from 11; before it, the aggregate and window flags.
+        PostgresSession.RoutineColumns(Pg(10), IntrospectionLevel.Full).ShouldBe(
+            ("CASE WHEN p.proisagg THEN 'a' WHEN p.proiswindow THEN 'w' ELSE 'f' END", "CASE WHEN NOT p.proisagg THEN pg_get_functiondef(p.oid) END"));
+        PostgresSession.RoutineColumns(Pg(11), IntrospectionLevel.Full).ShouldBe(("p.prokind::text", "CASE WHEN p.prokind IN ('f', 'p') THEN pg_get_functiondef(p.oid) END"));
+        PostgresSession.RoutineColumns(Pg(11), IntrospectionLevel.NoSources).Source.ShouldBe("NULL::text");
+
+        // Tablespaces: their location from 9.2 by a function, before it from a column.
+        PostgresSession.TablespaceLocation(Pg(9, 1)).ShouldBe("t.spclocation");
+        PostgresSession.TablespaceLocation(Pg(9, 2)).ShouldBe("pg_tablespace_location(t.oid)");
     }
 
     private static void ValueReaderTruncates()

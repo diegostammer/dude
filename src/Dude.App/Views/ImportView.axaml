@@ -23,10 +23,11 @@
       <TextBlock Classes="h3" FontWeight="SemiBold" Text="{l:Tr Import.Step1}" Margin="0,0,0,6" />
       <Grid Classes="form" ColumnSpacing="12" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" MaxWidth="760" HorizontalAlignment="Left">
         <TextBlock Classes="label" Text="{l:Tr Import.File}" />
-        <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto">
+        <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto,Auto">
           <TextBox Text="{Binding FilePath}" MinWidth="360" AutomationProperties.Name="{l:Tr Import.File}" />
           <Button Grid.Column="1" Margin="6,0,0,0" Content="{l:Tr Prompt.Browse}" Command="{Binding BrowseCommand}" AutomationProperties.Name="{l:Tr Prompt.Browse}" />
           <Button Grid.Column="2" Margin="6,0,0,0" Content="{l:Tr Import.Read}" Command="{Binding LoadCommand}" AutomationProperties.Name="{l:Tr Import.Read}" />
+          <Button Grid.Column="3" Margin="6,0,0,0" Content="{l:Tr Import.Paste}" Command="{Binding PasteCommand}" AutomationProperties.Name="{l:Tr Import.Paste}" />
         </Grid>
         <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Import.Delimiter}" />
         <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="16">
@@ -65,19 +66,25 @@
         </StackPanel>
       </Grid>
 
-      <Grid ColumnDefinitions="200,200,160" Margin="0,4,0,2" IsVisible="{Binding IsLoaded}">
+      <Grid ColumnDefinitions="200,200,160,90,90" Margin="0,4,0,2" IsVisible="{Binding IsLoaded}">
         <TextBlock Classes="muted" FontSize="11" Text="{l:Tr Import.SourceColumn}" />
         <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="{l:Tr Import.TargetColumnHeader}" />
         <TextBlock Grid.Column="2" Classes="muted" FontSize="11" Text="{l:Tr Import.TypeHeader}" />
+        <TextBlock Grid.Column="3" Classes="muted" FontSize="11" Text="{l:Tr Import.AllowNullHeader}" Margin="8,0,0,0" />
+        <TextBlock Grid.Column="4" Classes="muted" FontSize="11" Text="{l:Tr Import.KeyHeader}" />
       </Grid>
       <ItemsControl ItemsSource="{Binding Mapping}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:ImportColumn">
-            <Grid ColumnDefinitions="200,200,160" Margin="0,0,0,4">
+            <Grid ColumnDefinitions="200,200,160,90,90" Margin="0,0,0,4">
               <CheckBox IsChecked="{Binding Include}" Content="{Binding Source}" AutomationProperties.Name="{Binding IncludeLabel}" />
               <TextBox Grid.Column="1" Text="{Binding Target}" Margin="0,0,8,0" AutomationProperties.Name="{Binding TargetLabel}" />
               <TextBox Grid.Column="2" Text="{Binding TypeName}" IsEnabled="{Binding $parent[ItemsControl].((vm:ImportViewModel)DataContext).CreateTable}"
                        AutomationProperties.Name="{Binding TypeLabel}" />
+              <CheckBox Grid.Column="3" Margin="8,0,0,0" IsChecked="{Binding AllowNull}" IsEnabled="{Binding $parent[ItemsControl].((vm:ImportViewModel)DataContext).CreateTable}"
+                        AutomationProperties.Name="{Binding AllowNullLabel}" />
+              <CheckBox Grid.Column="4" IsChecked="{Binding IsKey}" IsEnabled="{Binding $parent[ItemsControl].((vm:ImportViewModel)DataContext).CreateTable}"
+                        AutomationProperties.Name="{Binding KeyLabel}" />
             </Grid>
           </DataTemplate>
         </ItemsControl.ItemTemplate>

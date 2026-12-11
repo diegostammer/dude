@@ -369,6 +369,11 @@ public sealed partial class FindInDataViewModel : SourceDocument
             MatchMode.Pattern => Text,
             _ => "%" + Escape(Text) + "%",
         };
+        if (ObjectSql.IsSqlServer(dialect))
+        {
+            return SqlServerCondition(name, dialect);
+        }
+
         if (Mode == MatchMode.Regex)
         {
             return RegexCondition(value, literal, dialect);
@@ -409,13 +414,34 @@ public sealed partial class FindInDataViewModel : SourceDocument
             : $"CONVERT({value} USING utf8mb4) COLLATE utf8mb4_general_ci REGEXP {literal}"; // case ignored whatever the column's collation
     }
 
+    /// <summary>
+    /// SQL Server's condition: the value as nvarchar(max) compared under a case-sensitive or case-insensitive collation
+    /// (whatever the column's own), LIKE with backslash escapes, REGEXP_LIKE from SQL Server 2025.
+    /// </summary>
+    private string SqlServerCondition(string name, Sdk.Dialects.SqlDialect dialect)
+    {
+        var value = $"CAST({name} AS nvarchar(max)) COLLATE {(CaseSensitive ? "Latin1_General_100_CS_AS" : "Latin1_General_100_CI_AS")}";
+        static string Escape(string s) =>
+            s.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal).Replace("[", "\\[", StringComparison.Ordinal);
+        string Like(string pattern) => $"{value} LIKE {dialect.StringLiteral(pattern)} ESCAPE '\\'";
+        return Mode switch
+        {
+            MatchMode.Exact => $"{value} = {dialect.StringLiteral(Text)}",
+            MatchMode.Regex => $"REGEXP_LIKE(CAST({name} AS nvarchar(max)), {dialect.StringLiteral(Text)}, '{(CaseSensitive ? 'c' : 'i')}')",
+            MatchMode.StartsWith => Like(Escape(Text) + "%"),
+            MatchMode.EndsWith => Like("%" + Escape(Text)),
+            MatchMode.Pattern => $"{value} LIKE {dialect.StringLiteral(Text)}",
+            _ => Like("%" + Escape(Text) + "%"),
+        };
+    }
+
     /// <summary>A number type (not a geometric point or an interval, whose names hold "int").</summary>
     private static bool IsNumber(string type) =>
         NumberTypes.Any(t => type.Contains(t, StringComparison.OrdinalIgnoreCase))
         && !type.Contains("point", StringComparison.OrdinalIgnoreCase) && !type.Contains("interval", StringComparison.OrdinalIgnoreCase);
 
     private string Query(string schema, string table, DbObject column) =>
-        $"SELECT count(*) FROM (SELECT 1 FROM {SearchDialect.Qualify(schema, table)} WHERE {Condition(column)} LIMIT {LimitValue}) AS found";
+        $"SELECT count(*) FROM ({ObjectSql.FirstRows($"{SearchDialect.Qualify(schema, table)} WHERE {Condition(column)}", LimitValue, SearchDialect, ObjectSql.IsSqlServer(SearchDialect) ? "1 AS hit" : "1")}) AS found";
 
     /// <summary>The queries the search runs, shown before running them.</summary>
     public string Preview

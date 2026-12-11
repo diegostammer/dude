@@ -115,6 +115,18 @@ public class DebuggerUiTests(DebuggerUi server)
         var prefix = debugger.Id![..(debugger.Id!.LastIndexOf(':') + 1)];
         h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, prefix + other.Id).ShouldBeNull("not a routine");
         h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, prefix + "0").ShouldBeNull("no such routine");
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, $"debugger:{Guid.NewGuid():N}:x:1").ShouldBeNull("no such data source");
+        var unloaded = h.Services.DataSources.Save(new DataSource { Name = "Unloaded", Host = "127.0.0.1", Port = 1, Database = "db", PasswordSource = PasswordSource.None });
+        var mysql = h.Services.DataSources.Save(new DataSource { Name = "NoDebugger", DriverId = "mysql", Host = "127.0.0.1", Port = 1, PasswordSource = PasswordSource.None });
+        var elsewhere = h.Services.DataSources.Save(new DataSource { Name = "Elsewhere", Project = Path.Combine(h.Root, "other-project"), Host = "127.0.0.1", Port = 1, PasswordSource = PasswordSource.None });
+        Harness.Pump();
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, $"debugger:{elsewhere.Id:N}:x:1").ShouldBeNull("another project's data source is not in the tree");
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, $"debugger:{unloaded.Id:N}:x:1").ShouldBeNull("the tree is not loaded");
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, $"debugger:{mysql.Id:N}:x:1").ShouldBeNull("a driver with no debugger");
+        h.Services.DataSources.Remove(unloaded.Id);
+        h.Services.DataSources.Remove(mysql.Id);
+        h.Services.DataSources.Remove(elsewhere.Id);
+        Harness.Pump();
 
         // Arguments, with NULL as an option; a breakpoint on RETURN set before starting.
         u.Check(T("Debugger.NullOf").Replace("{0}", "n", StringComparison.Ordinal));
@@ -204,9 +216,40 @@ public class DebuggerUiTests(DebuggerUi server)
         debugger.Arguments.Rows.Single().Value.ShouldBe("2");
         u.Click(u.Find<Button>(T("Debugger.Start")));
         await Settle(debugger);
+
+        // Breakpoints set and cleared while the session pauses; starting again meanwhile does nothing.
+        var breakpoint = T("Debugger.BreakpointAt").Replace("{0}", "8", StringComparison.Ordinal);
+        u.Click(breakpoint);
+        await Settle(debugger);
+        debugger.Lines[7].IsBreakpoint.ShouldBeTrue();
+        u.Click(breakpoint);
+        await Settle(debugger);
+        debugger.Lines[7].IsBreakpoint.ShouldBeFalse();
+        debugger.CanStart.ShouldBeFalse();
+        await debugger.StartCommand.ExecuteAsync(null);
+        debugger.IsPaused.ShouldBeTrue();
+        await debugger.ToggleBreakpointCommand.ExecuteAsync(null); // no line: nothing changes
+        debugger.Lines.ShouldAllBe(l => !l.IsBreakpoint);
+
         u.Click(u.Find<Button>(T("Debugger.Continue")));
         await Settle(debugger);
         debugger.Status.ShouldBe(T("Debugger.Finished").Replace("{0}", "5", StringComparison.Ordinal));
+
+        // After the end, a breakpoint is only remembered for the next start.
+        u.Click(breakpoint);
+        debugger.Lines[7].IsBreakpoint.ShouldBeTrue();
+        u.Click(breakpoint);
+
+        // A value the server cannot take is reported.
+        u.Click(u.Find<Button>(T("Debugger.Start")));
+        await Settle(debugger);
+        u.Fill(T("Debugger.ValueOf").Replace("{0}", "total", StringComparison.Ordinal), "not a number");
+        u.Click(u.Find<Button>(T("Debugger.SetValueOf").Replace("{0}", "total", StringComparison.Ordinal)));
+        await Settle(debugger);
+        debugger.StatusIsError.ShouldBeTrue(debugger.Status);
+        debugger.Status.ShouldStartWith(T("Backup.Failed").Replace("{0}", string.Empty, StringComparison.Ordinal));
+        u.Click(u.Find<Button>(T("Debugger.Stop")));
+        await Settle(debugger);
 
         // Statements that call nothing, or a routine that is not PL/pgSQL, are explained.
         h.ViewModel.Factory.Show(console);
@@ -216,5 +259,61 @@ public class DebuggerUiTests(DebuggerUi server)
         u.Write(h, console, $"SELECT {DebuggerUi.Schema}.plain();");
         u.RunFromPalette(T("Cmd.DebugRoutine"));
         await Until(() => h.Services.Notifications.History.Any(n => n.Message == T("Debugger.CannotDebug").Replace("{0}", "plain", StringComparison.Ordinal)), "the refusal");
+        u.Write(h, console, $"SELECT {DebuggerUi.Schema}.no_such_routine();");
+        u.RunFromPalette(T("Cmd.DebugRoutine"));
+        await Until(() => h.Services.Notifications.History.Any(n => n.Message == T("Debugger.CannotDebug").Replace("{0}", "no_such_routine", StringComparison.Ordinal)), "the refusal of a routine the server lacks");
+    }
+
+    [AvaloniaFact]
+    [Feature("DBUG-0012", "CONN-0248")]
+    public async Task A_session_through_a_proxy_keeps_its_tunnel_until_it_ends()
+    {
+        // The session's connections go through the proxy's local relay: it stays open as long as the session.
+        await using var proxy = new MiniProxy(socks: true);
+        using var h = new Harness();
+        var u = new User(h);
+        var source = server.Add(h);
+        source = h.Services.DataSources.Save(source with { Proxy = new ProxySettings { Kind = ProxyKind.Socks5, Host = "127.0.0.1", Port = proxy.Port } });
+        await u.ExpandSource(h, "Debug");
+        u.Open(DebuggerUi.Schema);
+        u.Open(T("Explorer.Functions"));
+        u.ChooseFromMenu(u.TreeRow("add_up"), T("Explorer.Debug"));
+        var debugger = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DebuggerDocumentViewModel>();
+        u.Fill(T("Debugger.ValueOf").Replace("{0}", "n", StringComparison.Ordinal), "2");
+
+        // A start the server refuses (a wrong password) reports it.
+        h.Services.Secrets.Set(source.SecretKey, "not the password");
+        u.Click(u.Find<Button>(T("Debugger.Start")));
+        await Settle(debugger);
+        debugger.StatusIsError.ShouldBeTrue();
+        debugger.IsPaused.ShouldBeFalse();
+        h.Services.Secrets.Set(source.SecretKey, DebuggerUi.Password);
+
+        // Stepping long after the start still reaches the server through the proxy.
+        u.Click(u.Find<Button>(T("Debugger.Start")));
+        await Settle(debugger);
+        debugger.IsPaused.ShouldBeTrue(debugger.Status);
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        u.Click(u.Find<Button>(T("Debugger.StepInto")));
+        await Settle(debugger);
+        u.Click(u.Find<Button>(T("Debugger.StepInto")));
+        await Settle(debugger);
+        debugger.Stack.Count.ShouldBe(2, "inside square()");
+        for (var pauses = 0; debugger.IsPaused && pauses < 5; pauses++)
+        {
+            // Back in add_up() after square() the session may pause again: continued until the call finishes.
+            u.Click(u.Find<Button>(T("Debugger.Continue")));
+            await Settle(debugger);
+        }
+
+        debugger.Status.ShouldBe(T("Debugger.Finished").Replace("{0}", "5", StringComparison.Ordinal));
+        proxy.Uses.ShouldBeGreaterThan(2);
+
+        // Started again: the last session's relay gives way to the new one; closing the tab ends it.
+        u.Click(u.Find<Button>(T("Debugger.Start")));
+        await Settle(debugger);
+        debugger.IsPaused.ShouldBeTrue(debugger.Status);
+        h.ViewModel.Factory.CloseDockable(debugger);
+        await Until(() => !debugger.IsRunning, "the session to end");
     }
 }

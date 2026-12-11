@@ -29,6 +29,9 @@ public sealed record FieldTypeRow(string Name, string Type, string Size, string 
 /// <summary>One result set of a console run.</summary>
 public sealed partial class ResultTabViewModel : ObservableObject
 {
+    /// <summary>A result set of SET STATISTICS XML, kept out of the grids and shown as a plan instead.</summary>
+    internal bool IsShowplan { get; set; }
+
     public ResultTabViewModel(string title, IReadOnlyList<ColumnInfo> columns, string sql)
     {
         Title = title;
@@ -68,6 +71,13 @@ public sealed partial class ResultTabViewModel : ObservableObject
     /// <summary>The tab lists its columns' names, types and sizes instead of the rows.</summary>
     [ObservableProperty]
     public partial bool ShowFieldTypes { get; set; }
+
+    /// <summary>The tab draws its rows as a chart instead of the grid.</summary>
+    [ObservableProperty]
+    public partial bool ShowChart { get; set; }
+
+    /// <summary>The chart of the rows, made the first time it is shown.</summary>
+    public ResultChartViewModel? Chart { get; set; }
 
     /// <summary>Cell text wraps in every column and rows grow to fit (Settings › Data editor sets it for new results).</summary>
     [ObservableProperty]
@@ -284,6 +294,12 @@ public enum EditorAction
 
     /// <summary>Undo the last change.</summary>
     Undo,
+
+    /// <summary>The snippets that wrap the selection.</summary>
+    Surround,
+
+    /// <summary>Complete the word being typed (the list when it is ambiguous).</summary>
+    CompleteWord,
 }
 
 /// <summary>A change of the editor text: replace <c>Length</c> characters at <c>Start</c>, then select a range.</summary>
@@ -332,6 +348,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         ResultLayout = execution.ResultLayout;
         ResolveMode = execution.ResolveMode;
         ResultsBeside = execution.ResultsBeside;
+        ShowResultBar = execution.ShowResultBar;
         InlineResults = _services.Settings.Current.Editor.InlineResults;
         CommitMode = execution.CommitMode;
         Delimiter = execution.Delimiter;
@@ -348,6 +365,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         SingleBatch = execution.SingleBatch;
         ShowSentSql = execution.ShowSentSql;
         (ExplainBuffers, ExplainVerbose, ExplainSettings) = (source.Explain.Buffers, source.Explain.Verbose, source.Explain.Settings);
+        (SqlCmdMode, IncludeActualPlan, ClientStatistics, RowCountLimit, TextSize) =
+            (execution.SqlCmdMode, execution.IncludeActualPlan, execution.ClientStatistics, execution.SqlServerRowCount, execution.SqlServerTextSize);
         _variables.Changed += (_, _) => RefreshVariables();
         services.Unlocks.Changed += OnUnlocksChanged;
     }
@@ -363,8 +382,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         // An edited data source keeps the session template this console was opened with.
         source = Source.SessionTemplateName is { } template && source.SessionTemplates.FirstOrDefault(t => t.Name == template) is { } kept ? kept.ApplyTo(source) : source;
         Source = source;
-        SetDefaultTitle(TitleOf(source));
         OnPropertyChanged(nameof(Source));
+        RefreshStatus();
         OnPropertyChanged(nameof(Color));
         OnPropertyChanged(nameof(Watermark));
         OnPropertyChanged(nameof(WatermarkSize));
@@ -372,13 +391,17 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         NotifyTabLook();
     }
 
-    /// <summary>The tab title from the console title template ({datasource}, {database}, {n}).</summary>
+    /// <summary>The tab title from the console title template ({datasource}, {database}, {n}, {server}, {login}, {session}; an empty "()" goes away).</summary>
     private string TitleOf(DataSource source)
     {
         var title = _services.Settings.Current.Editor.ConsoleTitle
             .Replace("{datasource}", DataSourceLook.Title(_services, source), StringComparison.OrdinalIgnoreCase)
             .Replace("{database}", source.Database ?? string.Empty, StringComparison.OrdinalIgnoreCase)
             .Replace("{n}", _number.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)
+            .Replace("{server}", source.Host ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("{login}", source.User ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("{session}", SessionId ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("()", string.Empty, StringComparison.Ordinal)
             .Trim();
         return title.Length == 0 ? DataSourceLook.Title(_services, source) : title;
     }
@@ -389,14 +412,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// The console's SQL dialect: its driver's, adapted to the connected server (product, version, MySQL's sql_mode)
     /// while a session is open.
     /// </summary>
-    public Sdk.Dialects.SqlDialect Dialect => _sessionDialect ?? _services.Drivers.Get(Source.DriverId).Dialect;
+    public Sdk.Dialects.SqlDialect Dialect => WithSqlCmdMode(_sessionDialect ?? _services.Drivers.DialectOf(Source.DriverId));
 
     private Sdk.Dialects.SqlDialect? _sessionDialect;
 
     /// <summary>Adapts the dialect to the session's server (null: back to the driver's).</summary>
     private void UseServer(ServerProfile? server)
     {
-        _sessionDialect = server is null ? null : _services.Drivers.Get(Source.DriverId).Dialect.ForServer(server);
+        _sessionDialect = server is null ? null : _services.Drivers.DialectOf(Source.DriverId).ForServer(server);
         OnPropertyChanged(nameof(Dialect));
         Analyze();
     }
@@ -420,6 +443,27 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             UseServer(server with { Settings = new Dictionary<string, string>(server.Settings, StringComparer.OrdinalIgnoreCase) { ["sql_mode"] = mode } });
         }
+    }
+
+    /// <summary>
+    /// After SET QUOTED_IDENTIFIER in a SQL Server script, reads the session's setting so the editor reads "…" the
+    /// server's way (a name when ON, a string when OFF).
+    /// </summary>
+    private async Task FollowQuotedIdentifierAsync(Connection connection, string script, bool lost)
+    {
+        if (lost || !IsSqlServerConsole || !script.Contains("quoted_identifier", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var on = "ON";
+        await foreach (var e in connection.Session.ExecuteAsync("SELECT CAST(SESSIONPROPERTY('QUOTED_IDENTIFIER') AS int)", new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+        {
+            on = e is RowsChunk chunk ? (Convert.ToInt32(chunk.Rows[0][0], CultureInfo.InvariantCulture) == 1 ? "ON" : "OFF") : on;
+        }
+
+        var server = connection.Session.Server;
+        UseServer(server with { Settings = new Dictionary<string, string>(server.Settings, StringComparer.OrdinalIgnoreCase) { ["quoted_identifier"] = on } });
     }
 
     /// <summary>A result as the mysql client prints it after \G: one "column: value" line per column, rows numbered.</summary>
@@ -518,6 +562,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         OnPropertyChanged(nameof(EditorTint));
         OnPropertyChanged(nameof(ToolbarTint));
         OnPropertyChanged(nameof(ResultsTint));
+        OnPropertyChanged(nameof(StatusBarBrush));
         NotifyTabLook();
     }
 
@@ -600,6 +645,20 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// <summary>Also print each result as aligned text in Output, like a terminal.</summary>
     [ObservableProperty] public partial bool ResultsAsText { get; set; }
 
+    /// <summary>Runs write their rows to a file chosen at each run instead of the grid.</summary>
+    [ObservableProperty] public partial bool ResultsToFile { get; set; }
+
+    /// <summary>The bar above each result (pin, filter, export, close) is shown.</summary>
+    [ObservableProperty] public partial bool ShowResultBar { get; set; } = true;
+
+    /// <summary>Where the next runs send their results: the grid, text in Output, or a file.</summary>
+    public void SetDestination(ResultDestination destination)
+    {
+        ResultsAsText = destination == ResultDestination.Text;
+        ResultsToFile = destination == ResultDestination.File;
+        Output.Add(Loc.Instance.Format("Console.DestinationSet", Loc.Instance["Console.ResultsTo" + destination]));
+    }
+
     /// <summary>The line of the statement that runs now (the gutter turns its marker into a stop button).</summary>
     [ObservableProperty] public partial int? RunningLine { get; private set; }
 
@@ -608,7 +667,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     private async Task<string> ResultText(ResultTabViewModel result)
     {
-        object?[] Shown(object?[] row) => [.. row.Select((v, i) => result.IsHidden(row, i) ? ColumnMasking.Mask : v)];
+        var cap = _services.Settings.Current.Execution.MaxTextColumnLength;
+        object?[] Shown(object?[] row) => [.. row.Select((v, i) => result.IsHidden(row, i) ? ColumnMasking.Mask : cap > 0 && v is string text && text.Length > cap ? text[..cap] : v)];
         return await RowExporter.ToTextAsync(result.Columns, result.Rows.Select(Shown), ExportOptions.For(ExportFormat.Text), Dialect).ConfigureAwait(true);
     }
 
@@ -623,15 +683,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
 
         _sink = new ResultFileSink(file);
-        try
-        {
-            await ExecuteAsync(target.Text, target.Offset, keepResults: true).ConfigureAwait(true);
-        }
-        finally
-        {
-            await _sink.FinishAsync().ConfigureAwait(true);
-            _sink = null;
-        }
+        var run = ExecuteAsync(target.Text, target.Offset, keepResults: true);
+        await Task.WhenAny(run).ConfigureAwait(true); // however the run ends, the file is closed first
+        await _sink.FinishAsync().ConfigureAwait(true);
+        _sink = null;
+        await run.ConfigureAwait(true); // then its failure, if any, goes on
     }
 
     /// <summary>Runs the statement of an outline (structure) entry.</summary>
@@ -704,7 +760,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     /// <summary>Quick action: the first rows of the table or view named at the caret.</summary>
     [RelayCommand]
-    public Task SelectFirstRowsAsync() => QuickActionAsync(name => $"SELECT * FROM {name} LIMIT 100");
+    public Task SelectFirstRowsAsync() => QuickActionAsync(name => ObjectSql.FirstRows(name, 100, Dialect) + ";");
 
     /// <summary>Quick action: how many rows the table or view named at the caret has.</summary>
     [RelayCommand]
@@ -776,6 +832,22 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             await File.WriteAllTextAsync(file, Text).ConfigureAwait(true);
             Output.Add(Loc.Instance.Format("Console.SavedAs", file));
             OpenFile?.Invoke(file);
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Saves the console's script as a notebook (Jupyter format): a code cell per statement, comments as text cells.</summary>
+    [RelayCommand]
+    public async Task ExportNotebookAsync()
+    {
+        if (SaveFile is not { } ask || await ask(Loc.Instance["Console.ExportNotebook"], "script.ipynb").ConfigureAwait(true) is not { Length: > 0 } file)
+        {
+            return;
+        }
+
+        await GuardedAsync(async () =>
+        {
+            await File.WriteAllTextAsync(file, NotebookExport.FromStatements(ScriptSplitter.Split(Text, Dialect, Split))).ConfigureAwait(true);
+            Output.Add(Loc.Instance.Format("Console.SavedAs", file));
         }).ConfigureAwait(true);
     }
 
@@ -1095,10 +1167,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                     case ResultSetStarted set:
                         tab ??= new ResultTabViewModel(Loc.Instance.Format("Console.ParallelResult", number), set.Columns, sql);
                         break;
-                    case RowsChunk chunk when tab is not null:
+                    case RowsChunk chunk:
                         foreach (var row in chunk.Rows)
                         {
-                            tab.Rows.Add(row);
+                            tab!.Rows.Add(row); // a session sends rows only after their result set began
                         }
 
                         break;
@@ -1116,13 +1188,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             }
 
             Output.Add(Loc.Instance.Format("Console.ParallelDone", number, elapsed));
-            return tab;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             Output.Add(Loc.Instance.Format("Console.ParallelFailed", number, e.Message));
             return null;
         }
+
+        return tab;
     }
 
     /// <summary>Opens a result in a document tab of its own (set by the window).</summary>
@@ -1334,9 +1407,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         TransactionStatus = connection.Session.TransactionStatus;
         CurrentSchema = connection.Session.CurrentSchema;
         _syncingSession = false;
+        RefreshStatus();
     }
 
-    private async Task<Connection> ConnectionAsync()
+    private async Task<Connection> ConnectionAsync(CancellationToken cancellationToken = default)
     {
         if (_connection is { IsStale: false } open && open.Session.IsOpen)
         {
@@ -1344,7 +1418,16 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             return open;
         }
 
-        _connection = await _services.Connections.OpenAsync(Source, _services.DataSources).ConfigureAwait(true);
+        _connecting = true;
+        try
+        {
+            _connection = await _services.Connections.OpenAsync(Source, _services.DataSources, cancellationToken: cancellationToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            _connecting = false;
+        }
+
         var session = _connection.Session;
         UseServer(session.Server);
         await session.SetTransactionModeAsync(TransactionMode).ConfigureAwait(true);
@@ -1451,6 +1534,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             _metadata = () => null;
             _schemaModel = null;
+            _refreshedModel = null;
             await SwitchSourceAsync(source).ConfigureAwait(true);
             OnPropertyChanged(nameof(SelectedDataSource));
             OnPropertyChanged(nameof(CurrentDatabase));
@@ -1478,7 +1562,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         .Select(s => new ConsoleSchemaChoice(s, ShowSchemaCounts ? CountObjects(s) : null))];
 
     private int? CountObjects(string schema) =>
-        (_metadata() ?? _schemaModel)?.Children.FirstOrDefault(c => c.Kind == ObjectKind.Schema && c.Name == schema)?.Children
+        Model?.Children.FirstOrDefault(c => c.Kind == ObjectKind.Schema && c.Name == schema)?.Children
             .Count(c => c.Kind is ObjectKind.Table or ObjectKind.View);
 
     [RelayCommand]
@@ -1560,7 +1644,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     /// <summary>Runs the selection, or the statement at the caret.</summary>
     [RelayCommand]
-    public Task RunAsync() => SelectionLength == 0 && _services.Settings.Current.Execution.ChooseStatement ? ChooseAndRunAsync() : RunSelectionOrStatementAsync();
+    public Task RunAsync() => ResultsToFile ? RunToFileAsync() : RunHereAsync();
+
+    private Task RunHereAsync() => SelectionLength == 0 && _services.Settings.Current.Execution.ChooseStatement ? ChooseAndRunAsync() : RunSelectionOrStatementAsync();
 
     private Task RunSelectionOrStatementAsync() => Target(run: true) is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset) : Task.CompletedTask;
 
@@ -1596,7 +1682,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         BlockScripts = Source.Restrictions.NoScripts,
         BaseDirectory = BaseDirectory.Trim().Length == 0 ? null : BaseDirectory.Trim(),
         Commands = _commands,
-        Execution = new ExecutionOptions { MaxRows = _sink is null ? Math.Max(0, MaxRows) : 0, TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = 100_000 },
+        Origin = HistoryOrigin,
+        Execution = new ExecutionOptions { MaxRows = _sink is null ? Math.Max(0, MaxRows) : 0, TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = IncludeActualPlan && IsSqlServerConsole ? 0 : 100_000 },
     };
 
     public Task ExecuteAsync(string script, int offset = 0, bool keepResults = false) => ExecuteAsync(script, offset, keepResults, retried: false);
@@ -1611,6 +1698,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         if (!_services.Allows(Restriction.ScriptExecution))
         {
             Output.Add(PolicyGuard.Blocked(Restriction.ScriptExecution));
+            return;
+        }
+
+        if (IsGroupConsole)
+        {
+            await RunOnGroupAsync(script).ConfigureAwait(true);
             return;
         }
 
@@ -1650,12 +1743,20 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         var failed = false;
         var succeeded = 0;
         var lost = false;
+        Connection? connection = null;
         try
         {
-            var connection = await ConnectionAsync().ConfigureAwait(true);
+            connection = await ConnectionAsync(_running.Token).ConfigureAwait(true);
             var statistics = QueryStatistics && IsMySqlConsole ? await MySqlQueryStatistics.BeginAsync(connection.Session).ConfigureAwait(true) : null;
+            await ApplySqlServerOptionsAsync(connection.Session).ConfigureAwait(true);
+            var (resultSets, rowsReturned, rowsAffected) = (0, 0L, 0L);
             ResultTabViewModel? current = null;
             ScriptStatement? statement = null;
+            if (IsSqlServerConsole)
+            {
+                _runner!.Dialect = Dialect; // sqlcmd mode may have changed since the runner was made
+            }
+
             await foreach (var e in _runner!.RunAsync(script, Options(), this, _running.Token).ConfigureAwait(true))
             {
                 switch (e)
@@ -1680,10 +1781,20 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         Output.Add(Loc.Instance.Format("Console.WrittenToFile", await sink.FinishAsync().ConfigureAwait(true), sink.CurrentFile));
                         OutputRequested?.Invoke(this, EventArgs.Empty);
                         break;
+                    case StatementOutput { Event: ResultSetStarted } when DiscardResults:
+                        _discarded = 0;
+                        break;
+                    case StatementOutput { Event: RowsChunk chunk } when DiscardResults:
+                        _discarded += chunk.Rows.Count; // read and dropped: nothing is kept
+                        break;
+                    case StatementOutput { Event: ResultSetCompleted } when DiscardResults:
+                        Output.Add(Loc.Instance.Format("Console.Discarded", _discarded));
+                        break;
                     case StatementOutput { Event: ResultSetStarted set }:
-                        current = new ResultTabViewModel(statement?.LeadingComment ?? ResultTitle(set.Columns), set.Columns, statement?.Text ?? script)
+                        // The runner starts every statement (StatementStarted) before handing over its output.
+                        current = new ResultTabViewModel(statement!.LeadingComment ?? ResultTitle(set.Columns), set.Columns, statement.Text)
                         {
-                            StatementEnd = statement is null ? null : _runOffset + statement.End,
+                            StatementEnd = _runOffset + statement.End,
                             Enums = Enums(),
                             Follow = FollowMagic,
                             WrapText = _services.Settings.Current.DataEditor.WrapCellText,
@@ -1698,17 +1809,32 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                             current.Filter = kept;
                         }
 
+                        if (IsSqlServerConsole && IsShowplan(set.Columns))
+                        {
+                            // SET STATISTICS XML's plan: shown as a plan tab once its row has come.
+                            current.IsShowplan = true;
+                            break;
+                        }
+
+                        resultSets++;
                         Results.Add(current);
                         SelectedResult ??= current;
                         CapResults(current);
                         break;
                     case StatementOutput { Event: RowsChunk chunk } when current is not null:
                         _progressRows += chunk.Rows.Count;
+                        rowsReturned += current.IsShowplan ? 0 : chunk.Rows.Count;
                         foreach (var row in chunk.Rows)
                         {
                             current.Rows.Add(row);
                         }
 
+                        break;
+                    case StatementOutput { Event: ResultSetCompleted } when current is { IsShowplan: true }:
+                        // A plan too long for the value limit shows as its grid instead.
+                        Results.Add(PlanTab(current) ?? current);
+
+                        current = null;
                         break;
                     case StatementOutput { Event: ResultSetCompleted done } when current is not null:
                         current.Truncated = done.Truncated;
@@ -1717,7 +1843,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                             Output.Add(await ResultText(current).ConfigureAwait(true));
                         }
 
-                        if (statement?.Vertical == true)
+                        if (statement!.Vertical)
                         {
                             // The mysql client's \G: the rows vertically, in the output.
                             Output.Add(VerticalText(current));
@@ -1731,6 +1857,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
                         break;
                     case StatementOutput { Event: RowsAffected affected }:
+                        rowsAffected += Math.Max(0, affected.Count);
                         Output.Add(affected.CommandTag ?? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Affected"], affected.Count));
                         break;
                     case StatementOutput { Event: MessageEvent message }:
@@ -1752,9 +1879,18 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                     case ScriptMessage message:
                         Output.Add(message.Text);
                         break;
-                    case ScriptFinished done:
-                        Output.Add(Loc.Instance.Format(done.Stopped ? "Console.SummaryStopped" : "Console.Summary", done.Executed, done.Failed, done.Blocked, done.Elapsed.TotalMilliseconds));
-                        SettleChanges(connection, done.Failed == 0 && done.Blocked == 0 && !done.Stopped);
+                    case StatementOutput:
+                        break; // other output (transactions, the request's end) shows elsewhere
+                    default: // the last kind of event a run has: its summary
+                        var summary = (ScriptFinished)e;
+                        Output.Add(Loc.Instance.Format(summary.Stopped ? "Console.SummaryStopped" : "Console.Summary", summary.Executed, summary.Failed, summary.Blocked, summary.Elapsed.TotalMilliseconds));
+                        RecordRun(summary.Elapsed, rowsReturned + rowsAffected, summary.Failed > 0 || summary.Stopped);
+                        if (IsSqlServerConsole && ClientStatistics && !_parseOnly)
+                        {
+                            RecordClientStatistics(new ClientRunStatistics(started, summary.Executed, resultSets, rowsReturned, rowsAffected, summary.Failed, summary.Elapsed.TotalMilliseconds));
+                        }
+
+                        SettleChanges(connection, summary.Failed == 0 && summary.Blocked == 0 && !summary.Stopped);
                         break;
                 }
             }
@@ -1768,8 +1904,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 }
             }
 
+            await ResetSqlServerOptionsAsync(connection.Session).ConfigureAwait(true);
             SyncSession(connection);
             await FollowSqlModeAsync(connection, script, lost).ConfigureAwait(true);
+            await FollowQuotedIdentifierAsync(connection, script, lost).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -1777,12 +1915,16 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            // Connection failures (unreachable server, wrong password) end the run with their message.
+            // Connection failures (unreachable server, wrong password) end the run with their message; a session that
+            // broke on the way (the server ended it) is connected again below, like a statement that found it gone.
             Output.Add(e.Message);
             failed = true;
+            LastRunFailed = true;
+            lost = connection is { Session.IsOpen: false };
         }
         finally
         {
+            StopLiveStatistics();
             Question = null;
             IsRunning = false;
             IsBusy = false;
@@ -1792,6 +1934,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             _running = null;
             OnPropertyChanged(nameof(Timings));
         }
+
+        await CloseScriptConnectionsAsync().ConfigureAwait(true);
+        NotifyIfLong(DateTimeOffset.Now - started, failed);
 
         // The connection dropped before anything ran: connect again and run once more.
         if (lost && succeeded == 0 && !retried)
@@ -1829,7 +1974,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             : "✗ " + finished.Status;
         if (finished.Error is { } error)
         {
-            Output.Add($"[{started:HH:mm:ss}] {finished.Status}: {error.Text}{(error.Code is null ? string.Empty : $" ({error.Code})")}");
+            var line = $"[{started:HH:mm:ss}] {finished.Status}: {error.Text}{(error.Code is null ? string.Empty : $" ({error.Code})")}";
+            Output.Add(line);
+            _outputLocations[line] = error.Position is { } where ? Math.Clamp(at + where - 1, 0, Text.Length) : at;
             if (error.Detail is { Length: > 0 } detail && finished.Status != RunStatus.Blocked)
             {
                 Output.Add(Loc.Instance.Format("Console.Detail", detail));
@@ -1883,9 +2030,15 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     {
         _psql?.Kill(entireProcessTree: true);
         Question?.Decline();
-        if (_connection is { } connection)
+        if (_connecting || IsGroupConsole)
         {
+            _running?.Cancel(); // a connection still being made, or a group's runs
+        }
+        else if (_connection is { } connection)
+        {
+            var run = _running;
             await connection.Session.CancelAsync().ConfigureAwait(true);
+            EndIfStalled(run, connection);
         }
     });
 
@@ -1943,6 +2096,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
         IsRunning = IsBusy = true;
         _running = new CancellationTokenSource();
+        var collected = new TargetResults(MergeTargetResults, AddServerColumns, Text);
         try
         {
             foreach (var target in targets)
@@ -1951,7 +2105,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 try
                 {
                     await using var connection = await _services.Connections.OpenAsync(target, _services.DataSources).ConfigureAwait(true);
-                    var runner = new ScriptRunner(connection.Session, _services.Drivers.Get(target.DriverId).Dialect, new ScriptVariables(), _services.History, target);
+                    var runner = new ScriptRunner(connection.Session, _services.Drivers.DialectOf(target.DriverId), new ScriptVariables(), _services.History, target);
                     var options = Options() with
                     {
                         SafeMode = _services.Unlocks.Effective(target, _services.DataSources.ConnectionTypes),
@@ -1961,7 +2115,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                     };
                     await foreach (var e in runner.RunAsync(Text, options, this, _running.Token).ConfigureAwait(true))
                     {
-                        if (e is StatementFinished { Error: { } error })
+                        if (e is StatementOutput output)
+                        {
+                            collected.Take(target, output.Event);
+                        }
+                        else if (e is StatementFinished { Error: { } error })
                         {
                             Output.Add($"{target.Name}: {error.Text}");
                         }
@@ -1989,6 +2147,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             _running = null;
         }
 
+        ShowTargetResults(collected);
         OutputRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -2065,8 +2224,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     }
 
     /// <summary>
-    /// Shows a plan the user pasted as a plan tab: PostgreSQL's EXPLAIN … FORMAT JSON output, or on MySQL and MariaDB
-    /// EXPLAIN FORMAT=JSON, FORMAT=TREE and EXPLAIN ANALYZE output.
+    /// Shows a plan the user pasted as a plan tab: PostgreSQL's EXPLAIN … FORMAT JSON output, on MySQL and MariaDB
+    /// EXPLAIN FORMAT=JSON, FORMAT=TREE and EXPLAIN ANALYZE output, or a SQL Server showplan (XML).
     /// </summary>
     [RelayCommand]
     public void VisualizePlan()
@@ -2075,18 +2234,21 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         try
         {
             var pasted = SelectionLength > 0 ? text : Text;
-            var plan = Source.DriverId != "mysql"
-                ? Dude.Drivers.PostgreSql.PostgresSession.ParsePlan(pasted, Text.Contains("\"Actual Total Time\"", StringComparison.Ordinal))
-                : pasted.TrimStart().StartsWith('{')
+            var plan = Source.DriverId switch
+            {
+                "mysql" => pasted.TrimStart().StartsWith('{')
                     ? Dude.Drivers.MySql.MySqlSession.ParseJsonPlan(pasted, pasted.Contains("\"r_total_time_ms\"", StringComparison.Ordinal))
-                    : Dude.Drivers.MySql.MySqlSession.ParseTreePlan(pasted);
+                    : Dude.Drivers.MySql.MySqlSession.ParseTreePlan(pasted),
+                "sqlserver" => Dude.Drivers.SqlServer.SqlServerSession.ParseShowplan(pasted),
+                _ => Dude.Drivers.PostgreSql.PostgresSession.ParsePlan(pasted, Text.Contains("\"Actual Total Time\"", StringComparison.Ordinal)),
+            };
             var tab = new ResultTabViewModel(Loc.Instance["Plan.Pasted"], new PlanViewModel(plan), string.Empty);
             Results.Add(tab);
             SelectedResult = tab;
         }
-        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or IndexOutOfRangeException)
+        catch (Exception e) when (e is System.Text.Json.JsonException or System.Xml.XmlException or InvalidOperationException or KeyNotFoundException or IndexOutOfRangeException)
         {
-            Output.Add(Loc.Instance["Plan.NotAPlan"]);
+            Output.Add(Loc.Instance[Source.DriverId == "sqlserver" ? "SqlPlan.NotAPlan" : "Plan.NotAPlan"]);
             OutputRequested?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -2153,7 +2315,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 error = e is RequestCompleted { Error: { } failure } ? failure.Text : error;
             }
 
-            Output.Add(error ?? $"{expression} = {Convert.ToString(value, CultureInfo.CurrentCulture) ?? "NULL"}");
+            Output.Add(error ?? $"{expression} = {(value is null ? "NULL" : Convert.ToString(value, CultureInfo.CurrentCulture))}");
             SyncSession(connection);
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -2283,10 +2445,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// <summary>Adds or removes a bookmark on a line.</summary>
     public void ToggleBookmark(int line)
     {
-        if (!Bookmarks.Remove(line))
+        if (Bookmarks.Contains(line))
         {
-            Bookmarks.Add(line);
+            RemoveBookmark(line);
+            return;
         }
+
+        Bookmarks.Add(line);
+        BookmarksChanged(this, EventArgs.Empty);
     }
 
     /// <summary>The first bookmarked line after <paramref name="line"/>, wrapping around; null without bookmarks.</summary>
@@ -2792,7 +2958,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     }
 
     [RelayCommand]
-    public void ClearOutput() => Output.Clear();
+    public void ClearOutput()
+    {
+        Output.Clear();
+        _outputLocations.Clear();
+    }
 
     // ---- Result tabs --------------------------------------------------------------------------
 
@@ -2997,8 +3167,23 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [RelayCommand]
     public void CloseShownQuery() => ShownQuery = null;
 
+    /// <summary>Puts a PNG picture on the clipboard (a chart of a result).</summary>
+    public Func<byte[], Task>? CopyImage { get; set; }
+
+    /// <summary>The chart of a result, made when it is first shown.</summary>
+    public ResultChartViewModel ChartOf(ResultTabViewModel result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        return result.Chart ??= new ResultChartViewModel(result.Title, result.Sql, result.Columns, [.. result.Rows]) { SaveFile = SaveFile, CopyPng = CopyImage };
+    }
+
     /// <summary>Characters of a value a result cell shows (Settings, 0 shows all).</summary>
     public int MaxShownValueLength => _services.Settings.Current.Execution.MaxShownValueLength;
+
+    /// <summary>Characters a result cell of a column shows: XML values have a limit of their own (Settings, 0 shows all).</summary>
+    public int MaxShownLength(ColumnInfo column) => column.TypeName.Equals("xml", StringComparison.OrdinalIgnoreCase)
+        ? _services.Settings.Current.Execution.MaxShownXmlLength
+        : MaxShownValueLength;
 
     /// <summary>Copies one value: as the grid shows it, or as an SQL literal of the console's dialect (NULL unquoted).</summary>
     public void CopyValue(object? value, bool quoted) =>
@@ -3046,7 +3231,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public async Task PrintScriptAsync()
     {
         var text = SelectionLength > 0 ? Text.Substring(SelectionStart, SelectionLength) : Text;
-        await PrintAsync(Title ?? Source.Name, text).ConfigureAwait(true);
+        await PrintAsync(Title, text).ConfigureAwait(true);
     }
 
     /// <summary>Prints a result as a table of aligned columns to a PDF file (masked values stay masked).</summary>
@@ -3140,16 +3325,13 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             {
                 Dude.Tools.Editing.SubmitFailure.RowNotFound => string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.RowGone"], outcome.Error),
                 Dude.Tools.Editing.SubmitFailure.TooManyRows => string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.TooManyRows"], outcome.Error),
-                _ => outcome.Error ?? string.Empty,
+                _ => outcome.Error!, // a server error always comes with its text
             });
         }
     }
 
     [RelayCommand]
     public void RevertResult(ResultTabViewModel? result = null) => (result ?? SelectedResult)?.Buffer?.RevertAll();
-
-    /// <summary>Completion at the caret, from the explorer's metadata of this data source.</summary>
-    public CompletionResult Complete() => new CompletionEngine(Dialect).Complete(Text, Caret, _metadata() ?? _schemaModel, EffectiveSchema);
 
     /// <summary>The schema names at the caret resolve against: in Script mode the last SET search_path before it.</summary>
     public string? EffectiveSchema => ResolveMode == ResolveMode.Script ? Resolution.SchemaAt(Text, Caret, Dialect) ?? CurrentSchema : CurrentSchema;
@@ -3195,6 +3377,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             UseServer(null);
             connection.Session.MessageReceived -= OnServerMessage;
             await connection.DisposeAsync().ConfigureAwait(true);
+            RefreshStatus();
         }
     }
 
@@ -3251,7 +3434,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             if (_runner?.RememberedParameters.TryGetValue(field.Name, out var previous) == true)
             {
-                field.Value = Convert.ToString(previous, CultureInfo.InvariantCulture) ?? string.Empty;
+                field.Value = string.Create(CultureInfo.InvariantCulture, $"{previous}");
             }
         }
 

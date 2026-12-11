@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:core="using:Dude.Core.Connections"
+             xmlns:sql="using:Dude.Tools.SqlServer"
+             x:Class="Dude.App.Views.SqlPublishView"
+             x:DataType="vm:SqlPublishViewModel">
+  <DockPanel Margin="20,16">
+    <StackPanel DockPanel.Dock="Top" Spacing="8">
+      <TextBlock Classes="h2" Text="{Binding Title}" />
+      <WrapPanel ItemSpacing="8" LineSpacing="6">
+        <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" MinWidth="220" AutomationProperties.Name="{l:Tr Console.DataSource}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:DataSource">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBox Text="{Binding Database}" Width="220" PlaceholderText="{l:Tr DataSource.Database}" AutomationProperties.Name="{l:Tr DataSource.Database}" />
+        <Button Content="{l:Tr SqlPub.LoadProfile}" Command="{Binding LoadProfileCommand}" AutomationProperties.Name="{l:Tr SqlPub.LoadProfile}" />
+        <Button Content="{l:Tr SqlPub.SaveProfile}" Command="{Binding SaveProfileCommand}" AutomationProperties.Name="{l:Tr SqlPub.SaveProfile}" />
+        <Button Content="{l:Tr SqlPub.GenerateScript}" Command="{Binding GenerateScriptCommand}" AutomationProperties.Name="{l:Tr SqlPub.GenerateScript}" />
+        <Button Classes="accent" Content="{l:Tr SqlProj.Publish}" Command="{Binding PublishCommand}" AutomationProperties.Name="{l:Tr SqlPub.Run}" />
+      </WrapPanel>
+      <SelectableTextBlock Text="{Binding Status}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" />
+      <ItemsControl ItemsSource="{Binding Alerts}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="sql:DeployAlert">
+            <SelectableTextBlock Text="{Binding Text}" Classes.error="{Binding IsDataLoss}" TextWrapping="Wrap" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+    <TabControl Margin="0,8,0,0">
+      <TabItem Header="{l:Tr DataSource.Options}" AutomationProperties.Name="{l:Tr DataSource.Options}">
+        <DockPanel>
+          <TextBox DockPanel.Dock="Top" Text="{Binding OptionFilter}" Margin="0,6" PlaceholderText="{l:Tr SqlPub.OptionFilter}" AutomationProperties.Name="{l:Tr SqlPub.OptionFilter}" />
+          <ListBox ItemsSource="{Binding VisibleOptions}" AutomationProperties.Name="{l:Tr SqlCmp.OptionsList}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SqlOptionRow">
+                <CheckBox IsChecked="{Binding Value}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr Variables.List}" AutomationProperties.Name="{l:Tr Variables.List}">
+        <DataGrid ItemsSource="{Binding Variables}" GridLinesVisibility="All" HeadersVisibility="Column" CanUserSortColumns="False" AutomationProperties.Name="{l:Tr SqlPub.VariablesGrid}">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="{l:Tr Design.Field.name}" Binding="{Binding Name}" IsReadOnly="True" Width="220" />
+            <DataGridTextColumn Header="{l:Tr Design.Field.value}" Binding="{Binding Value}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </TabItem>
+      <TabItem Header="{l:Tr SchemaCompare.ScriptTab}" AutomationProperties.Name="{l:Tr SchemaCompare.ScriptTab}">
+        <TextBox Text="{Binding Script, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr SchemaCompare.ScriptText}" />
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

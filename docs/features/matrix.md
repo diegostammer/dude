@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3235 distinct features** · by status: equivalent 35, out-of-scope 17, planned 3171, plugin-post-1.0 12
+**3240 distinct features** · by status: equivalent 36, out-of-scope 19, planned 3173, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -28,22 +28,22 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M1 | 95 |
 | M2 | 910 |
 | M3 | 266 |
-| M4 | 508 |
+| M4 | 486 |
 | M5 | 460 |
-| M6 | 204 |
-| M8 | 101 |
-| M9 | 241 |
+| M6 | 209 |
+| M8 | 102 |
+| M9 | 254 |
 | M10 | 105 |
 | M11 | 17 |
 | M12 | 12 |
-| M7 | 244 |
+| M7 | 250 |
 | M13 | 20 |
 | M14 | 6 |
 | M15 | 5 |
 | M16 | 6 |
 | M17 | 6 |
 | post-1.0 | 12 |
-| none | 17 |
+| none | 19 |
 
 Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSMS = SSMS, DBV = DBeaver, TBS = Tabularis, BKS = Beekeeper Studio, DBX = DBX, DBG = DbGate, OSD = Oracle SQL Developer, TBP = TablePro, DVIS = DbVisualizer, ADS = Azure Data Studio, PLSD = PL/SQL Developer, HEI = HeidiSQL, TOAD = TOAD
 
@@ -268,7 +268,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | CONN-0215 | Selectable client library | mariadb, mysql | M3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | CONN-0216 | SSH tunnel via plink or OpenSSH | mariadb, mysql, postgresql | M2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | CONN-0217 | SSL connection settings | generic | M2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
-| CONN-0218 | SQL Server via ODBC with encryption | sqlserver | M4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
+| CONN-0218 | SQL Server via ODBC with encryption | sqlserver | M8 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | CONN-0219 | Oracle and Snowflake via ODBC (experimental) | oracle, snowflake | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | CONN-0220 | Multiple connections in one window | generic | M2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | CONN-0221 | Cleartext authentication plugin option | mariadb, mysql | M3 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
@@ -844,7 +844,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EDIT-0210 | Line numbers display | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0211 | Scroll bar map mode | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0212 | Fast scroll with modifier | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| EDIT-0213 | Compress blank lines | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| EDIT-0213 | Compress blank lines | sqlserver | — |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0214 | Drag and drop text | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0215 | Print scripts and results | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0216 | Associate file extensions with editors | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -897,7 +897,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EDIT-0265 | Help listing every statement and command per engine, version and variant | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0266 | Context help for the statement at the caret | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
-## code-intelligence (205)
+## code-intelligence (210)
 
 | ID | Feature | Engines | MS | **DG** | NAV | MWB | SSMS | DBV | TBS | BKS | DBX | DBG | OSD | TBP | DVIS | ADS | PLSD | HEI | TOAD |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1106,6 +1106,11 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | CODE-0203 | Variant-specific commands in lint | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | CODE-0204 | Deprecated and removed syntax per version | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | CODE-0205 | Lint target for scripts without a connection | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0206 | Jev decision provider (opt-in) | generic | M6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0207 | Completion ranking by Jev | generic | M6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0208 | Statement risk classification by Jev | generic | M6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0209 | Inspection triage by Jev | generic | M6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0210 | Natural-language routing by Jev | generic | M6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 ## execution (168)
 
@@ -1859,12 +1864,12 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | DSGN-0113 | Table designer relationships, indexes and constraints | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | DSGN-0114 | Designer change script generation | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | DSGN-0115 | Prevent saving changes requiring table re-creation | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0116 | View designer | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0117 | Query designer | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0118 | Query designer joins | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0119 | Query designer grouping and aggregates | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0120 | Query designer action queries | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0121 | Query designer parameters | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0116 | View designer | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0117 | Query designer | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0118 | Query designer joins | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0119 | Query designer grouping and aggregates | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0120 | Query designer action queries | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0121 | Query designer parameters | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | DSGN-0122 | Database diagrams | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | DSGN-0123 | Diagram layout tools | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | DSGN-0124 | Add related tables to diagram | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -2887,20 +2892,20 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | AI-0103 | Copilot code actions: document, explain, fix, optimize | sqlserver | M9 |  |  |  | ✔ |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | AI-0104 | Copilot code completions | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0105 | Next edit suggestions | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0106 | Agent tool approvals | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0107 | Agent opens tool windows | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0108 | Agent interacts with Object Explorer | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0109 | Agent diagnostic skills | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0110 | Agent query performance tuning | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0106 | Agent tool approvals | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0107 | Agent opens tool windows | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0108 | Agent interacts with Object Explorer | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0109 | Agent diagnostic skills | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0110 | Agent query performance tuning | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0111 | Database instructions via extended properties | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0112 | Copilot execution context user | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0113 | Chat context and threads | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0114 | Chat interacts with results pane | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0113 | Chat context and threads | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0114 | Chat interacts with results pane | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0115 | Copilot admin controls | generic | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0116 | Connection banner in responses | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0116 | Connection banner in responses | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0117 | Ask Copilot in feature search | generic | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0118 | Copilot walkthrough | generic | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0119 | Sync chat to active editor | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0119 | Sync chat to active editor | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0120 | Many AI providers including local Ollama | generic | M9 |  |  |  |  |  | ✔ |  |  |  |  | ✔ |  |  |  |  |  |
 | AI-0121 | AI chat with Ask, Edit and Agent modes | generic | M9 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | AI-0122 | AI context attachments and slash commands | generic | M9 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
@@ -3009,14 +3014,14 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | NOSQ-0001 | Jupyter notebooks | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0002 | SQL kernel notebooks | postgresql, sqlserver | M9 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
-| NOSQ-0003 | Change notebook connection | sqlserver | M4 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
+| NOSQ-0003 | Change notebook connection | sqlserver | M9 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0004 | Python kernel notebooks | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0005 | Notebook package manager | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0006 | PowerShell notebooks | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0007 | Kqlmagic in Python notebooks | kusto | post-1.0 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0008 | Kusto kernel notebooks | kusto | post-1.0 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0009 | Log Analytics kernel notebooks | loganalytics | post-1.0 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
-| NOSQ-0010 | Charts in SQL notebooks | sqlserver | M4 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
+| NOSQ-0010 | Charts in SQL notebooks | sqlserver | M9 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0011 | WYSIWYG markdown editing | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0012 | Run all and run cell | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0013 | Split and collapsible cells | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
@@ -3032,7 +3037,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | NOSQ-0023 | Move and convert cells | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0024 | Find in notebook | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0025 | Pin notebooks | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
-| NOSQ-0026 | SQL notebook results streaming | sqlserver | M4 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
+| NOSQ-0026 | SQL notebook results streaming | sqlserver | M9 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0027 | Spark kernels for Big Data Clusters | sqlserver | — |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0028 | .NET Interactive notebooks | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0029 | Open notebook from browser | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
@@ -3264,7 +3269,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EXTN-0005 | Extensions | oracle | M5 |  |  |  |  |  |  |  |  |  | ✔ |  |  | ✔ |  |  |  |
 | EXTN-0006 | Jupyter Book extensions | generic | M8 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | EXTN-0007 | Provider events hook | generic | M8 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
-| EXTN-0008 | Third-party extensions (SQL Prompt, IntelliCode, Plan Explorer, Idera) | sqlserver | M4 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
+| EXTN-0008 | Third-party extensions (SQL Prompt, IntelliCode, Plan Explorer, Idera) | sqlserver | — |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | EXTN-0009 | Community theme packages | generic | M8 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
 | EXTN-0010 | Plugin system with tabs and sidebar views | generic | M8 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
 | EXTN-0011 | Plugin manager | generic | M8 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
@@ -3329,7 +3334,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EXTN-0070 | Dependency viewer plug-in | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |
 | EXTN-0071 | NamedSQL plug-ins | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |
 | EXTN-0072 | FindAll and Sort lines plug-ins | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |
-| EXTN-0073 | SMO and DacFx libraries | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| EXTN-0073 | SMO and DacFx libraries | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EXTN-0074 | Signed plugin registry | generic | M8 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | EXTN-0075 | JSON-RPC plugin drivers in any language | generic | M8 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | EXTN-0076 | UI extensions and theme plugins | generic | M8 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |

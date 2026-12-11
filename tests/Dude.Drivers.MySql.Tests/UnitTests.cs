@@ -318,6 +318,9 @@ public sealed class CatalogMappingTests
         noMethod.Index!.Method.ShouldBe("btree");
         noMethod.Index.Columns.ShouldBe(["(a + 1) DESC"]);
         noMethod.Source.ShouldBe("CREATE UNIQUE INDEX e ON s.t ((a + 1) DESC) INVISIBLE");
+        MySqlSession.IndexNode(table, [["s", "t", "sp", 1L, 1L, "g", 32L, "SPATIAL", null, null, "YES", null]]).Index!.Columns.ShouldBe(["g"], "a spatial key has no prefix");
+        MySqlSession.IndexNode(table, [["s", "t", "pre", 1L, 1L, "b", 10L, "BTREE", "A", null, "YES", null]]).Index!.Columns.ShouldBe(["b(10)"]);
+        MySqlSession.IndexNode(table, [["s", "t", "x", 1L, 1L, null, null, "BTREE", "A", null, "YES", "(a * 2)"]]).Index!.Columns.ShouldBe(["(a * 2)"]);
 
         var partitioned = new DbObject(ObjectKind.Table, "p");
         MySqlSession.AddPartitions(partitioned, [
@@ -419,5 +422,23 @@ public sealed class CatalogMappingTests
         var schema = new DbObject(ObjectKind.Schema, "s");
         var table = schema.Add(new DbObject(ObjectKind.Table, "t"));
         MySqlSession.ConstraintDdl(table.Add(new DbObject(ObjectKind.CheckConstraint, "c"))).ShouldBeNull("no source");
+    }
+}
+
+public sealed class RelayTests
+{
+    [Fact]
+    [Feature("CONN-0221")]
+    public async Task A_relay_that_cannot_reach_the_server_closes_the_client()
+    {
+        var closed = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        closed.Start();
+        var port = ((System.Net.IPEndPoint)closed.LocalEndpoint).Port;
+        closed.Stop();
+        await using var relay = MySqlRelay.Start("127.0.0.1", port);
+        using var client = new System.Net.Sockets.TcpClient();
+        await client.ConnectAsync("127.0.0.1", relay.Port, TestContext.Current.CancellationToken);
+        var buffer = new byte[1];
+        (await client.GetStream().ReadAsync(buffer, TestContext.Current.CancellationToken)).ShouldBe(0);
     }
 }

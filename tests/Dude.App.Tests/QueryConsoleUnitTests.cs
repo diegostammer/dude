@@ -250,6 +250,9 @@ public class QueryConsoleUnitTests
         plan.SelectedRow.ShouldBe(top);
         var bare = new PlanRowViewModel(new PlanNode("Result") { ActualRows = 1 }, 0, byTime: true);
         (bare.Share, bare.Rows).ShouldBe((0, "0 / 1"));
+        var fetches = new PlanNode("Index Only Scan") { ActualRows = 1 };
+        fetches.Details["Heap Fetches"] = "5";
+        new PlanRowViewModel(fetches, 0, byTime: false).Issues.ShouldContain(Dude.App.Localization.Loc.Instance.Format("Plan.Issue.HeapFetches", 5d));
         ChangeStateIs.Bad.Convert(ChangeState.RolledBack, typeof(bool), null, System.Globalization.CultureInfo.InvariantCulture).ShouldBe(true);
         new TransactionLogRow(DateTimeOffset.Now, new string('x', 200), ChangeState.Pending).Sql.Length.ShouldBe(121);
         new OutlineItem(3, 0, 1, "SELECT").Text.ShouldBe("   3  SELECT");
@@ -333,6 +336,11 @@ public class QueryConsoleUnitTests
         tab.RevealColumn(0);
         tab.HasChanges.ShouldBeFalse();
         c.ExportResult(tab, [row]);
+        ExportRequest? request = null;
+        c.Export = r => request = r;
+        c.ExportResult(tab, [row]);
+        (await request.ShouldNotBeNull().Rows(TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken)).ShouldHaveSingleItem();
+        c.Export = null;
         var plan = new ResultTabViewModel("p", new PlanViewModel(new QueryPlan(new PlanNode("Seq Scan"), "raw", "text")), string.Empty);
         c.Results.Add(plan);
         c.SelectedResult = plan;

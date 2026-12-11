@@ -1,6 +1,7 @@
 using System.Globalization;
 using Dude.Sdk.Metadata;
 using Dude.Sdk.Servers;
+using Npgsql;
 
 namespace Dude.Drivers.PostgreSql;
 
@@ -38,7 +39,16 @@ public sealed partial class PostgresSession
                     : $"ALTER TABLE {PostgresDdl.Name(target.Parent)} ADD CONSTRAINT {dialect.QuoteIfNeeded(target.Name)} {target.Source};\n";
             case ObjectKind.Sequence:
                 var (query, parameters) = SequenceQuery(Server, target);
-                var sequence = await LockedAsync(() => QueryAsync(query, cancellationToken, parameters)).ConfigureAwait(false);
+                IReadOnlyList<object?[]> sequence;
+                try
+                {
+                    sequence = await LockedAsync(() => QueryAsync(query, cancellationToken, parameters)).ConfigureAwait(false);
+                }
+                catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UndefinedTable)
+                {
+                    return null; // before 10 the sequence itself is read, and a dropped one is no relation
+                }
+
                 if (sequence.Count == 0)
                 {
                     return null;

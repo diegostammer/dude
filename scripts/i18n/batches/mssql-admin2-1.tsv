@@ -1,0 +1,60 @@
+@keys Ms.Cat.broker-message-types,Ms.Cat.broker-contracts,Ms.Cat.broker-queues,Ms.Cat.broker-services,Ms.Cat.broker-routes,Ms.A.Messages,Ms.A.SendMessage,Ms.A.Broker,Ms.F.Body
+en	Broker message types	Broker contracts	Broker queues	Broker services	Broker routes	Show messages	Send a message	Service Broker of the database	Message body
+de	Broker-Nachrichtentypen	Broker-Verträge	Broker-Warteschlangen	Broker-Dienste	Broker-Routen	Nachrichten anzeigen	Nachricht senden	Service Broker der Datenbank	Nachrichtentext
+fr	Types de messages Broker	Contrats Broker	Files d’attente Broker	Services Broker	Itinéraires Broker	Afficher les messages	Envoyer un message	Service Broker de la base de données	Corps du message
+es	Tipos de mensaje de Broker	Contratos de Broker	Colas de Broker	Servicios de Broker	Rutas de Broker	Mostrar mensajes	Enviar un mensaje	Service Broker de la base de datos	Cuerpo del mensaje
+it	Tipi di messaggio Broker	Contratti Broker	Code Broker	Servizi Broker	Route Broker	Mostra messaggi	Invia un messaggio	Service Broker del database	Corpo del messaggio
+pt-BR	Tipos de mensagem do Broker	Contratos do Broker	Filas do Broker	Serviços do Broker	Rotas do Broker	Mostrar mensagens	Enviar uma mensagem	Service Broker do banco de dados	Corpo da mensagem
+pt-PT	Tipos de mensagem do Broker	Contratos do Broker	Filas do Broker	Serviços do Broker	Rotas do Broker	Mostrar mensagens	Enviar uma mensagem	Service Broker da base de dados	Corpo da mensagem
+nl	Broker-berichttypen	Broker-contracten	Broker-wachtrijen	Broker-services	Broker-routes	Berichten tonen	Bericht verzenden	Service Broker van de database	Berichttekst
+sv	Broker-meddelandetyper	Broker-kontrakt	Broker-köer	Broker-tjänster	Broker-vägar	Visa meddelanden	Skicka ett meddelande	Databasens Service Broker	Meddelandetext
+da	Broker-meddelelsestyper	Broker-kontrakter	Broker-køer	Broker-tjenester	Broker-ruter	Vis meddelelser	Send en meddelelse	Databasens Service Broker	Meddelelsestekst
+nb	Broker-meldingstyper	Broker-kontrakter	Broker-køer	Broker-tjenester	Broker-ruter	Vis meldinger	Send en melding	Databasens Service Broker	Meldingstekst
+fi	Broker-viestityypit	Broker-sopimukset	Broker-jonot	Broker-palvelut	Broker-reitit	Näytä viestit	Lähetä viesti	Tietokannan Service Broker	Viestin sisältö
+is	Broker-skilaboðagerðir	Broker-samningar	Broker-biðraðir	Broker-þjónustur	Broker-leiðir	Sýna skilaboð	Senda skilaboð	Service Broker gagnagrunnsins	Meginmál skilaboða
+fo	Broker-boðsslag	Broker-sáttmálar	Broker-bíðirøðir	Broker-tænastur	Broker-leiðir	Vís boð	Send eini boð	Service Broker hjá dátugrunninum	Boðstekstur
+pl	Typy komunikatów Brokera	Kontrakty Brokera	Kolejki Brokera	Usługi Brokera	Trasy Brokera	Pokaż komunikaty	Wyślij komunikat	Service Broker bazy danych	Treść komunikatu
+cs	Typy zpráv Brokeru	Kontrakty Brokeru	Fronty Brokeru	Služby Brokeru	Trasy Brokeru	Zobrazit zprávy	Odeslat zprávu	Service Broker databáze	Tělo zprávy
+sk	Typy správ Brokera	Kontrakty Brokera	Fronty Brokera	Služby Brokera	Trasy Brokera	Zobraziť správy	Odoslať správu	Service Broker databázy	Telo správy
+sl	Vrste sporočil Brokerja	Pogodbe Brokerja	Čakalne vrste Brokerja	Storitve Brokerja	Poti Brokerja	Prikaži sporočila	Pošlji sporočilo	Service Broker zbirke podatkov	Vsebina sporočila
+hr	Vrste poruka Brokera	Ugovori Brokera	Redovi čekanja Brokera	Usluge Brokera	Rute Brokera	Prikaži poruke	Pošalji poruku	Service Broker baze podataka	Tijelo poruke
+bs	Vrste poruka Brokera	Ugovori Brokera	Redovi čekanja Brokera	Usluge Brokera	Rute Brokera	Prikaži poruke	Pošalji poruku	Service Broker baze podataka	Tijelo poruke
+sr-Cyrl	Врсте порука Брокера	Уговори Брокера	Редови чекања Брокера	Услуге Брокера	Руте Брокера	Прикажи поруке	Пошаљи поруку	Service Broker базе података	Тело поруке
+mk	Типови пораки на Broker	Договори на Broker	Редици на Broker	Услуги на Broker	Рути на Broker	Прикажи пораки	Испрати порака	Service Broker на базата	Тело на пораката
+bg	Типове съобщения на Broker	Договори на Broker	Опашки на Broker	Услуги на Broker	Маршрути на Broker	Показване на съобщенията	Изпращане на съобщение	Service Broker на базата данни	Тяло на съобщението
+ru	Типы сообщений Broker	Контракты Broker	Очереди Broker	Службы Broker	Маршруты Broker	Показать сообщения	Отправить сообщение	Service Broker базы данных	Текст сообщения
+uk	Типи повідомлень Broker	Контракти Broker	Черги Broker	Служби Broker	Маршрути Broker	Показати повідомлення	Надіслати повідомлення	Service Broker бази даних	Текст повідомлення
+be	Тыпы паведамленняў Broker	Кантракты Broker	Чэргі Broker	Службы Broker	Маршруты Broker	Паказаць паведамленні	Адправіць паведамленне	Service Broker базы даных	Тэкст паведамлення
+et	Brokeri sõnumitüübid	Brokeri lepingud	Brokeri järjekorrad	Brokeri teenused	Brokeri marsruudid	Näita sõnumeid	Saada sõnum	Andmebaasi Service Broker	Sõnumi sisu
+lv	Broker ziņojumu tipi	Broker līgumi	Broker rindas	Broker pakalpojumi	Broker maršruti	Rādīt ziņojumus	Sūtīt ziņojumu	Datu bāzes Service Broker	Ziņojuma saturs
+lt	Broker pranešimų tipai	Broker sutartys	Broker eilės	Broker tarnybos	Broker maršrutai	Rodyti pranešimus	Siųsti pranešimą	Duomenų bazės Service Broker	Pranešimo turinys
+hu	Broker-üzenettípusok	Broker-szerződések	Broker-várólisták	Broker-szolgáltatások	Broker-útvonalak	Üzenetek megjelenítése	Üzenet küldése	Az adatbázis Service Brokere	Üzenettörzs
+ro	Tipuri de mesaje Broker	Contracte Broker	Cozi Broker	Servicii Broker	Rute Broker	Afișează mesajele	Trimite un mesaj	Service Broker al bazei de date	Corpul mesajului
+sq	Llojet e mesazheve të Broker	Kontratat e Broker	Radhët e Broker	Shërbimet e Broker	Rrugët e Broker	Shfaq mesazhet	Dërgo një mesazh	Service Broker i bazës së të dhënave	Trupi i mesazhit
+el	Τύποι μηνυμάτων Broker	Συμβόλαια Broker	Ουρές Broker	Υπηρεσίες Broker	Διαδρομές Broker	Εμφάνιση μηνυμάτων	Αποστολή μηνύματος	Service Broker της βάσης δεδομένων	Σώμα μηνύματος
+tr	Broker ileti türleri	Broker sözleşmeleri	Broker kuyrukları	Broker hizmetleri	Broker yolları	İletileri göster	İleti gönder	Veritabanının Service Broker’ı	İleti gövdesi
+az	Broker mesaj növləri	Broker müqavilələri	Broker növbələri	Broker xidmətləri	Broker marşrutları	Mesajları göstər	Mesaj göndər	Verilənlər bazasının Service Broker-i	Mesajın mətni
+hy	Broker-ի հաղորդագրությունների տեսակներ	Broker-ի պայմանագրեր	Broker-ի հերթեր	Broker-ի ծառայություններ	Broker-ի երթուղիներ	Ցույց տալ հաղորդագրությունները	Ուղարկել հաղորդագրություն	Տվյալների բազայի Service Broker	Հաղորդագրության մարմին
+ka	Broker-ის შეტყობინების ტიპები	Broker-ის კონტრაქტები	Broker-ის რიგები	Broker-ის სერვისები	Broker-ის მარშრუტები	შეტყობინებების ჩვენება	შეტყობინების გაგზავნა	მონაცემთა ბაზის Service Broker	შეტყობინების ტექსტი
+ar	أنواع رسائل Broker	عقود Broker	قوائم انتظار Broker	خدمات Broker	مسارات Broker	عرض الرسائل	إرسال رسالة	Service Broker لقاعدة البيانات	نص الرسالة
+ur	Broker پیغام کی اقسام	Broker معاہدے	Broker قطاریں	Broker خدمات	Broker راستے	پیغامات دکھائیں	پیغام بھیجیں	ڈیٹا بیس کا Service Broker	پیغام کا متن
+hi	Broker संदेश प्रकार	Broker अनुबंध	Broker कतारें	Broker सेवाएँ	Broker रूट	संदेश दिखाएँ	संदेश भेजें	डेटाबेस का Service Broker	संदेश का मुख्य भाग
+mr	Broker संदेश प्रकार	Broker करार	Broker रांगा	Broker सेवा	Broker मार्ग	संदेश दाखवा	संदेश पाठवा	डेटाबेसचा Service Broker	संदेशाचा मजकूर
+bn	Broker বার্তার ধরন	Broker চুক্তি	Broker সারি	Broker পরিষেবা	Broker রুট	বার্তা দেখান	একটি বার্তা পাঠান	ডেটাবেসের Service Broker	বার্তার মূল অংশ
+ta	Broker செய்தி வகைகள்	Broker ஒப்பந்தங்கள்	Broker வரிசைகள்	Broker சேவைகள்	Broker வழிகள்	செய்திகளைக் காட்டு	செய்தி அனுப்பு	தரவுத்தளத்தின் Service Broker	செய்தி உள்ளடக்கம்
+te	Broker సందేశ రకాలు	Broker ఒప్పందాలు	Broker క్యూలు	Broker సేవలు	Broker మార్గాలు	సందేశాలను చూపు	సందేశం పంపు	డేటాబేస్ యొక్క Service Broker	సందేశ విషయం
+vi	Loại thông điệp Broker	Hợp đồng Broker	Hàng đợi Broker	Dịch vụ Broker	Tuyến Broker	Hiện thông điệp	Gửi một thông điệp	Service Broker của cơ sở dữ liệu	Nội dung thông điệp
+id	Jenis pesan Broker	Kontrak Broker	Antrean Broker	Layanan Broker	Rute Broker	Tampilkan pesan	Kirim pesan	Service Broker basis data	Isi pesan
+ja	Broker メッセージ型	Broker コントラクト	Broker キュー	Broker サービス	Broker ルート	メッセージを表示	メッセージを送信	データベースの Service Broker	メッセージ本文
+ko	Broker 메시지 유형	Broker 계약	Broker 큐	Broker 서비스	Broker 경로	메시지 표시	메시지 보내기	데이터베이스의 Service Broker	메시지 본문
+zh-Hans	Broker 消息类型	Broker 约定	Broker 队列	Broker 服务	Broker 路由	显示消息	发送消息	数据库的 Service Broker	消息正文
+zh-Hant	Broker 訊息類型	Broker 合約	Broker 佇列	Broker 服務	Broker 路由	顯示訊息	傳送訊息	資料庫的 Service Broker	訊息本文
+ca	Tipus de missatge de Broker	Contractes de Broker	Cues de Broker	Serveis de Broker	Rutes de Broker	Mostra els missatges	Envia un missatge	Service Broker de la base de dades	Cos del missatge
+eu	Broker mezu motak	Broker kontratuak	Broker ilarak	Broker zerbitzuak	Broker ibilbideak	Erakutsi mezuak	Bidali mezu bat	Datu-basearen Service Broker	Mezuaren gorputza
+gl	Tipos de mensaxe de Broker	Contratos de Broker	Colas de Broker	Servizos de Broker	Rutas de Broker	Amosar as mensaxes	Enviar unha mensaxe	Service Broker da base de datos	Corpo da mensaxe
+cy	Mathau neges Broker	Contractau Broker	Ciwiau Broker	Gwasanaethau Broker	Llwybrau Broker	Dangos negeseuon	Anfon neges	Service Broker y gronfa ddata	Corff y neges
+ga	Cineálacha teachtaireachta Broker	Conarthaí Broker	Scuainí Broker	Seirbhísí Broker	Bealaí Broker	Taispeáin teachtaireachtaí	Seol teachtaireacht	Service Broker an bhunachair sonraí	Corp na teachtaireachta
+mt	Tipi ta’ messaġġi tal-Broker	Kuntratti tal-Broker	Kjuwijiet tal-Broker	Servizzi tal-Broker	Rotot tal-Broker	Uri l-messaġġi	Ibgħat messaġġ	Service Broker tad-database	Korp tal-messaġġ
+lb	Broker-Noriichtentypen	Broker-Kontrakter	Broker-Waardeschlaangen	Broker-Servicer	Broker-Routen	Noriichte weisen	Noriicht schécken	Service Broker vun der Datebank	Noriichtentext
+rm	Tips da messadis dal Broker	Contracts dal Broker	Colonnas dal Broker	Servetschs dal Broker	Rutas dal Broker	Mussar ils messadis	Trametter in messadi	Service Broker da la banca da datas	Text dal messadi
+pcm	Broker message types	Broker contracts	Broker queues	Broker services	Broker routes	Show di messages	Send one message	Service Broker of di database	Message body

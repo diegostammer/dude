@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.MsScriptsView"
+             x:DataType="vm:MsScriptsViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <Button Command="{Binding ToConsoleCommand}" Content="{l:Tr Generate.ToNewConsole}" AutomationProperties.Name="{l:Tr Generate.ToNewConsole}" />
+        <Button Command="{Binding ToClipboardCommand}" Content="{l:Tr Generate.ToClipboard}" AutomationProperties.Name="{l:Tr Generate.ToClipboard}" />
+        <Button Command="{Binding ToFileCommand}" Content="{l:Tr Generate.ToFile}" AutomationProperties.Name="{l:Tr Generate.ToFile}" />
+        <Button Command="{Binding ToFolderCommand}" Content="{l:Tr MsScripts.ToFolder}" AutomationProperties.Name="{l:Tr MsScripts.ToFolder}" />
+        <TextBlock Text="{l:Tr MsScripts.Encoding}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding Encodings}" SelectedItem="{Binding FileEncoding}" MinWidth="110" Height="26" AutomationProperties.Name="{l:Tr MsScripts.Encoding}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </WrapPanel>
+    </Border>
+    <Grid ColumnDefinitions="300,280,*" Margin="6">
+      <DockPanel Grid.Column="0" Margin="0,0,6,0">
+        <TextBox DockPanel.Dock="Top" Text="{Binding Search}" PlaceholderText="{l:Tr MsScripts.Search}" AutomationProperties.Name="{l:Tr MsScripts.Search}" Margin="0,0,0,4" />
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+          <Button Command="{Binding IncludeShownCommand}" Content="{l:Tr MsScripts.IncludeShown}" AutomationProperties.Name="{l:Tr MsScripts.IncludeShown}" />
+          <Button Command="{Binding ExcludeShownCommand}" Content="{l:Tr MsScripts.ExcludeShown}" AutomationProperties.Name="{l:Tr MsScripts.ExcludeShown}" />
+        </StackPanel>
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Items}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MsScriptItem">
+                <CheckBox IsChecked="{Binding IsIncluded}" IsVisible="{Binding IsShown}" AutomationProperties.Name="{Binding Title}"><TextBlock Text="{Binding Title}" /></CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+      <ScrollViewer Grid.Column="1" Margin="0,0,6,0">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{l:Tr MsScripts.Statement}" />
+          <ComboBox ItemsSource="{Binding Statements}" SelectedItem="{Binding Statement}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr MsScripts.Statement}" />
+          <TextBlock Text="{l:Tr MsScripts.Content}" IsVisible="{Binding IsCreate}" />
+          <ComboBox ItemsSource="{Binding Contents}" SelectedItem="{Binding Content}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr MsScripts.Content}" IsVisible="{Binding IsCreate}" />
+          <TextBlock Text="{l:Tr MsScripts.Action}" IsVisible="{Binding IsCreate}" />
+          <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr MsScripts.Action}" IsVisible="{Binding IsCreate}" />
+          <TextBlock Text="{l:Tr MsScripts.TargetVersion}" IsVisible="{Binding IsCreate}" />
+          <ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding TargetVersion}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr MsScripts.TargetVersion}" IsVisible="{Binding IsCreate}" />
+          <CheckBox IsChecked="{Binding UseDatabase}" AutomationProperties.Name="{l:Tr MsScripts.Use}"><TextBlock Text="{l:Tr MsScripts.Use}" /></CheckBox>
+          <CheckBox IsChecked="{Binding Indexes}" AutomationProperties.Name="{l:Tr MsScripts.Indexes}" IsVisible="{Binding IsCreate}"><TextBlock Text="{l:Tr MsScripts.Indexes}" /></CheckBox>
+          <CheckBox IsChecked="{Binding Triggers}" AutomationProperties.Name="{l:Tr MsScripts.Triggers}" IsVisible="{Binding IsCreate}"><TextBlock Text="{l:Tr MsScripts.Triggers}" /></CheckBox>
+          <CheckBox IsChecked="{Binding Permissions}" AutomationProperties.Name="{l:Tr MsScripts.Permissions}" IsVisible="{Binding IsCreate}"><TextBlock Text="{l:Tr MsScripts.Permissions}" /></CheckBox>
+          <CheckBox IsChecked="{Binding QuoteAll}" AutomationProperties.Name="{l:Tr MsScripts.QuoteAll}"><TextBlock Text="{l:Tr MsScripts.QuoteAll}" /></CheckBox>
+          <CheckBox IsChecked="{Binding Qualify}" AutomationProperties.Name="{l:Tr MsScripts.Qualify}"><TextBlock Text="{l:Tr MsScripts.Qualify}" /></CheckBox>
+        </StackPanel>
+      </ScrollViewer>
+      <TextBox Grid.Column="2" Text="{Binding Script, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="{DynamicResource DudeEditorFontFamily}"
+               AutomationProperties.Name="{l:Tr Ms.ScriptPreview}" />
+    </Grid>
+  </DockPanel>
+</UserControl>

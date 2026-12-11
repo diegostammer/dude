@@ -365,6 +365,28 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
     }
 
     [Fact]
+    [Feature("EXPL-0153")]
+    public async Task A_view_read_without_show_view_has_no_source_and_an_aggregate_view_is_not_updatable()
+    {
+        await OkAsync(_session, "CREATE OR REPLACE VIEW cat.order_count AS SELECT COUNT(*) AS n FROM cat.orders");
+        await RunAsync(_session, "DROP USER 'cat_viewer'@'%'");
+        await OkAsync(_session, "CREATE USER 'cat_viewer'@'%' IDENTIFIED BY 'viewer-1'");
+        await OkAsync(_session, "GRANT SELECT ON cat.* TO 'cat_viewer'@'%'");
+        try
+        {
+            await using var viewer = await server.OpenAsync(server.Settings with { User = "cat_viewer", Password = "viewer-1", Database = "cat" });
+            var seen = (await viewer.InspectAsync(InspectionScope.Of("cat"), Ct)).Find(ObjectKind.Schema, "cat")!;
+            seen.Find(ObjectKind.View, "big_orders")!.Source.ShouldBeNull("SHOW VIEW was not granted");
+            seen.Find(ObjectKind.View, "order_count")!.Properties["updatable"].ShouldBe("false");
+        }
+        finally
+        {
+            await OkAsync(_session, "DROP USER 'cat_viewer'@'%'");
+            await OkAsync(_session, "DROP VIEW cat.order_count");
+        }
+    }
+
+    [Fact]
     [Feature("ADMN-0054")]
     public async Task Lists_accounts_and_roles_with_their_memberships()
     {
@@ -440,6 +462,11 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
         await OkAsync(_session, "DROP TABLE cat.plain");
         (await _session.InspectObjectAsync(Schema.Find(ObjectKind.Table, "plain")!, Ct)).ShouldBeNull();
         await Should.ThrowAsync<ArgumentNullException>(() => _session.InspectObjectAsync(null!, Ct));
+
+        // Catalog queries take null parameters, and only a missing privilege is tolerated.
+        (await _session.QueryAsync("SELECT ?", Ct, false, new object?[] { null })).Single().ShouldBe([null]);
+        await Should.ThrowAsync<MySqlConnector.MySqlException>(() => _session.QueryAsync("SELECT * FROM cat.no_such_table", Ct, false));
+        await Should.ThrowAsync<MySqlConnector.MySqlException>(() => _session.QueryAsync("SELEC 1", Ct, true));
         await Should.ThrowAsync<ArgumentNullException>(() => _session.InspectAsync(null!, Ct));
     }
 
@@ -468,6 +495,7 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
         (await _session.GetDefinitionAsync(orders.Find(ObjectKind.PrimaryKey, "PRIMARY")!, Ct)).ShouldBe("ALTER TABLE cat.orders ADD PRIMARY KEY (id);\n");
         (await _session.GetDefinitionAsync(orders.Find(ObjectKind.ForeignKey, "orders_customer")!, Ct))!.ShouldStartWith("ALTER TABLE cat.orders ADD CONSTRAINT orders_customer FOREIGN KEY");
         (await _session.GetDefinitionAsync(orders.Find(ObjectKind.Column, "qty")!, Ct)).ShouldBeNull();
+        (await _session.GetDefinitionAsync(new DbObject(ObjectKind.Other, "partition"), Ct)).ShouldBeNull();
         if (Profile.Supports("sequences"))
         {
             (await _session.GetDefinitionAsync(Schema.Find(ObjectKind.Sequence, "ticket_seq")!, Ct))!.ShouldContain("SEQUENCE `ticket_seq`");
@@ -477,6 +505,19 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
         (await _session.GetDefinitionAsync(gone, Ct)).ShouldBeNull();
         var goneView = new DbObject(ObjectKind.Schema, "cat").Add(new DbObject(ObjectKind.View, "no_such_view"));
         (await _session.GetDefinitionAsync(goneView, Ct)).ShouldBeNull();
+
+        // Unique keys and checks are added as named constraints; an account named without user and host is the user at any host.
+        var keyed = new DbObject(ObjectKind.Schema, "cat").Add(new DbObject(ObjectKind.Table, "orders"));
+        (await _session.GetDefinitionAsync(keyed.Add(new DbObject(ObjectKind.UniqueKey, "uq") { Source = "UNIQUE (qty)" }), Ct)).ShouldBe("ALTER TABLE cat.orders ADD CONSTRAINT uq UNIQUE (qty);\n");
+        (await _session.GetDefinitionAsync(keyed.Add(new DbObject(ObjectKind.CheckConstraint, "ck") { Source = "CHECK (qty > 0)" }), Ct)).ShouldBe("ALTER TABLE cat.orders ADD CONSTRAINT ck CHECK (qty > 0);\n");
+        (await _session.GetDefinitionAsync(new DbObject(ObjectKind.Role, server.Settings.User!), Ct))!.ShouldContain("GRANT");
+
+        // Objects read outside a schema are looked up in the session's database.
+        await using var inCat = await server.OpenAsync(server.Settings with { Database = "cat" });
+        var loose = new DbObject(ObjectKind.Table, "orders");
+        loose.Add(new DbObject(ObjectKind.Trigger, "orders_bi"));
+        (await inCat.GetDefinitionAsync(loose, Ct))!.ShouldContain("BEFORE INSERT ON");
+        (await inCat.GetDefinitionAsync(new DbObject(ObjectKind.Trigger, "orders_bi"), Ct))!.ShouldContain("BEFORE INSERT ON");
         await Should.ThrowAsync<ArgumentNullException>(() => _session.GetDefinitionAsync(null!, Ct));
     }
 }

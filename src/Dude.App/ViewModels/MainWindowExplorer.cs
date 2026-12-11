@@ -26,9 +26,16 @@ public sealed partial class MainWindowViewModel
             }
         };
         explorer.FindObjectsRequested += (_, _) => Factory.OpenDocument(FindObjects());
+        explorer.DetailsRequested += (_, _) =>
+        {
+            var details = (ExplorerDetailsViewModel)Factory.OpenDocument(Details()); // the open details pane (the only tabs with its key) or this one
+            _ = details.SyncCommand.ExecuteAsync(null);
+        };
         explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
         explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));
         explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
+        explorer.PolicyActionRequested += (_, request) => OpenPolicy(request);
+        explorer.PolicyGroupRequested += (_, request) => Factory.OpenDocument(new PolicyGroupEvaluationViewModel(_services, request));
         explorer.ManageFiltersRequested += (_, _) => Factory.OpenDocument(FilterSets());
         WireFiles();
         explorer.DdlGeneratorRequested += (_, document) =>
@@ -39,6 +46,15 @@ public sealed partial class MainWindowViewModel
             document.PickFile = request => FileDialogs is { } dialogs ? dialogs.SaveFileAsync(request.Title, request.SuggestedName) : Task.FromResult<string?>(null);
             document.PickFolder = title => FileDialogs is { } dialogs ? dialogs.OpenFolderAsync(title) : Task.FromResult<string?>(null);
             Factory.OpenDocument(document);
+        };
+        explorer.MsDiagramRequested += async (_, request) => await OpenDatabaseDiagramAsync(request.Target, request.Tables).ConfigureAwait(true);
+        explorer.MsScriptsRequested += (_, document) =>
+        {
+            document.OpenConsole = (source, sql) => OpenConsole(source, sql);
+            document.Copy = CopyToClipboard;
+            document.PickFile = request => FileDialogs is { } dialogs ? dialogs.SaveFileAsync(request.Title, request.SuggestedName) : Task.FromResult<string?>(null);
+            document.PickFolder = title => FileDialogs is { } dialogs ? dialogs.OpenFolderAsync(title) : Task.FromResult<string?>(null);
+            Factory.OpenDocument(Admin(document));
         };
         explorer.GenerateSqlRequested += (_, document) =>
         {
@@ -61,10 +77,13 @@ public sealed partial class MainWindowViewModel
         Factory.DocumentClosed += (_, document) => (document as CliConsoleViewModel)?.Dispose();
         explorer.VirtualRulesRequested += (_, node) => Factory.OpenDocument(new VirtualRulesViewModel(_services, explorer, node));
         explorer.Choose = Choice.AskAsync;
+        explorer.FoundRequested += (_, found) => ShowFound(found.Where, found.Found);
+        explorer.OpenFilesRequested += (_, files) => OpenFiles(files);
         explorer.CatalogRequested += (_, _) => OpenCatalog();
         explorer.NewWindowRequested += (_, source) => OpenInNewWindow(source);
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
         explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);
+        explorer.SelectedNodeChanged += (_, node) => PreviewObject(node);
         Factory.ActiveChanged += (_, _) =>
         {
             MarkOpenObjects();
@@ -160,6 +179,9 @@ public sealed partial class MainWindowViewModel
     }
 
     private FindObjectsViewModel FindObjects(string? id = null) => new(Factory.Explorer, id);
+
+    /// <summary>The details pane: one per window.</summary>
+    private ExplorerDetailsViewModel Details(string? id = null) => new(Factory.Explorer, id);
 
     private FilterSetsViewModel FilterSets(string? id = null) => new(Factory.Explorer, id) { AskName = (title, text) => Prompt.AskAsync(title, text) };
 
@@ -290,7 +312,11 @@ public sealed partial class MainWindowViewModel
             DatabaseNode d => d.Source.Source,
             _ => ((DataSourceNode)node).Source,
         };
-        var document = AdminTabs.TryGetValue(kind, out var open) ? open(this, source, node) : ObjectListViewModel.For(node);
+        var document = kind == "health" && source.DriverId == SqlServerTools.DriverId
+            ? SqlServerDocument(AssessmentViewModel.KindName, source)! // SQL Server's health checks
+            : AdminTabs.TryGetValue(kind, out var open) ? open(this, source, node)
+            : kind.StartsWith("mssql", StringComparison.Ordinal) ? SqlServerTool(kind, source, node)
+            : SqlServerDocument(kind, source) ?? ObjectListViewModel.For(node);
         return Factory.OpenDocument(document);
     }
 }
